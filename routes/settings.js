@@ -16,6 +16,11 @@ const { normalizeDeliveryDistanceFeeRules } = require('../utils/deliveryFeeCalc'
 // H1.4.11.1（需求文件四）：line_order_page_mode 合法值只定義這一份，驗證邏輯與
 // router.__test 匯出共用同一個陣列參照，不維護兩份清單。
 const VALID_LINE_ORDER_PAGE_MODES = ['combined_checkout', 'fulfillment_switcher'];
+// R54.4／MBV2-HF1-C6.2（PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX）：LINE 點餐「商品加購方式」——
+// 與 line_order_page_mode（外帶／外送頁面模式）是兩個獨立設定，不混用列舉值。
+//   quick_add    快速點餐：商品卡「＋」直接加入購物車（既有行為；未設定時的相容預設）
+//   detail_first 先看商品再加購：商品卡「＋」開啟商品詳情，顧客選份數後才加入
+const VALID_LINE_ORDER_ADD_MODES = ['quick_add', 'detail_first'];
 // fix18-10-hotfix30-B5-R5.2-B2：Geo Map 商家層級聚焦設定——單一 pure function
 // 集合，GET/PATCH /api/settings/geo-map 與 smoke test 共用同一份規則，不得
 // 另建第二套設定框架（需求文件四）。
@@ -95,6 +100,8 @@ const LINE_KEYS = new Set([
   // 放在 settings 既有 key-value 架構內，不新增資料表／不新增第二套設定系統；
   // 合法值驗證見下方 PUT /api/settings 內的 VALID_LINE_ORDER_PAGE_MODES 檢查。
   'line_order_page_mode',
+  // R54.4／MBV2-HF1-C6.2：LINE 點餐商品加購方式（獨立設定；合法值驗證見 PUT /api/settings）
+  'line_order_add_mode',
   // H1.4.12 Phase 2（需求文件七.4）：快閃取餐總開關，沿用同一個 line_order
   // feature gate；不新增資料表、不新增第二個重複開關、不新增新的 license
   // feature。合法值驗證見下方 PUT /api/settings 內的正規化區塊。
@@ -399,6 +406,20 @@ router.put('/', (req, res) => {
         });
       }
       req.body.line_order_page_mode = pageMode;
+    }
+
+    // ── R54.4／MBV2-HF1-C6.2：商品加購方式 enum 驗證（與頁面模式相同的嚴格規則；不合法 → 400 且不寫入任何設定）──
+    if (Object.prototype.hasOwnProperty.call(req.body, 'line_order_add_mode')) {
+      const raw = req.body.line_order_add_mode;
+      const addMode = typeof raw === 'string' ? raw.trim() : null;
+      if (!addMode || !VALID_LINE_ORDER_ADD_MODES.includes(addMode)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_LINE_ORDER_ADD_MODE',
+          message: `商品加購方式必須是 ${VALID_LINE_ORDER_ADD_MODES.join(' / ')} 其中之一`,
+        });
+      }
+      req.body.line_order_add_mode = addMode;
     }
 
     // ── H1.4.12 Phase 2（需求文件七.4）：popup_pickup_enabled 正規化驗證 ──

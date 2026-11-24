@@ -229,7 +229,17 @@ function detailView(db, order) {
     items,
     total_qty: items.reduce((n, i) => n + i.qty, 0),
     updated_at: order.updated_at || order.created_at,
+    // R54.4／MBV2-HF1-C6.2 付款恢復：最近一筆線上付款的識別（付款識別本身不是付款憑證；
+    // 顧客端必須另外持有下單時取得的付款憑證，才能查詢付款狀態或進行付款／改現金／取消重訂）
+    pay_ref: latestPayRef(db, order),
+    popup_session_public_code: order.popup_session_public_code_snapshot || '',
   };
+}
+function latestPayRef(db, order) {
+  try {
+    const r = db.get('SELECT attempt_id FROM popup_payment_attempts WHERE store_id=? AND order_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1', [order.store_id, String(order.id)]);
+    return r && r.attempt_id ? String(r.attempt_id) : null;
+  } catch (e) { return null; }
 }
 
 module.exports = {

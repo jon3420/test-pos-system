@@ -10,6 +10,7 @@
 //   LINE Messaging API 由 c4-line-mock／hf1c3-net-mock 攔截。這些都不是真機、正式金流或 Sandbox 驗證。
 // 分類：D＝原始缺陷直接重現；N＝新功能／新介面（基準不存在）；P＝測試前提或替身問題；C＝連帶失敗；G＝主流程回歸保護
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -95,7 +96,7 @@ const seed = (db) => {
       return { ...r.json.data, pid };
     };
     const lpRequest = async (o) => {
-      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid });
+      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid) });
       const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
       return { r, call };
     };

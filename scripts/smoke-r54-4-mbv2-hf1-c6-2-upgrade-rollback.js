@@ -8,6 +8,7 @@
 //   4. 再升級為 C6.2：回退期間「已綁定訂單」的付款與取消由啟動補齊處理一次；回退期間建立的訂單不連動
 //   LINE 由 c4-line-mock、LINE Pay 由 c5-linepay-mock 攔截：真實呼叫 0。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
@@ -64,7 +65,7 @@ const tomorrow = new Date(Date.now() + 8 * 3600e3 + 86400e3).toISOString().slice
   const reg = (u, pid, qty) => pub('POST', '/api/product-demand/register', { member_session: S(u), product_id: pid, desired_qty: qty, fulfillment_pref: 'any' });
   const order = async (u, items, pay = 'cash') => { await sleep(1100); const r = await pub('POST', '/api/line-orders', { customer_name: '測試', customer_phone: '0912345678', order_type: 'takeout', pickup_date: tomorrow, pickup_time: '12:00', payment_method: pay, items: items.map(([pid, qty]) => ({ product_id: pid, qty })), member_session: S(u) }); if (!r.json || !r.json.success) throw new Error('order ' + r.text.slice(0, 200)); return r.json.data; };
   const req = async (u, pid, st) => (await q(`SELECT * FROM product_demand_requests WHERE line_user_id=? AND product_id=?${st ? ' AND status=?' : ''} ORDER BY id DESC LIMIT 1`, st ? [u, pid, st] : [u, pid]))[0];
-  const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
+  const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid, action_token: __r545oat(uuid) }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
   const lpConfirm = (a) => fetch(`${srv.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
   const cancel = async (uuid) => { const o = (await q('SELECT id FROM orders WHERE uuid=?', [uuid]))[0]; return H.api(srv.base, srv.tok, 'PATCH', `/api/line-orders/online/${encodeURIComponent(o.id)}/status`, { status: 'cancelled' }); };
   const notif = async () => (await q('SELECT (SELECT COUNT(*) FROM restock_notify_batches) AS b, (SELECT COUNT(*) FROM restock_notify_deliveries) AS d'))[0];

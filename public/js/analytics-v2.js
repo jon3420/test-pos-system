@@ -533,7 +533,9 @@ function _av2RenderDashboard(data, v2) {
   const funnel = Array.isArray(data.funnel) ? data.funnel : (data.funnel && data.funnel.stages) || [];
   const stageOf = (key) => funnel.find(f => f.key === key) || null;
   const purchaseStage = stageOf('purchase');
-  const convRate = purchaseStage ? purchaseStage.overall_conversion_rate : null;
+  // R54.4／MBV2-HF1-C6.2：舊 overall_conversion_rate＝成交筆數 ÷ 進站人數（筆／人混用，可能 >100%）不再顯示為轉換率；
+  // 改讀 conversion_v2（同一身分口徑的人數轉換率；訂單成立與已付款分開）。
+  const cv = (data && data.conversion_v2 && data.conversion_v2.global) || null;
 
   // event_count 欄位是 Hotfix24-A1 新增的附加欄位；若拿到的是舊格式回應（不含
   // event_count），優雅退回原本的 count，不讓畫面報錯或顯示 undefined。
@@ -564,11 +566,13 @@ function _av2RenderDashboard(data, v2) {
     ${cardWithUnique('商品曝光', evtCount('view_product'), uniqUsers('view_product'), ' 次')}
     ${cardWithUnique('加入購物車', evtCount('add_to_cart'), uniqUsers('add_to_cart'), ' 次')}
     ${cardWithUnique('前往結帳', evtCount('checkout_click'), uniqUsers('checkout_click'), ' 次')}
-    ${_card('完成付款', (purchaseStage?purchaseStage.count:0) + ' 筆', '', '#10b981')}
+    ${cv ? _card('建立紀錄', ((cv.records && cv.records.count) || 0) + ' 筆', `（待付款 ${(cv.records && cv.records.awaiting_payment) || 0}・付款未完成 ${(cv.records && cv.records.failed) || 0}・待核對 ${(cv.records && cv.records.under_review) || 0}・已取消 ${(cv.records && cv.records.cancelled) || 0}・退款 ${(cv.records && cv.records.refund) || 0}）`) : ''}
+    ${cv ? _card('有效成立訂單', cv.orders.count + ' 筆', `（購買者 ${cv.buyers.people} 人）`) : _card('成交事件', (purchaseStage?purchaseStage.count:0) + ' 筆', '（含現金訂單成立）')}
+    ${cv ? _card('已付款', cv.orders.paid + ' 筆', `（付款者 ${(cv.payers && cv.payers.people) || 0} 人・現金待收 ${cv.orders.cash_pending}・待確認收款 ${cv.orders.offline_pending || 0}）`, '#10b981') : ''}
     ${_card('訂單數', (kpi.orders||0) + ' 筆')}
     ${_card('營收', _nt(kpi.revenue), '', '#10b981')}
     ${_card('平均客單', _nt(kpi.avg_order_value))}
-    ${_card('轉換率', _fmtPct(convRate), '', '#818cf8')}
+    ${_card('訪客→購買者（人）', cv ? _av2RateOrInsufficient(cv.rates.visitor_to_buyer_people) : '—／資料不足', cv && cv.orders_per_buyer != null ? `（每位購買者 ${cv.orders_per_buyer} 筆／人）` : '', '#818cf8')}
   </div>`;
 
   const sourceRows = _av2SourceRows(v2.source_performance);
@@ -650,6 +654,8 @@ function _av2HealthBoxHtml(h) {
 // view_item（GA4 view_item 目前沒有對應的商品詳情頁功能，維持 0，詳見
 // H1.4.4_GA4_VIEW_ITEM_SEMANTICS）。畫面標籤因此由「瀏覽」改為「曝光」，
 // 但 API 欄位名稱（view / view_to_add_rate）維持不變，避免破壞性改名。
+// R54.4／MBV2-HF1-C6.2：分母為 0 或無法可靠計算 → 「—／資料不足」（不截到 100%、不顯示假數字）
+function _av2RateOrInsufficient(v) { return (v === null || v === undefined || typeof v !== 'number' || !isFinite(v)) ? '—／資料不足' : (v + '%'); }
 function _av2RenderFunnel(v2) {
   const rows = v2.product_funnel || [];
   if (v2.insufficient_data || !rows.length) {
@@ -666,6 +672,8 @@ function _av2RenderFunnel(v2) {
     .sort((a,b) => b.view - a.view)
     .map((p, idx) => {
       const detailId = `av2-funnel-detail-${idx}`;
+      // R54.4／MBV2-HF1-C6.2：人數、次數、筆數分開；轉換率只用同一身分口徑的人數相除（後端 metrics_v2）。
+      const m = p.metrics_v2 || null;
       return `<div class="db-v3-hover analytics-funnel-card" style="background:var(--bg-panel,#1a1a1a);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
         <div style="font-weight:700">${escHtml(p.product_name)}${p.is_delisted ? '　<span style="font-size:.72rem;color:var(--accent)">（已下架）</span>' : ''}</div>
@@ -676,17 +684,23 @@ function _av2RenderFunnel(v2) {
           style="font-size:.75rem;padding:3px 10px;border-radius:99px;border:1px solid var(--border);background:transparent;color:#6366f1;cursor:pointer;white-space:nowrap">🔎 結帳中明細</button>
       </div>
       <div class="analytics-funnel-metrics">
-        ${stageBox('曝光人數', 'Exposure Users', p.view)}
-        ${stageBox('加入購物車人數', 'Cart Users', p.add_to_cart)}
+        ${stageBox('曝光人數', 'Exposure Users', m ? `${m.exposure.people} 人` : `${p.view} 人`)}
+        ${stageBox('商品詳情瀏覽', 'Detail Views', m ? `${m.detail_view.people} 人` : '—')}
+        ${stageBox('加入購物車人數', 'Cart Users', m ? `${m.add_to_cart.people} 人` : `${p.add_to_cart} 人`)}
         ${stageBox('結帳購物車數', 'Checkout Carts', p.checkout)}
-        ${stageBox('完成訂單人數', 'Orders', p.purchase)}
+        ${stageBox('有效訂單', 'Effective Orders', m ? `${m.orders.count} 筆` : `${p.purchase} 筆`)}
+        ${stageBox('購買者', 'Buyers', m ? `${m.buyers.people} 人` : '—')}
         <div style="text-align:center">
-          <div style="font-size:.72rem;color:var(--text-secondary)">整體轉換率<br><span style="font-size:.62rem;opacity:.7">Overall Conversion</span></div>
-          <div style="font-size:1.15rem;font-weight:700;color:var(--success)">${_fmtPct(p.conversion_rate)}</div>
+          <div style="font-size:.72rem;color:var(--text-secondary)">曝光→購買轉換率（人）<br><span style="font-size:.62rem;opacity:.7">Exposed Buyers ÷ Exposed Users</span></div>
+          <div class="av2-exposure-buyer-rate" style="font-size:1.15rem;font-weight:700;color:var(--success)">${m ? _av2RateOrInsufficient(m.rates.exposure_to_buyer_people) : '—／資料不足'}</div>
         </div>
       </div>
+      ${m ? `<div class="av2-funnel-note" style="font-size:.72rem;color:var(--text-secondary);margin-top:8px;line-height:1.6">每位購買者平均 ${m.orders_per_buyer == null ? '—' : m.orders_per_buyer} 筆／人（${m.orders.count} 筆 ÷ ${m.buyers.people} 人）・已付款 ${m.orders.paid} 筆・現金待收 ${m.orders.cash_pending} 筆${m.orders.offline_pending ? `・待確認收款 ${m.orders.offline_pending} 筆` : ''}${m.records && m.records.not_effective ? `<br>建立紀錄 ${m.records.count} 筆，其中不算成交：待付款 ${m.records.awaiting_payment}・付款未完成 ${m.records.failed}・待核對 ${m.records.under_review}・已取消 ${m.records.cancelled}・退款 ${m.records.refund}` : ''}${m.coverage.buyers_without_exposure > 0 ? `<br>⚠ 其中 ${m.coverage.buyers_without_exposure} 位購買者沒有曝光紀錄（追蹤覆蓋限制），未計入曝光→購買轉換率的分子，也不補造曝光。` : ''}</div>` : ''}
       <div id="${detailId}" style="display:none;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
         ${rateChip('曝光→加購', p.view_to_add_rate)}
+        ${m ? rateChip('曝光→詳情（人）', m.rates.exposure_to_detail_people) : ''}
+        ${m ? rateChip('詳情→購買（人）', m.rates.detail_to_buyer_people) : ''}
+        ${m ? rateChip('加購→購買（人）', m.rates.cart_to_buyer_people) : ''}
         ${rateChip('加購→結帳', p.add_to_checkout_rate)}
         ${rateChip('結帳→成交', p.checkout_to_purchase_rate)}
         <span style="font-size:.72rem;padding:2px 8px;border-radius:99px;background:rgba(76,175,80,.12);color:var(--success);white-space:nowrap">營收 ${_nt(p.revenue)}</span>
@@ -1421,9 +1435,9 @@ function _av2RenderProducts(v2) {
     <div class="analytics-ranking-grid">
       ${rankCard('Top Sales', rankings.top_sales, 'purchase_qty', v => v + ' 份')}
       ${rankCard('Top Revenue', rankings.top_revenue, 'revenue', v => _nt(v))}
-      ${rankCard('Top Conversion', rankings.top_conversion, 'conversion_rate', v => _fmtPct(v))}
+      ${Array.isArray(rankings.top_buyer_conversion) ? rankCard('Top Conversion（曝光→購買，人）', rankings.top_buyer_conversion, 'exposure_to_buyer_people', v => _fmtPct(v)) : rankCard('Top Conversion', rankings.top_conversion, 'conversion_rate', v => _fmtPct(v))}
       ${rankCard('Highest Cart', rankings.highest_cart, 'add_to_cart', v => v + ' 人')}
-      ${rankCard('Lowest Conversion', rankings.lowest_conversion, 'conversion_rate', v => _fmtPct(v))}
+      ${Array.isArray(rankings.lowest_buyer_conversion) ? rankCard('Lowest Conversion（曝光→購買，人）', rankings.lowest_buyer_conversion, 'exposure_to_buyer_people', v => _fmtPct(v)) : rankCard('Lowest Conversion', rankings.lowest_conversion, 'conversion_rate', v => _fmtPct(v))}
       ${rankCard('Highest Abandon', rankings.highest_abandon, 'abandon_rate', v => _fmtPct(v))}
     </div>`
   );

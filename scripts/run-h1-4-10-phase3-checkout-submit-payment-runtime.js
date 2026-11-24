@@ -882,9 +882,11 @@ async function runPartD(db) {
 
     // 需求文件二十二：LINE Pay Request 階段不得 payment_success
     makeOrder('phase3-order-req', 'P3-REQ-1', 500);
+    // R54.4／MBV2-HF1-C6.2 PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款一律需要本人證明（已移除上一輪的 30 分鐘免驗與本測試的建立時間調整）。
+    // 改為與正式前端相同：帶上建立訂單時發給下單者的本人操作憑證。斷言內容不變（可發起 LINE Pay Request；Request 階段不得產生 payment_success）。
     const reqRes = await fetch(`${base}/api/linepay/request?store_id=store_001`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_uuid: 'phase3-order-req', order_number: 'P3-REQ-1', total: 500, items: [{ name: '測試商品', qty: 1, price: 500 }], customer_name: '王小明' }),
+      body: JSON.stringify({ order_uuid: 'phase3-order-req', action_token: require('./lib/r545-oat').oat('phase3-order-req', 'store_001'), order_number: 'P3-REQ-1', total: 500, items: [{ name: '測試商品', qty: 1, price: 500 }], customer_name: '王小明' }),
     });
     const reqJson = await reqRes.json().catch(() => ({}));
     assert(reqJson.success === true && !!reqJson.payment_url, 'LINE Pay Request：成功建立付款請求並取得 payment_url', JSON.stringify(reqJson));

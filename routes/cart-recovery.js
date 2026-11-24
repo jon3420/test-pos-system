@@ -200,6 +200,27 @@ router.post('/resume-payment', async (req, res) => {
       return res.status(200).json({ success: false, reason: 'already_converted' });
     }
 
+    // R54.4／MBV2-HF1-C6.2 PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：「繼續付款」入口與 /api/linepay/request 使用同一組限制。
+    //   - 本人證明：recovery_token 由伺服器發給下單會員，且上方已以 member_session 驗證為同一會員；訂單本身若記錄下單會員，必須相同。
+    //   - 同單全部付款嘗試合併判定：已付款／待退款／待核對 → 不建立付款；已取消／作廢、非 LINE Pay 訂單 → 不建立付款。
+    //   以上拒絕都在搶佔 token 與呼叫金流之前，不建立付款嘗試、不改訂單。
+    if (order.line_user_id && String(order.line_user_id) !== String(lineUserId)) {
+      return res.status(200).json({ success: false, reason: 'order_owner_mismatch' });
+    }
+    if (order.order_status === 'cancelled' || order.status === 'void') {
+      return res.status(200).json({ success: false, reason: 'order_not_payable' });
+    }
+    if (String(order.payment_method || '') !== 'linepay') {
+      return res.status(200).json({ success: false, reason: 'payment_method_mismatch' });
+    }
+    {
+      let _pd = null; let _review = false;
+      try { _pd = require('../utils/paymentDisplay').computePaymentDisplay(db, storeId, order); } catch (e) { _pd = null; }
+      try { _review = require('../utils/linePayRecovery').isUnderReview(db, storeId, order.uuid); } catch (e) { _review = false; }
+      if (_review || (_pd && _pd.under_review)) return res.status(200).json({ success: false, reason: 'payment_under_review' });
+      if (_pd && _pd.blocks_repay) return res.status(200).json({ success: false, reason: 'already_paid' });
+    }
+
     // 需求文件二十三／二十六：Atomic Claim——真正呼叫 LINE Pay API 前先搶佔
     // token，避免同一個 recovery_token 被快速點兩次（或兩個分頁同時送出）
     // 各自建立一次 LINE Pay Request。搶不到的 request 直接安全拒絕，不依賴

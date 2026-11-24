@@ -744,6 +744,8 @@ router.post('/', (req, res) => {
         arrival_type: finalArrivalType, arrival_date: finalArrivalType === 'date' ? arrival_date : '',
         recipient_name, phone: phoneNormalized, address, payment_method,
         items: finalItems,
+        // R54.4／MBV2-HF1-C6.2：本人訂單操作憑證（付款恢復用；只回給下單者）
+        order_action_token: require('../utils/orderActionToken').issue(storeId, uuid),
       },
     });
   } catch (e) {

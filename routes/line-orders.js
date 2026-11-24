@@ -699,6 +699,8 @@ router.get('/shop', (req, res) => {
       'delivery_distance_fee_rules',
       // H1.4.11（需求文件四）：LINE 點餐頁模式。
       'line_order_page_mode',
+      // R54.4／MBV2-HF1-C6.2：商品加購方式（獨立設定）
+      'line_order_add_mode',
     ];
     const settings = {};
     keys.forEach(k => { settings[k] = getSetting(db, storeId, k, ''); });
@@ -709,6 +711,9 @@ router.get('/shop', (req, res) => {
     // 已正規化欄位，不得再自行另外判斷一次 fallback 規則。
     settings.line_order_page_mode = settings.line_order_page_mode === 'fulfillment_switcher'
       ? 'fulfillment_switcher' : 'combined_checkout';
+    // R54.4／MBV2-HF1-C6.2：商品加購方式正規化——未設定（升級前的店家）或非法值一律為 quick_add（既有行為），
+    // 升級時不偷偷切換；前端 getLineOrderAddMode() 只讀這個已正規化欄位。
+    settings.line_order_add_mode = settings.line_order_add_mode === 'detail_first' ? 'detail_first' : 'quick_add';
 
     // Hotfix16 BUG-003：今日休假狀態改用單一函式判斷，優先序改為 fix18-10-hotfix30-B5-R6：今日臨時休息 > Business Calendar > 固定公休
     const todayClosedStatus = getDateClosedStatus(db, storeId, todayStr);
@@ -2182,6 +2187,8 @@ router.post('/', async (req, res) => {
       delivery_fee: calcDelivFee, distance_km: calcDistKm,
       pickup_location: pickupLocation,
       ..._c54,
+      // R54.4／MBV2-HF1-C6.2：本人訂單操作憑證（付款恢復用；只回給下單者，不含個資，不存資料庫）
+      order_action_token: require('../utils/orderActionToken').issue(storeId, uuid),
     } });
   } catch(e) {
     console.error('[line-orders] POST error:', e && e.stack ? e.stack : e); // server 端保留完整錯誤

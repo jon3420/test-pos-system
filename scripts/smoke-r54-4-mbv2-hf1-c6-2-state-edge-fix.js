@@ -15,6 +15,7 @@
 // 分類：N＝本輪修正（未修改基準應以份數、關聯狀態或待辦結果的業務斷言失敗）；G＝保留既有行為（基準也應通過）。
 // 外部呼叫：LINE（c4-line-mock）、LINE Pay（c5-linepay-mock）程序內攔截；真實 LINE／LINE Pay／Sandbox 0。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
@@ -95,7 +96,7 @@ const tasksOf = (ouuid) => q('SELECT kind, product_id, state, result, prior_orde
 const orderRow = async (uuid) => (await q('SELECT * FROM orders WHERE uuid=?', [uuid]))[0];
 const setStatus = async (uuid, status) => { const o = await orderRow(uuid); const r = await adm('PATCH', `/api/line-orders/online/${encodeURIComponent(o.id)}/status`, { status }); if (!r.json || !r.json.success) throw new Error('status ' + r.text.slice(0, 200)); return r; };
 const voidO = async (uuid) => { const o = await orderRow(uuid); return adm('POST', `/api/orders/${encodeURIComponent(o.id)}/void`, { reason: '測試作廢' }); };
-const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
+const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid, action_token: __r545oat(uuid) }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
 const lpConfirm = (a) => fetch(`${srv.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
 const confirmCalls = () => fs.readFileSync(LP_LOG, 'utf8').split('\n').filter((l) => l.includes('/confirm')).length;
 const until = async (fn, ms) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(500); } };

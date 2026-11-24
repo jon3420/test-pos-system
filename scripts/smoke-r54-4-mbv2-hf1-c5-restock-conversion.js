@@ -5,6 +5,7 @@
 // 時間相關（7 日邊界）以測試時鐘重新啟動伺服器（C4_CLOCK_OFFSET_MS）重現，不依賴執行時段。
 // 選用：C5_OLD_ROOT=<C4.5 或更早版本程式根目錄> 時，另驗證「舊版建立的批次升級後」與「舊版程式讀取升級後資料庫」。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -214,7 +215,7 @@ const linepaySeed = (db) => {
     // C5.3 調整：改走正式付款請求（/api/linepay/request）與付款嘗試綁定的 callback。沒有付款嘗試的「舊付款」callback
     //   在 C5.3 只做唯讀核對、不補送 Confirm，無法再用來模擬「確認成功」；斷言內容（失敗不算成交、成功才成交、重複不重複）不變。
     const payAttempt = async () => {
-      await pub('POST', '/api/linepay/request', { order_uuid: oLP.uuid });
+      await pub('POST', '/api/linepay/request', { order_uuid: oLP.uuid, action_token: __r545oat(oLP.uuid) });
       return (await q('SELECT attempt_uuid, lp_order_id, transaction_id FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [oLP.uuid]))[0];
     };
     const confirm = (a) => fetch(`${C.s.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });

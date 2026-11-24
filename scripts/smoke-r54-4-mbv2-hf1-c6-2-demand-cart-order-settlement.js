@@ -7,6 +7,7 @@
 // 分類：N＝本輪新功能（未修改基準應失敗）；G＝保留既有行為（基準也應通過）。
 // 選擇性執行：C62_ONLY=api,br（預設全部）
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const RealDate = Date;
@@ -88,7 +89,7 @@ const seed = (db) => {
   const orderRow = async (uuid) => (await dbq('SELECT * FROM orders WHERE uuid=?', [uuid]))[0];
   const cancelOrder = async (uuid) => { const o = await orderRow(uuid); return adm('PATCH', `/api/line-orders/online/${encodeURIComponent(o.id)}/status`, { status: 'cancelled' }); };
   const setStatus = async (uuid, status) => { const o = await orderRow(uuid); return adm('PATCH', `/api/line-orders/online/${encodeURIComponent(o.id)}/status`, { status }); };
-  const lpRequest = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid }); if (!r.json || !r.json.success) throw new Error('lp request ' + r.text); return (await dbq('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
+  const lpRequest = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid, action_token: __r545oat(uuid) }); if (!r.json || !r.json.success) throw new Error('lp request ' + r.text); return (await dbq('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
   const lpConfirm = (a) => fetch(`${C.s.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
   const notifyCounts = async () => (await dbq('SELECT (SELECT COUNT(*) FROM restock_notify_batches) AS b, (SELECT COUNT(*) FROM restock_notify_deliveries) AS d, (SELECT COUNT(*) FROM product_demand_consents) AS c'))[0];
   const N0 = await notifyCounts();
@@ -507,16 +508,19 @@ const seed = (db) => {
         });
         await step('B8', 'N', async () => {
           await D.page.click('#dbSubmit'); await D.page.click('#dbSubmit').catch(() => {}); await sleep(900);
-          const res = await D.page.evaluate(() => (document.getElementById('dbResult') || {}).innerText || '');
+          // R54.4／MBV2-HF1-C6.2 PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX 規格變更：至少一項加入成功 → 關閉登記視窗、立即開啟購物車，
+          // 結果改顯示在購物車頂端（#c62BundleResult）。舊斷言讀取登記視窗內的 #dbResult 並要求送出鈕停用；新斷言讀取購物車內結果，
+          // 並要求登記視窗已關閉、購物車已開啟（其餘份數、商品卡、加購事件斷言不變）。
+          const res = await D.page.evaluate(() => (document.getElementById('c62BundleResult') || document.getElementById('dbResult') || {}).innerText || '');
           const c = await cartOf(D.page);
           const cards = await D.page.evaluate((ids) => ids.map((id) => { const el = document.querySelector(`#pc-${id} .qnum`); return el ? Number(el.textContent) : 0; }), [P.claw, P.shank, P.wing]);
           await shot(D.page, 'b8_bundle_result.png');
-          const after = await D.page.evaluate(() => ({ dis: !!(document.getElementById('dbSubmit') || {}).disabled, rows: Array.from(document.querySelectorAll('.db-row')).map((r) => r.innerText.replace(/\s+/g, ' ')) }));
+          const after = await D.page.evaluate(() => ({ dis: !document.getElementById('demandOverlay').classList.contains('show') && document.getElementById('cartSheet').classList.contains('show'), rows: Array.from(document.querySelectorAll('.db-row')).map((r) => r.innerText.replace(/\s+/g, ' ')) }));
           const ev = D.st.addEvents.map((e) => `${e.pid}:${e.qty}`).sort().join(',');
           ok(/已加入：.*測試雞爪 2 份.*測試腱子 2 份|已加入：.*測試腱子 2 份.*測試雞爪 2 份/.test(res.replace(/\n/g, ' ')) && /測試鴨翅 3 份/.test(res) && !/未加入/.test(res)
             && c[P.claw] === 2 && c[P.shank] === 2 && c[P.wing] === 3 && !c[P.ear] && !c[P.dlv] && !c[P.paused] && cards.join(',') === '2,2,3' && after.dis
             && ev === [`${P.claw}:2`, `${P.shank}:2`, `${P.wing}:3`].sort().join(','),
-          'B8 [BR] 「將勾選商品加入購物車」（含連點）：回報實際加入的商品與份數；購物車、商品卡同步；加購事件只記錄實際加入的份數', 'N', JSON.stringify({ res, c, cards, ev }));
+          'B8 [BR] 「將勾選商品加入購物車」（含連點）：回報實際加入的商品與份數（R54.4 PCAF：改為關閉登記視窗並開啟購物車顯示）；購物車、商品卡同步；加購事件只記錄實際加入的份數', 'N', JSON.stringify({ res, c, cards, ev }));
         });
         await step('B9', 'N', async () => {
           await D.page.evaluate(() => closeDemandSheet()); await D.page.evaluate(() => openDemandBundleSheet('test')); await sleep(1200);

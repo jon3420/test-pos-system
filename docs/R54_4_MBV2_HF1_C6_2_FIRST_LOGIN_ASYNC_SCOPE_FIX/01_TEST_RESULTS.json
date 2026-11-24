@@ -1,0 +1,3064 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 首次登入非同步操作防護補修",
+ "baseline": {
+  "file": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX_APP_ROOT.zip",
+  "source": "工作區上一輪交付檔（附件未含 ZIP）",
+  "sha256": "d602e0cde4b43d1f9186170934165bfc8fcf096c10e7273dabcb67bbd977117c",
+  "bytes": 16428002,
+  "files": 1160,
+  "zip_entries": 1226,
+  "manifest_entries": 1157,
+  "manifest_mismatch": 0,
+  "unsafe_paths": 0
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "/usr/bin/google-chrome（Playwright，手機以 viewport 模擬）",
+  "clock": "新驗收 C4_CLOCK_OFFSET_MS=0"
+ },
+ "external_calls": {
+  "real_line": 0,
+  "real_linepay": 0,
+  "sandbox": 0,
+  "linepay_mock_candidate": {
+   "request": 14,
+   "confirm": 8,
+   "inquiry": 0
+  }
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix.js",
+  "candidate": {
+   "pass": 16,
+   "fail": 0
+  },
+  "baseline": {
+   "pass": 9,
+   "fail": 7
+  },
+  "n_all_fail_on_baseline": true,
+  "g_all_pass_on_baseline": true,
+  "baseline_exceptions": 0,
+  "items": [
+   {
+    "id": "F1",
+    "class": "N",
+    "name": "F1 [BR] 商品詳情：全新儲存空間（沒有任何會員鍵）的匿名顧客手動選 5 份、按加入並暫停最新菜單，等待期間以 localStorage.setItem 首次登入 → 舊操作加入 0、加購事件 0、不顯示加入成功；新身分重新開啟可選 5 份並正常加入一次 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F2",
+    "class": "N",
+    "name": "F2 [BR] 一般點餐重新付款：匿名下單者（沒有會員鍵、持有本人憑證）按重新付款並暫停 Request，等待期間首次登入 → 舊成功回應不導向付款頁、不改畫面、不觸發過時查詢；後端付款嘗試保留（requested）、不自動補送 Request 或 Confirm；重新進入依伺服器狀態可再付款 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F3",
+    "class": "N",
+    "name": "F3 [BR] 宅配重新付款：匿名下單者（沒有會員鍵、持有本人憑證）按重新付款並暫停 Request，等待期間首次登入 → 舊成功回應不導向付款頁、不改畫面；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F4",
+    "class": "G",
+    "name": "F4 [BR] 啟動時會員鍵存在但沒有有效 member_session（空值）→ 等待期間登入：舊操作加入 0、加購事件 0 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F5",
+    "class": "N",
+    "name": "F5 [BR] 其他分頁首次登入（本頁只收到 storage 事件）→ 舊操作加入 0、加購事件 0 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F6",
+    "class": "N",
+    "name": "F6 [BR] 首次登入不經 Storage 方法（localStorage[key]=value 直接指定，只能由提交前掃描發現）：詳情舊操作加入 0；一般重新付款舊成功回應不導向 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F7",
+    "class": "G",
+    "name": "F7 [BR] 未登入 → 首次登入 → 登出（回到未登入）：詳情舊操作仍加入 0；一般重新付款舊回應仍不導向 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F8",
+    "class": "G",
+    "name": "F8 [BR] 首次登入後開始新操作，舊操作回應先到：不加入、不解除新詳情的「確認中」；新操作回應到達後正常加入 5 份、加購事件合計 5 份 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F9",
+    "class": "N",
+    "name": "F9 [BR] 最新菜單 headers 已到、body 未完成時首次登入：有界等待（2.5 秒）結束後舊操作加入 0、加購事件 0；詳情按鈕恢復可用（不自動重送） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F10",
+    "class": "N",
+    "name": "F10 [BR] 首次登入後才到的失敗回應：詳情最新菜單失敗 → 不加入；一般與宅配重新付款 502（非 JSON）→ 不寫到新畫面、不觸發過時查詢、不導向 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "F11",
+    "class": "G",
+    "name": "F11 [BR] 沒有身分變更（未登入全程）：延遲最新菜單後正常加入 5 份一次；一般與宅配重新付款延遲成功後各導向付款頁、Request 各 1 次 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F12",
+    "class": "G",
+    "name": "F12 [BR] 已登入會員 A 開始操作：換成 B、登出、換 B 再切回 A（同一字串）→ 舊操作都加入 0（既有防護不退化） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F13",
+    "class": "G",
+    "name": "F13 [BR] 啟動時已登入：反覆讀取身分版本不變；等待期間同一 member_session 重新保存（只改到期時間與顯示名稱）→ 合法操作照常加入 5 份一次 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "F14",
+    "class": "G",
+    "name": "F14 [API] 他店的會員 session 不是本店訂單的本人證明（403，金流 0 次） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "BZ",
+    "class": "G",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：static.line-scdn.net、example.invalid） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "Z1",
+    "class": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次；未知 LINE Pay 路徑 0 次",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   }
+  ]
+ },
+ "previous_acceptances": {
+  "payment_auth_conversion_async_scope_50": {
+   "candidate": "50/0",
+   "baseline": "50/0",
+   "note": "測試日期前置修正後（第 6 節）；修正前兩版同樣 48/2"
+  },
+  "payment_return_cart_flow_analytics_44": {
+   "candidate": "44/0",
+   "baseline": "44/0",
+   "clock": "C4_CLOCK_OFFSET_MS=0"
+  }
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-upgrade-rollback.js",
+  "pass": 4,
+  "fail": 0,
+  "items": [
+   {
+    "id": "U0",
+    "result": "PASS",
+    "name": "[API][BOOT] 基準：通知逐筆 2 筆（retry key）、LINE Pay 付款嘗試 2 筆（已付款 1、確定失敗 1）、快閃付款失敗保留名額"
+   },
+   {
+    "id": "U1",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 升級本輪：啟動不改任何既有資料、沒有結構變更；升級前的未付款訂單無證明 403、同一會員可重新付款（新增 1 筆付款嘗試；登記關聯依既有規則回到訂購中、不新增關聯）；剛建立的訂單只有 order_uuid 也 403；分析改用 v2（建立紀錄／有效成立分開）；份數、待辦、游標、訂單、通知與 retry key 不變"
+   },
+   {
+    "id": "U2",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 回退基準：本輪建立的付款嘗試可由舊版完成（Confirm 1 次，重複 callback 不重複）、登記已完成 3 只扣一次；新設定鍵保留；舊版照常下單；通知與 retry key 不變、游標只前進不倒退；沒有結構變更；回退基準仍保留付款授權修正（剛建立訂單只有 order_uuid → 403）；回退後首次登入的前端缺口恢復（新驗收基準結果）"
+   },
+   {
+    "id": "U3",
+    "result": "PASS",
+    "name": "[BOOT][RS][DB] 再升級並重啟：付款嘗試、待辦、通知、retry key、游標與回退後完全相同（不重複套用；訂單只多出本步驟新建的一張）；已付款訂單不再提供付款；份數 3 不重複扣減；授權修正恢復（剛建立訂單只有 order_uuid → 403）；結構與最初相同；真實 LINE／LINE Pay 0"
+   }
+  ],
+  "schema_change": false
+ },
+ "empty_db_boot": {
+  "candidate": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  },
+  "baseline": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  }
+ },
+ "regression": [
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix.js",
+   "cand_exit": "0",
+   "base_exit": "1",
+   "cand": [
+    16,
+    0
+   ],
+   "base": [
+    9,
+    7
+   ],
+   "cand_fails": [],
+   "base_fails": [
+    "❌ F1 [BR] 商品詳情：全新儲存空間（沒有任何會員鍵）的匿名顧客手動選 5 份、按加入並暫停最新菜單，等待期間以 localStorage.setItem 首次登入 → 舊操",
+    "❌ F2 [BR] 一般點餐重新付款：匿名下單者（沒有會員鍵、持有本人憑證）按重新付款並暫停 Request，等待期間首次登入 → 舊成功回應不導向付款頁、不改畫面、不觸發過時查詢",
+    "❌ F3 [BR] 宅配重新付款：匿名下單者（沒有會員鍵、持有本人憑證）按重新付款並暫停 Request，等待期間首次登入 → 舊成功回應不導向付款頁、不改畫面；後端付款嘗試保留、",
+    "❌ F5 [BR] 其他分頁首次登入（本頁只收到 storage 事件）→ 舊操作加入 0、加購事件 0 [N]",
+    "❌ F6 [BR] 首次登入不經 Storage 方法（localStorage[key]=value 直接指定，只能由提交前掃描發現）：詳情舊操作加入 0；一般重新付款舊成功回應",
+    "❌ F9 [BR] 最新菜單 headers 已到、body 未完成時首次登入：有界等待（2.5 秒）結束後舊操作加入 0、加購事件 0；詳情按鈕恢復可用（不自動重送） [N]",
+    "❌ F10 [BR] 首次登入後才到的失敗回應：詳情最新菜單失敗 → 不加入；一般與宅配重新付款 502（非 JSON）→ 不寫到新畫面、不觸發過時查詢、不導向 [N]"
+   ],
+   "same": false,
+   "note": "本輪新驗收（第 5 節）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-upgrade-rollback.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    4,
+    0
+   ],
+   "base": [
+    4,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "本輪新增；基準欄為「基準→基準」不適用"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    48,
+    2
+   ],
+   "base": [
+    48,
+    2
+   ],
+   "cand_fails": [
+    "❌ K1 [API][FX] 只有一位訪客、一張 LINE Pay 待付款：建立紀錄 1 筆（待付款）、有效成立 0、購買者 0 人、曝光→購買 0%（不是 100%）；報表與營運",
+    "❌ KB1 [BR] 只有一位訪客、一張未付款 LINE Pay 訂單：營運分析商品漏斗、報表商品表、營運 KPI 與報表轉換摘要實際渲染為「建立紀錄 1 筆（待付款 1）、有效成"
+   ],
+   "base_fails": [
+    "❌ K1 [API][FX] 只有一位訪客、一張 LINE Pay 待付款：建立紀錄 1 筆（待付款）、有效成立 0、購買者 0 人、曝光→購買 0%（不是 100%）；報表與營運",
+    "❌ KB1 [BR] 只有一位訪客、一張未付款 LINE Pay 訂單：營運分析商品漏斗、報表商品表、營運 KPI 與報表轉換摘要實際渲染為「建立紀錄 1 筆（待付款 1）、有效成"
+   ],
+   "same": true,
+   "note": "上一輪新驗收。兩版同樣 K1、KB1 失敗：2026-11-24 起「今天往前 40 天」落在共用測試種子固定日期 2026-10-15，混入種子訂單（與產品無關）；修正測試日期後重跑兩版都 50／0（第 6 節）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    4,
+    0
+   ],
+   "base": [
+    4,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "上一輪升級／回退，以上一輪基準目錄（PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX）為舊版實際執行"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    44,
+    0
+   ],
+   "base": [
+    44,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "前一輪新驗收（本次執行時刻兩版都 44／0；另以 C4_CLOCK_OFFSET_MS=0 重跑兩版也 44／0）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    4,
+    0
+   ],
+   "base": [
+    4,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "以 LEGACY_REVIEW_SCAN_FIX 目錄為舊版實際執行"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    44,
+    0
+   ],
+   "base": [
+    44,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    6
+   ],
+   "base": [
+    3,
+    6
+   ],
+   "cand_fails": [
+    "❌ U0 [RS] C6.1 資料庫：尚無份數欄位與訂單關聯表（真正的升級前狀態）",
+    "❌ U1 [RS][DB] 升級：新增欄位與關聯表；升級前的歷史現金訂單不被自動扣減（雞爪仍 5、已完成 0、無關聯）",
+    "❌ U2 [RS] 升級前建立的 LINE Pay 訂單在升級後付款成功：付款照常，但不以新功能回溯扣減（豆干仍 3）",
+    "❌ U4 [API] 升級後的新訂單正常連動（雞爪 1/5、腱子完成、雜項完成、LINE Pay 訂購中）",
+    "❌ U5 [RS] 回退為 C6.1：可啟動、可查詢、可登記、可付款與取消；回退期間不做份數連動（已完成週期不顯示、付款與取消不更新份數）",
+    "❌ U7 [RS] 回退限制如實呈現：回退期間建立的訂單不連動；舊版把登記改為 ≤ 已購買份數者，再升級時視為已完成；舊版建立的新週期不受影響"
+   ],
+   "base_fails": [
+    "❌ U0 [RS] C6.1 資料庫：尚無份數欄位與訂單關聯表（真正的升級前狀態）",
+    "❌ U1 [RS][DB] 升級：新增欄位與關聯表；升級前的歷史現金訂單不被自動扣減（雞爪仍 5、已完成 0、無關聯）",
+    "❌ U2 [RS] 升級前建立的 LINE Pay 訂單在升級後付款成功：付款照常，但不以新功能回溯扣減（豆干仍 3）",
+    "❌ U4 [API] 升級後的新訂單正常連動（雞爪 1/5、腱子完成、雜項完成、LINE Pay 訂購中）",
+    "❌ U5 [RS] 回退為 C6.1：可啟動、可查詢、可登記、可付款與取消；回退期間不做份數連動（已完成週期不顯示、付款與取消不更新份數）",
+    "❌ U7 [RS] 回退限制如實呈現：回退期間建立的訂單不連動；舊版把登記改為 ≤ 已購買份數者，再升級時視為已完成；舊版建立的新週期不受影響"
+   ],
+   "same": true,
+   "note": "不適用：需要 C6.1 版本目錄（找不到），兩版相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    22,
+    0
+   ],
+   "base": [
+    22,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    3
+   ],
+   "base": [
+    3,
+    3
+   ],
+   "cand_fails": [
+    "❌ V1 [RS][DB] 升級：新增待辦與游標資料表；不為升級前的訂單回溯建立待辦或重新扣減；訂單、付款、通知紀錄與 retry key 完全相同",
+    "❌ V3 [RS] 回退原 C6.2：可運作（作廢回復、LINE Pay 付款扣減、新訂單照 C6.2 連動）；舊版不處理補修版的待辦（滷蛋仍 0、待辦仍 pending）",
+    "❌ V4 [RS] 再升級：只恢復有可信原始證據的工作（滷蛋待辦 → 2/4、完成）；回退期間的訂單與作廢不另建待辦；訂單、付款、通知紀錄不變；結構相同"
+   ],
+   "base_fails": [
+    "❌ V1 [RS][DB] 升級：新增待辦與游標資料表；不為升級前的訂單回溯建立待辦或重新扣減；訂單、付款、通知紀錄與 retry key 完全相同",
+    "❌ V3 [RS] 回退原 C6.2：可運作（作廢回復、LINE Pay 付款扣減、新訂單照 C6.2 連動）；舊版不處理補修版的待辦（滷蛋仍 0、待辦仍 pending）",
+    "❌ V4 [RS] 再升級：只恢復有可信原始證據的工作（滷蛋待辦 → 2/4、完成）；回退期間的訂單與作廢不另建待辦；訂單、付款、通知紀錄不變；結構相同"
+   ],
+   "same": true,
+   "note": "不適用：需要原 C6.2 版本目錄，兩版相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    31,
+    0
+   ],
+   "base": [
+    31,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    1,
+    5
+   ],
+   "base": [
+    1,
+    5
+   ],
+   "cand_fails": [
+    "❌ V0 [API][DB] DURABLE_RECOVERY_FIX 產生的基準狀態：A 型（延遲綁定＋已履約作廢 → released、已完成 0）、C 型（原狀態 NULL ",
+    "❌ V1 [RS][DB] 升級：A 型依可信證據補記已完成 3 並待核對；C 型標記待核對、不改份數；其他份數、訂單、付款、通知紀錄與 retry key 完全相同；不新增結構",
+    "❌ V3 [RS][API][DB] 回退 DURABLE_RECOVERY_FIX：已修正的份數保留（3、3）；回退期間缺口重新出現（如實呈現）：延遲綁定＋已履約作廢 → 0、自",
+    "❌ V4 [RS][DB] 再升級：回退期間的 A 型依證據補記 3；回退期間已扣減的到期份數保留（不清除、不回復）；訂單、付款、通知紀錄不變；結構相同",
+    "❌ V5 [RS][DB] 再次重啟：各登記份數不重複扣減或回復；無待處理待辦；retry key 與最初相同；真實 LINE 0"
+   ],
+   "base_fails": [
+    "❌ V0 [API][DB] DURABLE_RECOVERY_FIX 產生的基準狀態：A 型（延遲綁定＋已履約作廢 → released、已完成 0）、C 型（原狀態 NULL ",
+    "❌ V1 [RS][DB] 升級：A 型依可信證據補記已完成 3 並待核對；C 型標記待核對、不改份數；其他份數、訂單、付款、通知紀錄與 retry key 完全相同；不新增結構",
+    "❌ V3 [RS][API][DB] 回退 DURABLE_RECOVERY_FIX：已修正的份數保留（3、3）；回退期間缺口重新出現（如實呈現）：延遲綁定＋已履約作廢 → 0、自",
+    "❌ V4 [RS][DB] 再升級：回退期間的 A 型依證據補記 3；回退期間已扣減的到期份數保留（不清除、不回復）；訂單、付款、通知紀錄不變；結構相同",
+    "❌ V5 [RS][DB] 再次重啟：各登記份數不重複扣減或回復；無待處理待辦；retry key 與最初相同；真實 LINE 0"
+   ],
+   "same": true,
+   "note": "不適用：需要 DURABLE_RECOVERY_FIX 目錄，兩版相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    11,
+    0
+   ],
+   "base": [
+    11,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    1
+   ],
+   "base": [
+    3,
+    1
+   ],
+   "cand_fails": [
+    "❌ U0 [API][FX-DB][BOOT] STATE_EDGE_FIX：600 筆合法紀錄之後的 2 筆未知原狀態沒有被標記（重現）；通知批次逐筆 2 筆、LINE Pay "
+   ],
+   "base_fails": [
+    "❌ U0 [API][FX-DB][BOOT] STATE_EDGE_FIX：600 筆合法紀錄之後的 2 筆未知原狀態沒有被標記（重現）；通知批次逐筆 2 筆、LINE Pay "
+   ],
+   "same": true,
+   "note": "不適用：需要 STATE_EDGE_FIX 目錄，兩版相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    24,
+    0
+   ],
+   "base": [
+    24,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    1
+   ],
+   "base": [
+    3,
+    1
+   ],
+   "cand_fails": [
+    "❌ R1 [RS] 退回 C5.4：可讀同一資料庫並啟動；手動預覽可用（已受理者排除、新登記 1 位）；恢復販售不會自動發送；自動批次紀錄保留"
+   ],
+   "base_fails": [
+    "❌ R1 [RS] 退回 C5.4：可讀同一資料庫並啟動；手動預覽可用（已受理者排除、新登記 1 位）；恢復販售不會自動發送；自動批次紀錄保留"
+   ],
+   "same": true,
+   "note": "不適用：需要更早版本目錄，兩版相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C61P_BASE_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    28,
+    0
+   ],
+   "base": [
+    28,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C61_C542_ROOT／C61_C6_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    61,
+    0
+   ],
+   "base": [
+    61,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    33,
+    0
+   ],
+   "base": [
+    33,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    25,
+    0
+   ],
+   "base": [
+    25,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C53_NEW_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    27,
+    0
+   ],
+   "base": [
+    27,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-popup-payment-status-refresh.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    19,
+    0
+   ],
+   "base": [
+    19,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-timing-fix.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    11,
+    0
+   ],
+   "base": [
+    11,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-time-merge.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    22,
+    0
+   ],
+   "base": [
+    22,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    18,
+    0
+   ],
+   "base": [
+    18,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    5,
+    0
+   ],
+   "base": [
+    5,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    3
+   ],
+   "base": [
+    3,
+    3
+   ],
+   "cand_fails": [
+    "❌ UP1 [RS] 舊版資料庫升級：新增 2 個來源標記欄位與 2 個觸發器；舊時間值逐列不變、標記維持 NULL；成立判定正確；舊建立時間由同交易名額紀錄證實為台北；舊更新時間",
+    "❌ UP3 [API] 升級後更新舊訂單：狀態更新時間寫入台北並標記來源；建立時間值與標記不被改動；履約進度如實呈現",
+    "❌ RB1 [RS] 回退舊版（同一資料庫）：可啟動；結帳、店家接單、我的訂單、後台列表正常；資料庫觸發器仍讓快閃訂單更新時間維持台北（舊版程式不受影響）"
+   ],
+   "base_fails": [
+    "❌ UP1 [RS] 舊版資料庫升級：新增 2 個來源標記欄位與 2 個觸發器；舊時間值逐列不變、標記維持 NULL；成立判定正確；舊建立時間由同交易名額紀錄證實為台北；舊更新時間",
+    "❌ UP3 [API] 升級後更新舊訂單：狀態更新時間寫入台北並標記來源；建立時間值與標記不被改動；履約進度如實呈現",
+    "❌ RB1 [RS] 回退舊版（同一資料庫）：可啟動；結帳、店家接單、我的訂單、後台列表正常；資料庫觸發器仍讓快閃訂單更新時間維持台北（舊版程式不受影響）"
+   ],
+   "same": true,
+   "note": "不適用：同上"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    2,
+    2
+   ],
+   "base": [
+    2,
+    2
+   ],
+   "cand_fails": [
+    "❌ UP1 [RS] C5.3 實際使用的資料庫升級到 C5.4：回應遺失被判失敗的快閃付款 → 隔離待核對、不能改現金；已建立付款的舊 pending → callback 不送",
+    "❌ RB1 [RS] 回退到 C5.3：可讀同一資料庫並啟動；待核對的快閃付款在 C5.3 callback 不再送 Confirm；C5.3 對回應遺失判定的失敗由觸發器立即轉回"
+   ],
+   "base_fails": [
+    "❌ UP1 [RS] C5.3 實際使用的資料庫升級到 C5.4：回應遺失被判失敗的快閃付款 → 隔離待核對、不能改現金；已建立付款的舊 pending → callback 不送",
+    "❌ RB1 [RS] 回退到 C5.3：可讀同一資料庫並啟動；待核對的快閃付款在 C5.3 callback 不再送 Confirm；C5.3 對回應遺失判定的失敗由觸發器立即轉回"
+   ],
+   "same": true,
+   "note": "不適用：同上"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    44,
+    3
+   ],
+   "base": [
+    44,
+    3
+   ],
+   "cand_fails": [
+    "❌ K1 舊版建立的批次升級後：不建立追蹤識別、連結與 hash 不變、已受理紀錄保留",
+    "❌ K2 C5 以前的批次：顯示「未建立追蹤／無資料」，不寫成 0、不推測",
+    "❌ V3-3 C5 以前的批次在報表顯示「未建立追蹤／無資料」"
+   ],
+   "base_fails": [
+    "❌ K1 舊版建立的批次升級後：不建立追蹤識別、連結與 hash 不變、已受理紀錄保留",
+    "❌ K2 C5 以前的批次：顯示「未建立追蹤／無資料」，不寫成 0、不推測",
+    "❌ V3-3 C5 以前的批次在報表顯示「未建立追蹤／無資料」"
+   ],
+   "same": true,
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    93,
+    0
+   ],
+   "base": [
+    93,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    332,
+    0
+   ],
+   "base": [
+    332,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    54,
+    0
+   ],
+   "base": [
+    54,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    30,
+    0
+   ],
+   "base": [
+    30,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-3-async-consistency.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    34,
+    0
+   ],
+   "base": [
+    34,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-4-mutation-response.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    20,
+    0
+   ],
+   "base": [
+    20,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    55,
+    0
+   ],
+   "base": [
+    55,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    42,
+    0
+   ],
+   "base": [
+    42,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-linepush-compat.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    12,
+    0
+   ],
+   "base": [
+    12,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    94,
+    0
+   ],
+   "base": [
+    94,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-migration.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    121,
+    0
+   ],
+   "base": [
+    121,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-large-upload.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    25,
+    0
+   ],
+   "base": [
+    25,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-system-regression.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-r54-4-mbv2-ui.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    19,
+    0
+   ],
+   "base": [
+    19,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r48-popup-order-ui-browser.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：R_FATAL（既有）"
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    25,
+    12
+   ],
+   "base": [
+    25,
+    12
+   ],
+   "cand_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/dat",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode"
+   ],
+   "base_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/dat",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode"
+   ],
+   "same": true,
+   "note": "兩版相同：12 失敗（既有）"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-public-checkout.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    1447,
+    0
+   ],
+   "base": [
+    1447,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-frontend.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    293,
+    0
+   ],
+   "base": [
+    293,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-real-browser.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    36,
+    0
+   ],
+   "base": [
+    36,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-state.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    94,
+    0
+   ],
+   "base": [
+    94,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-checkout-integration.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    20,
+    0
+   ],
+   "base": [
+    20,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    66,
+    0
+   ],
+   "base": [
+    66,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-2-fixes.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    84,
+    0
+   ],
+   "base": [
+    84,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    75,
+    0
+   ],
+   "base": [
+    75,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    60,
+    0
+   ],
+   "base": [
+    60,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-cart-delivery-live-refresh.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    60,
+    0
+   ],
+   "base": [
+    60,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：模組載入錯誤（既有）"
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    55,
+    0
+   ],
+   "base": [
+    55,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    22,
+    3
+   ],
+   "base": [
+    22,
+    3
+   ],
+   "cand_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天"
+   ],
+   "base_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天"
+   ],
+   "same": true,
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "smoke-hotfix26-f4.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    111,
+    0
+   ],
+   "base": [
+    111,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-resume-targeted.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    92,
+    0
+   ],
+   "base": [
+    92,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    50,
+    0
+   ],
+   "base": [
+    50,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    23,
+    0
+   ],
+   "base": [
+    23,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    69,
+    3
+   ],
+   "base": [
+    69,
+    3
+   ],
+   "cand_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet()",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartShee"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet()",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartShee"
+   ],
+   "same": true,
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    36,
+    4
+   ],
+   "base": [
+    36,
+    4
+   ],
+   "cand_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_c",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_ord",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_c",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_ord",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）"
+   ],
+   "same": true,
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：jsdom 環境錯誤（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-5-exposure-runtime.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    31,
+    0
+   ],
+   "base": [
+    31,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    37,
+    0
+   ],
+   "base": [
+    37,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    113,
+    0
+   ],
+   "base": [
+    113,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-7-analytics-contract-runtime.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    61,
+    0
+   ],
+   "base": [
+    61,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r1-backend.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r2-hardening.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r3-frontend.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    97,
+    0
+   ],
+   "base": [
+    97,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-channel-visitor360.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    118,
+    0
+   ],
+   "base": [
+    118,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-visitor360-ui.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    73,
+    0
+   ],
+   "base": [
+    73,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-1-ui-fixes.js",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  }
+ ],
+ "unchanged_module_hashes": [
+  {
+   "path": "middleware/adminGuard.js",
+   "baseline_sha256": "69d6ff54c089473c3db45d7a3731e4b884a16dc7c6e98393e8fdbf38016e0918",
+   "fix_sha256": "69d6ff54c089473c3db45d7a3731e4b884a16dc7c6e98393e8fdbf38016e0918",
+   "same": true
+  },
+  {
+   "path": "middleware/featureGate.js",
+   "baseline_sha256": "2693488c52ea0261c9053a0a0420aeb767459678d84b1dad6c1cb809dcf10ac9",
+   "fix_sha256": "2693488c52ea0261c9053a0a0420aeb767459678d84b1dad6c1cb809dcf10ac9",
+   "same": true
+  },
+  {
+   "path": "middleware/licenseGuard.js",
+   "baseline_sha256": "29bf331f5fab4c95954cfa4531c97dffa36e65211a318b639d9e4bc6d1e13cbc",
+   "fix_sha256": "29bf331f5fab4c95954cfa4531c97dffa36e65211a318b639d9e4bc6d1e13cbc",
+   "same": true
+  },
+  {
+   "path": "middleware/storeGuard.js",
+   "baseline_sha256": "c61fa9201060014daab8f7f8fab3bdbfe3f6f906ae0e4a0bd4b335f4fec1114d",
+   "fix_sha256": "c61fa9201060014daab8f7f8fab3bdbfe3f6f906ae0e4a0bd4b335f4fec1114d",
+   "same": true
+  },
+  {
+   "path": "package-lock.json",
+   "baseline_sha256": "fb6c9c22f30424809dbc1e41ecae9936a74b5869a727b0dd3a8a15b20c196110",
+   "fix_sha256": "fb6c9c22f30424809dbc1e41ecae9936a74b5869a727b0dd3a8a15b20c196110",
+   "same": true
+  },
+  {
+   "path": "package.json",
+   "baseline_sha256": "ef78a283fc9373f31c912678dd93efd22b5dc150cf35165743d9e98a1f8934d4",
+   "fix_sha256": "ef78a283fc9373f31c912678dd93efd22b5dc150cf35165743d9e98a1f8934d4",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-ga4-h1.css",
+   "baseline_sha256": "cda023845706585591363e5f3cf0c9b07d3348dc6b2926d4dfdf1d201f72f28a",
+   "fix_sha256": "cda023845706585591363e5f3cf0c9b07d3348dc6b2926d4dfdf1d201f72f28a",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-ga4-realtime-layer.css",
+   "baseline_sha256": "1228cd1ba0afcbabe44c48911191a2624b1631140360a67de984fc9e21a9bec1",
+   "fix_sha256": "1228cd1ba0afcbabe44c48911191a2624b1631140360a67de984fc9e21a9bec1",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-ga4-settings.css",
+   "baseline_sha256": "5a0da473713990fed01d59fc3326a3f3dde448fe73b252b34e721b57ffb77f91",
+   "fix_sha256": "5a0da473713990fed01d59fc3326a3f3dde448fe73b252b34e721b57ffb77f91",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-heatmap.css",
+   "baseline_sha256": "a97213fec70a29a326fb31a667055aaaff762818b210fcdd66dae7e208aee84e",
+   "fix_sha256": "a97213fec70a29a326fb31a667055aaaff762818b210fcdd66dae7e208aee84e",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-intelligence.css",
+   "baseline_sha256": "d2a881e4087a2dcd28bcd701ec61e8a03a9d87252103e38464aa0fd91989e9ed",
+   "fix_sha256": "d2a881e4087a2dcd28bcd701ec61e8a03a9d87252103e38464aa0fd91989e9ed",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-live-layer.css",
+   "baseline_sha256": "fd2e089325ffd36b57cde300b27c0efefa0a9f8b32164113c4b9e9f60de6d7f4",
+   "fix_sha256": "fd2e089325ffd36b57cde300b27c0efefa0a9f8b32164113c4b9e9f60de6d7f4",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-map-settings.css",
+   "baseline_sha256": "d98ec9df00d5db9d1a9bd28a22dfe8bc43b233812b4b109fbd65a6541131da9c",
+   "fix_sha256": "d98ec9df00d5db9d1a9bd28a22dfe8bc43b233812b4b109fbd65a6541131da9c",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-marker-renderer.css",
+   "baseline_sha256": "47918f22799617ebec4636b665fe8217b8357cde06620c07dfa203abe2a53b36",
+   "fix_sha256": "47918f22799617ebec4636b665fe8217b8357cde06620c07dfa203abe2a53b36",
+   "same": true
+  },
+  {
+   "path": "public/css/geo-visitor-layer.css",
+   "baseline_sha256": "0d51db64c0f7a5ba33128efa75534bbc0ffd5a1bfe4cad8589d03418c7ddc0d3",
+   "fix_sha256": "0d51db64c0f7a5ba33128efa75534bbc0ffd5a1bfe4cad8589d03418c7ddc0d3",
+   "same": true
+  },
+  {
+   "path": "public/css/main.css",
+   "baseline_sha256": "713818bf1ffc965786ec7d5a799ebbaf39fa9f8040f61f329d91b1915acae6e3",
+   "fix_sha256": "713818bf1ffc965786ec7d5a799ebbaf39fa9f8040f61f329d91b1915acae6e3",
+   "same": true
+  },
+  {
+   "path": "public/css/migration-v2.css",
+   "baseline_sha256": "68f3bea4fbb89048d4e437c5bae3d6f6b645193e42b015661349bc29330cb8bd",
+   "fix_sha256": "68f3bea4fbb89048d4e437c5bae3d6f6b645193e42b015661349bc29330cb8bd",
+   "same": true
+  },
+  {
+   "path": "public/css/popup-order.css",
+   "baseline_sha256": "5e9dc74ef228680c1ca40a788c10912c50c7352593ecaf59fbe62385772c6711",
+   "fix_sha256": "5e9dc74ef228680c1ca40a788c10912c50c7352593ecaf59fbe62385772c6711",
+   "same": true
+  },
+  {
+   "path": "public/css/product-detail-modal.css",
+   "baseline_sha256": "d4e295b19003da1a397b064eb7be8c627345a3abfc627cf03ec896781ecbf9f5",
+   "fix_sha256": "d4e295b19003da1a397b064eb7be8c627345a3abfc627cf03ec896781ecbf9f5",
+   "same": true
+  },
+  {
+   "path": "public/css/vendor/MarkerCluster.Default.css",
+   "baseline_sha256": "61258232d98d64dc2a7b1e02130d67421bc5b9bda5994eef70228ff97570c170",
+   "fix_sha256": "61258232d98d64dc2a7b1e02130d67421bc5b9bda5994eef70228ff97570c170",
+   "same": true
+  },
+  {
+   "path": "public/css/vendor/MarkerCluster.css",
+   "baseline_sha256": "614dea0a98ff3f4ead74f04918f6b1d1b9ba435c25b5fc23b21a394d1e3e4d87",
+   "fix_sha256": "614dea0a98ff3f4ead74f04918f6b1d1b9ba435c25b5fc23b21a394d1e3e4d87",
+   "same": true
+  },
+  {
+   "path": "public/js/analytics-attribution.js",
+   "baseline_sha256": "462e368838c7d97eb68c56403c138a2c87ca43a988e900c5f7b3054d2544ce64",
+   "fix_sha256": "462e368838c7d97eb68c56403c138a2c87ca43a988e900c5f7b3054d2544ce64",
+   "same": true
+  },
+  {
+   "path": "public/js/analytics-platforms.js",
+   "baseline_sha256": "1609778e2ebf77da7572850818cffa430cdb9cfd579ee1b420ae8f3ced501207",
+   "fix_sha256": "1609778e2ebf77da7572850818cffa430cdb9cfd579ee1b420ae8f3ced501207",
+   "same": true
+  },
+  {
+   "path": "public/js/analytics-v2.js",
+   "baseline_sha256": "311fa829897d0289d9e299ee298abe4641d4a917c798edaeb1a824a62aa381e8",
+   "fix_sha256": "311fa829897d0289d9e299ee298abe4641d4a917c798edaeb1a824a62aa381e8",
+   "same": true
+  },
+  {
+   "path": "public/js/app.js",
+   "baseline_sha256": "9e87858b2be472c55e5304932c9ccae8c243cf6cacf922bf00d7b059f3b5a89d",
+   "fix_sha256": "9e87858b2be472c55e5304932c9ccae8c243cf6cacf922bf00d7b059f3b5a89d",
+   "same": true
+  },
+  {
+   "path": "public/js/coupons.js",
+   "baseline_sha256": "48c4aefc7bfb6bbde8d321ab4a39338bbd048ed62c74ebf9cdb4d61cf9694b24",
+   "fix_sha256": "48c4aefc7bfb6bbde8d321ab4a39338bbd048ed62c74ebf9cdb4d61cf9694b24",
+   "same": true
+  },
+  {
+   "path": "public/js/date-time-format.js",
+   "baseline_sha256": "f4b65ea0e76f8a4cd03e80f2b990abe33efe31a55436433dc7b6a1cd14826eb2",
+   "fix_sha256": "f4b65ea0e76f8a4cd03e80f2b990abe33efe31a55436433dc7b6a1cd14826eb2",
+   "same": true
+  },
+  {
+   "path": "public/js/delivery-free-progress.js",
+   "baseline_sha256": "3284336b5cc88178238e32631819b27413aadab7fc15dc0f513b6d83c831d53c",
+   "fix_sha256": "3284336b5cc88178238e32631819b27413aadab7fc15dc0f513b6d83c831d53c",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-ga4-dashboard-layer.js",
+   "baseline_sha256": "948787cf33f014e229fed2d54466ca497cc4187d0279736a5b516d372d8fae82",
+   "fix_sha256": "948787cf33f014e229fed2d54466ca497cc4187d0279736a5b516d372d8fae82",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-ga4-h1-panel.js",
+   "baseline_sha256": "44fbb670b204a7e2cbe888b75ee8ed0c0a93c912dfa44907a97ccb5e9b9f1ed6",
+   "fix_sha256": "44fbb670b204a7e2cbe888b75ee8ed0c0a93c912dfa44907a97ccb5e9b9f1ed6",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-ga4-realtime-layer.js",
+   "baseline_sha256": "56f6a25c768d7b9492435a3102f4d5519f983256c0279c4d3104b63da814b019",
+   "fix_sha256": "56f6a25c768d7b9492435a3102f4d5519f983256c0279c4d3104b63da814b019",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-ga4-settings.js",
+   "baseline_sha256": "139f28635aabcebb1d21713e6e582225299b8bf0a7dd040f4740ea252e4ed510",
+   "fix_sha256": "139f28635aabcebb1d21713e6e582225299b8bf0a7dd040f4740ea252e4ed510",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-heatmap-ui.js",
+   "baseline_sha256": "7ff36f7ae354e5499341b8ebe52f18571f24001167718457f0bfdcbbb92a9a2c",
+   "fix_sha256": "7ff36f7ae354e5499341b8ebe52f18571f24001167718457f0bfdcbbb92a9a2c",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-heatmap.js",
+   "baseline_sha256": "c8898a3c469890b7d3e036937cb01f747cece4dafc22e8eac070abce2556f67d",
+   "fix_sha256": "c8898a3c469890b7d3e036937cb01f747cece4dafc22e8eac070abce2556f67d",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-intelligence-map.js",
+   "baseline_sha256": "9997c0b84a867e27b11a1a499b06de0b83f78403dd9feba401a6edbc49f1970d",
+   "fix_sha256": "9997c0b84a867e27b11a1a499b06de0b83f78403dd9feba401a6edbc49f1970d",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-intelligence.js",
+   "baseline_sha256": "0266dc4d4da01ef147df0436c9ce3f1636f1c33d4f14587dd2ab65374a5cff96",
+   "fix_sha256": "0266dc4d4da01ef147df0436c9ce3f1636f1c33d4f14587dd2ab65374a5cff96",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-live-coordinate.js",
+   "baseline_sha256": "331c10f7bd8e9c7e94de7d2bf452fcb0daab7eaef78f2cc733cd2bbe8b26ffac",
+   "fix_sha256": "331c10f7bd8e9c7e94de7d2bf452fcb0daab7eaef78f2cc733cd2bbe8b26ffac",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-live-layer.js",
+   "baseline_sha256": "b2b5b547e40f07c33360c1b2c48d2041a96910ab842058eedcc61adc9b2569d1",
+   "fix_sha256": "b2b5b547e40f07c33360c1b2c48d2041a96910ab842058eedcc61adc9b2569d1",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-map-settings.js",
+   "baseline_sha256": "f7ab62d8c163d015b342a29dae7098e27cd7e32a36a6ca999e32e19134510d1b",
+   "fix_sha256": "f7ab62d8c163d015b342a29dae7098e27cd7e32a36a6ca999e32e19134510d1b",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-marker-renderer.js",
+   "baseline_sha256": "4268a52a7340b2b9f54c0533280682a94877f7cf2eed7eb641ca9c1c90581e68",
+   "fix_sha256": "4268a52a7340b2b9f54c0533280682a94877f7cf2eed7eb641ca9c1c90581e68",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-range-control.js",
+   "baseline_sha256": "8395bef4f11266c2f0fa32c2a6a6e01ce8497dce5c2b076c9ea51b677c6cf81d",
+   "fix_sha256": "8395bef4f11266c2f0fa32c2a6a6e01ce8497dce5c2b076c9ea51b677c6cf81d",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-range-resolver.js",
+   "baseline_sha256": "ae6851d4febe422aef3f93fec60b8103c408e02deabcdc7063b89793af213eca",
+   "fix_sha256": "ae6851d4febe422aef3f93fec60b8103c408e02deabcdc7063b89793af213eca",
+   "same": true
+  },
+  {
+   "path": "public/js/geo-visitor-layer.js",
+   "baseline_sha256": "336947f9bd51e79aef6fd800902b40af0a0f636b44356857ff6fcb47aa5f929d",
+   "fix_sha256": "336947f9bd51e79aef6fd800902b40af0a0f636b44356857ff6fcb47aa5f929d",
+   "same": true
+  },
+  {
+   "path": "public/js/line-member-gate.js",
+   "baseline_sha256": "eff9b8fa50050f6c8744f8e17f4ee99c46ce5dd63efd161b42d76448c59804ec",
+   "fix_sha256": "eff9b8fa50050f6c8744f8e17f4ee99c46ce5dd63efd161b42d76448c59804ec",
+   "same": true
+  },
+  {
+   "path": "public/js/migration-v2.js",
+   "baseline_sha256": "ca9e5b52871e92fd5c5f4ae67370f7d0d2f74f35b923f7ff0bcfbb2ca072d138",
+   "fix_sha256": "ca9e5b52871e92fd5c5f4ae67370f7d0d2f74f35b923f7ff0bcfbb2ca072d138",
+   "same": true
+  },
+  {
+   "path": "public/js/phone-utils.js",
+   "baseline_sha256": "3cd280b0d9a166ead3f17ec4f5999cb03a52f824294552bcfa557cdb26109616",
+   "fix_sha256": "3cd280b0d9a166ead3f17ec4f5999cb03a52f824294552bcfa557cdb26109616",
+   "same": true
+  },
+  {
+   "path": "public/js/product-detail-modal.js",
+   "baseline_sha256": "d36410fb7d6b35bf295ce0e8eb59a64cabe09073eaee79a2c885c92c7463a791",
+   "fix_sha256": "d36410fb7d6b35bf295ce0e8eb59a64cabe09073eaee79a2c885c92c7463a791",
+   "same": true
+  },
+  {
+   "path": "public/js/qrcode.min.js",
+   "baseline_sha256": "87bc33a2b39b503589da2e0cfde6d1e3d51aba7d09859f1366ffae0abcdc3067",
+   "fix_sha256": "87bc33a2b39b503589da2e0cfde6d1e3d51aba7d09859f1366ffae0abcdc3067",
+   "same": true
+  },
+  {
+   "path": "public/js/vendor/leaflet-heat.js",
+   "baseline_sha256": "a89148e0b6fa3cc26824925296928aca0fd3756327dc266e2d8d0a30d61d437d",
+   "fix_sha256": "a89148e0b6fa3cc26824925296928aca0fd3756327dc266e2d8d0a30d61d437d",
+   "same": true
+  },
+  {
+   "path": "public/js/vendor/leaflet.markercluster.js",
+   "baseline_sha256": "5dd1ecd9f1d13fef43b6b69dfdc041a8cb63028b88e5a90afeacb687582f3449",
+   "fix_sha256": "5dd1ecd9f1d13fef43b6b69dfdc041a8cb63028b88e5a90afeacb687582f3449",
+   "same": true
+  },
+  {
+   "path": "routes/admin-geo-diagnostic.js",
+   "baseline_sha256": "79d997d2f9fe47e4b2b3a7b085739ec6350ec15f434d9ed2e6378370a5b492ac",
+   "fix_sha256": "79d997d2f9fe47e4b2b3a7b085739ec6350ec15f434d9ed2e6378370a5b492ac",
+   "same": true
+  },
+  {
+   "path": "routes/analytics-geo.js",
+   "baseline_sha256": "b94bbefc1697b1cd48d235a7ea5ce8872030af7133379ba4824e4d67dddf231a",
+   "fix_sha256": "b94bbefc1697b1cd48d235a7ea5ce8872030af7133379ba4824e4d67dddf231a",
+   "same": true
+  },
+  {
+   "path": "routes/analytics.js",
+   "baseline_sha256": "1f3576d39ba4c81eb86002d43d12587ce3dac0dda6ddabd52540755414f7e61d",
+   "fix_sha256": "1f3576d39ba4c81eb86002d43d12587ce3dac0dda6ddabd52540755414f7e61d",
+   "same": true
+  },
+  {
+   "path": "routes/business-calendar.js",
+   "baseline_sha256": "ce6969abcede796bfbf115ca47815b282a75d2d879004f2fcf34e51203526acd",
+   "fix_sha256": "ce6969abcede796bfbf115ca47815b282a75d2d879004f2fcf34e51203526acd",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery-bootstrap.js",
+   "baseline_sha256": "d36afd9d6efc3afc7044a6f74400550c1a12afd5a64ce6a5937d0c1d775ca10e",
+   "fix_sha256": "d36afd9d6efc3afc7044a6f74400550c1a12afd5a64ce6a5937d0c1d775ca10e",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery-dashboard.js",
+   "baseline_sha256": "69dddac5bc354510df48035842ab1e5d1b2a64dcd13cb41a22d04e59c9097317",
+   "fix_sha256": "69dddac5bc354510df48035842ab1e5d1b2a64dcd13cb41a22d04e59c9097317",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery-orchestration.js",
+   "baseline_sha256": "30e3dcdebf4846a646fe9614f332c7e9267badf9eae42e2eb4de0778b05a214f",
+   "fix_sha256": "30e3dcdebf4846a646fe9614f332c7e9267badf9eae42e2eb4de0778b05a214f",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery-popup-restore.js",
+   "baseline_sha256": "ba8b46080fd9bddb26112375f039022d73ffe3edf05842ad3e84fd344d5245ed",
+   "fix_sha256": "ba8b46080fd9bddb26112375f039022d73ffe3edf05842ad3e84fd344d5245ed",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery-resolve-target.js",
+   "baseline_sha256": "f56b8b79c6758ecf427f19738cb0365a58b81246c4f2dcbab4f8e39f37c931e0",
+   "fix_sha256": "f56b8b79c6758ecf427f19738cb0365a58b81246c4f2dcbab4f8e39f37c931e0",
+   "same": true
+  },
+  {
+   "path": "routes/cart-recovery.js",
+   "baseline_sha256": "49c0be5ec463e46a50e3027abadc6a70ca0b628c68f6d554f9b3023d332ee7d6",
+   "fix_sha256": "49c0be5ec463e46a50e3027abadc6a70ca0b628c68f6d554f9b3023d332ee7d6",
+   "same": true
+  },
+  {
+   "path": "routes/categories.js",
+   "baseline_sha256": "d0f41ee67de1c25fcc5320341e275e50b27579f420276045b759d90845cd2617",
+   "fix_sha256": "d0f41ee67de1c25fcc5320341e275e50b27579f420276045b759d90845cd2617",
+   "same": true
+  },
+  {
+   "path": "routes/coupons.js",
+   "baseline_sha256": "153257a299fc180252d6e903f79ca5619a370eeffccdd67a61e0c6c73cbeb088",
+   "fix_sha256": "153257a299fc180252d6e903f79ca5619a370eeffccdd67a61e0c6c73cbeb088",
+   "same": true
+  },
+  {
+   "path": "routes/crm.js",
+   "baseline_sha256": "5af1be57c660216649f7a6b85922000c61b84f3772c3e64c27d42cfd0890944b",
+   "fix_sha256": "5af1be57c660216649f7a6b85922000c61b84f3772c3e64c27d42cfd0890944b",
+   "same": true
+  },
+  {
+   "path": "routes/customers.js",
+   "baseline_sha256": "2048969d24c683e5bb66ef60b594f75590b63cbcf0cc6d5664c2954ba5ecb7bf",
+   "fix_sha256": "2048969d24c683e5bb66ef60b594f75590b63cbcf0cc6d5664c2954ba5ecb7bf",
+   "same": true
+  },
+  {
+   "path": "routes/dashboard.js",
+   "baseline_sha256": "52ab33ab7d8ffb9422ed8e14a24cc766c24fd3902356fd57386c9cbf6a777330",
+   "fix_sha256": "52ab33ab7d8ffb9422ed8e14a24cc766c24fd3902356fd57386c9cbf6a777330",
+   "same": true
+  },
+  {
+   "path": "routes/delivery.js",
+   "baseline_sha256": "ae0356b9caf92fae0b3a38e4e5cf13e9ef61a8c1e29b13b0bbbcb036b835d4f6",
+   "fix_sha256": "ae0356b9caf92fae0b3a38e4e5cf13e9ef61a8c1e29b13b0bbbcb036b835d4f6",
+   "same": true
+  },
+  {
+   "path": "routes/discount-campaigns.js",
+   "baseline_sha256": "cd5228e7b3bf4c23af101b7cb6527585566ae2fe6cc48ce3972d456b332eda53",
+   "fix_sha256": "cd5228e7b3bf4c23af101b7cb6527585566ae2fe6cc48ce3972d456b332eda53",
+   "same": true
+  },
+  {
+   "path": "routes/discount-categories.js",
+   "baseline_sha256": "cc3d7e88c86ced092f72e0416b8608e2a0dba365581a626af451c408df8fef90",
+   "fix_sha256": "cc3d7e88c86ced092f72e0416b8608e2a0dba365581a626af451c408df8fef90",
+   "same": true
+  },
+  {
+   "path": "routes/ga4-geo.js",
+   "baseline_sha256": "cd8a005ae9f9f7a04ad9ab9196a37f9e2984ca456ff8abee2b6b2b5dc96326ef",
+   "fix_sha256": "cd8a005ae9f9f7a04ad9ab9196a37f9e2984ca456ff8abee2b6b2b5dc96326ef",
+   "same": true
+  },
+  {
+   "path": "routes/geo-live.js",
+   "baseline_sha256": "e70673668ad4e871ea8965c71a39bb14cb55fb1cef9dd3b41b69ac7eca59d5d2",
+   "fix_sha256": "e70673668ad4e871ea8965c71a39bb14cb55fb1cef9dd3b41b69ac7eca59d5d2",
+   "same": true
+  },
+  {
+   "path": "routes/importExport.js",
+   "baseline_sha256": "016986b4183eeb409c0ec5aea36977a334b5c682b48a6b493ca298f6a71a12d1",
+   "fix_sha256": "016986b4183eeb409c0ec5aea36977a334b5c682b48a6b493ca298f6a71a12d1",
+   "same": true
+  },
+  {
+   "path": "routes/ingredients.js",
+   "baseline_sha256": "9f29fac0ca9f1f6ca6fc0dfe56fa7e04748c38afba963a8b8d3e37b11ab7c0cf",
+   "fix_sha256": "9f29fac0ca9f1f6ca6fc0dfe56fa7e04748c38afba963a8b8d3e37b11ab7c0cf",
+   "same": true
+  },
+  {
+   "path": "routes/inventory.js",
+   "baseline_sha256": "2b266a586c4335e0a3d3fe2c19153c47d8bc4f5606b2f61df1ec875216b12cce",
+   "fix_sha256": "2b266a586c4335e0a3d3fe2c19153c47d8bc4f5606b2f61df1ec875216b12cce",
+   "same": true
+  },
+  {
+   "path": "routes/kitchen.js",
+   "baseline_sha256": "b6e3f7f37759beb992515a1da9b098ead0b983eec0414b028361507beff0d612",
+   "fix_sha256": "b6e3f7f37759beb992515a1da9b098ead0b983eec0414b028361507beff0d612",
+   "same": true
+  },
+  {
+   "path": "routes/license.js",
+   "baseline_sha256": "e83ff2fa22ff12bc7fac9c679fa5cf3539231f501aefdb4a3a2eaf175a1fe445",
+   "fix_sha256": "e83ff2fa22ff12bc7fac9c679fa5cf3539231f501aefdb4a3a2eaf175a1fe445",
+   "same": true
+  },
+  {
+   "path": "routes/line-analytics.js",
+   "baseline_sha256": "d1fee0a9dfaa744d101e9bf6ab1529918c52126927a27edf80730318e3c5a402",
+   "fix_sha256": "d1fee0a9dfaa744d101e9bf6ab1529918c52126927a27edf80730318e3c5a402",
+   "same": true
+  },
+  {
+   "path": "routes/line-checkout-handoff.js",
+   "baseline_sha256": "ac7f43f3318362b03dac92455ac0c6b64da0984f32b001558262d9775651dbeb",
+   "fix_sha256": "ac7f43f3318362b03dac92455ac0c6b64da0984f32b001558262d9775651dbeb",
+   "same": true
+  },
+  {
+   "path": "routes/line-integration.js",
+   "baseline_sha256": "af5e2d370e29dd107f20bbf28c5190f7dbda404e7a0e184719d5325e75889e9c",
+   "fix_sha256": "af5e2d370e29dd107f20bbf28c5190f7dbda404e7a0e184719d5325e75889e9c",
+   "same": true
+  },
+  {
+   "path": "routes/line-member.js",
+   "baseline_sha256": "a312d478c09cd3191daf4eb03b70814fc3a5e7292de91ef01409650f194923d0",
+   "fix_sha256": "a312d478c09cd3191daf4eb03b70814fc3a5e7292de91ef01409650f194923d0",
+   "same": true
+  },
+  {
+   "path": "routes/line-orders.js",
+   "baseline_sha256": "eb3a3c221e791a4112911058806ea74885f09ac25a2a9fea8dce1f1c43238b9a",
+   "fix_sha256": "eb3a3c221e791a4112911058806ea74885f09ac25a2a9fea8dce1f1c43238b9a",
+   "same": true
+  },
+  {
+   "path": "routes/line-shipping.js",
+   "baseline_sha256": "3d577df6edca650e721eac654a631ff39e8b72cb176b30b4d766f37faedc4aff",
+   "fix_sha256": "3d577df6edca650e721eac654a631ff39e8b72cb176b30b4d766f37faedc4aff",
+   "same": true
+  },
+  {
+   "path": "routes/line-webhook.js",
+   "baseline_sha256": "cf09d0da5531696366fdb0fd91b975b411adc86dfd82bafec8cbadf4f2f86996",
+   "fix_sha256": "cf09d0da5531696366fdb0fd91b975b411adc86dfd82bafec8cbadf4f2f86996",
+   "same": true
+  },
+  {
+   "path": "routes/linepay.js",
+   "baseline_sha256": "0db7c6eb9bdc7ea3799b57835560b97fc89b8e6d66812468adcdc24ccb8b082f",
+   "fix_sha256": "0db7c6eb9bdc7ea3799b57835560b97fc89b8e6d66812468adcdc24ccb8b082f",
+   "same": true
+  },
+  {
+   "path": "routes/maps.js",
+   "baseline_sha256": "0b32633d8abed6140582ab7cb833efab35091b96a69b53f5ed1fe6751d067dd4",
+   "fix_sha256": "0b32633d8abed6140582ab7cb833efab35091b96a69b53f5ed1fe6751d067dd4",
+   "same": true
+  },
+  {
+   "path": "routes/migration-v2.js",
+   "baseline_sha256": "b56ce33b3065b99a08534659ad576bc01c8975e19085c4dc3d533573174bb133",
+   "fix_sha256": "b56ce33b3065b99a08534659ad576bc01c8975e19085c4dc3d533573174bb133",
+   "same": true
+  },
+  {
+   "path": "routes/migration.js",
+   "baseline_sha256": "24fc7326b480fbfc2f266bc3749c2e25dc7fbe4dfb2a287b8fa6cd9316a83402",
+   "fix_sha256": "24fc7326b480fbfc2f266bc3749c2e25dc7fbe4dfb2a287b8fa6cd9316a83402",
+   "same": true
+  },
+  {
+   "path": "routes/online-orders.js",
+   "baseline_sha256": "65d8fb3f83d6a6d59c9720d6f3e6e3ec18a08de1a05d87f21568d157c065ab35",
+   "fix_sha256": "65d8fb3f83d6a6d59c9720d6f3e6e3ec18a08de1a05d87f21568d157c065ab35",
+   "same": true
+  },
+  {
+   "path": "routes/orders.js",
+   "baseline_sha256": "7a34f94f84ace00b0656145f7533c01255a068b04382ac75d14cf932944965f0",
+   "fix_sha256": "7a34f94f84ace00b0656145f7533c01255a068b04382ac75d14cf932944965f0",
+   "same": true
+  },
+  {
+   "path": "routes/payment-gateways.js",
+   "baseline_sha256": "fd4bca03aa184ca4695bcace4f300b7d32fc6d2b2f1f9eb4bd79e883d28b7a32",
+   "fix_sha256": "fd4bca03aa184ca4695bcace4f300b7d32fc6d2b2f1f9eb4bd79e883d28b7a32",
+   "same": true
+  },
+  {
+   "path": "routes/payment-methods.js",
+   "baseline_sha256": "19bd85273610ee7fc5ed5d100f626e742f88f6bb01f024862fb0d5490a7daef6",
+   "fix_sha256": "19bd85273610ee7fc5ed5d100f626e742f88f6bb01f024862fb0d5490a7daef6",
+   "same": true
+  },
+  {
+   "path": "routes/platforms.js",
+   "baseline_sha256": "d3dac9d16f169fa46de48c44946d9d43270f53ddc4eafc5d30511b3c5019556f",
+   "fix_sha256": "d3dac9d16f169fa46de48c44946d9d43270f53ddc4eafc5d30511b3c5019556f",
+   "same": true
+  },
+  {
+   "path": "routes/popup-pickup.js",
+   "baseline_sha256": "a62a6bc34c5887356b03568fa5b2d940b53064ce8a8d3d23568e6fb12ca4200f",
+   "fix_sha256": "a62a6bc34c5887356b03568fa5b2d940b53064ce8a8d3d23568e6fb12ca4200f",
+   "same": true
+  },
+  {
+   "path": "routes/popup-public.js",
+   "baseline_sha256": "3ff15ccb349b78a10b141ccfaae060eae49e8c3542eb90dad97b110151b75a6e",
+   "fix_sha256": "3ff15ccb349b78a10b141ccfaae060eae49e8c3542eb90dad97b110151b75a6e",
+   "same": true
+  },
+  {
+   "path": "routes/print.js",
+   "baseline_sha256": "6538a6f2220bd0b892732219c65290f2d665d93cadca2edbdc120779da9ead05",
+   "fix_sha256": "6538a6f2220bd0b892732219c65290f2d665d93cadca2edbdc120779da9ead05",
+   "same": true
+  },
+  {
+   "path": "routes/printJobs.js",
+   "baseline_sha256": "7c8097f554a4d594b0c6d3d2a131b8b8ab5389475859caa11d5c80a5904acb6f",
+   "fix_sha256": "7c8097f554a4d594b0c6d3d2a131b8b8ab5389475859caa11d5c80a5904acb6f",
+   "same": true
+  },
+  {
+   "path": "routes/product-analysis-groups.js",
+   "baseline_sha256": "c960e4218ce1e85381b762182122d70152cbab99183920fcac7f25b9bc242365",
+   "fix_sha256": "c960e4218ce1e85381b762182122d70152cbab99183920fcac7f25b9bc242365",
+   "same": true
+  },
+  {
+   "path": "routes/product-demand.js",
+   "baseline_sha256": "7d041763b178a3f988152ed8dcafe0a2b1fec8c05416a3e7df5564bf9415997f",
+   "fix_sha256": "7d041763b178a3f988152ed8dcafe0a2b1fec8c05416a3e7df5564bf9415997f",
+   "same": true
+  },
+  {
+   "path": "routes/products.js",
+   "baseline_sha256": "0f6f4162ad0963bf0df9317c25de4c70077ef0ac1cea26863620faf6d0824fba",
+   "fix_sha256": "0f6f4162ad0963bf0df9317c25de4c70077ef0ac1cea26863620faf6d0824fba",
+   "same": true
+  },
+  {
+   "path": "routes/settings.js",
+   "baseline_sha256": "9585bab0478e0ff572746630d45f4961eda25be475e15c5e1fc5c5f9dbeecac0",
+   "fix_sha256": "9585bab0478e0ff572746630d45f4961eda25be475e15c5e1fc5c5f9dbeecac0",
+   "same": true
+  },
+  {
+   "path": "routes/shipping.js",
+   "baseline_sha256": "515f84866c14d4bd5eb8b94b12f86a91b1f7ccdeda16c3943d6e0fe8cf0d2f81",
+   "fix_sha256": "515f84866c14d4bd5eb8b94b12f86a91b1f7ccdeda16c3943d6e0fe8cf0d2f81",
+   "same": true
+  },
+  {
+   "path": "routes/storeLogin.js",
+   "baseline_sha256": "cb1b581f0c88eddffb75e478ba7ad52d9a6faff8743914c2c2eee3286d2c043f",
+   "fix_sha256": "cb1b581f0c88eddffb75e478ba7ad52d9a6faff8743914c2c2eee3286d2c043f",
+   "same": true
+  },
+  {
+   "path": "routes/superAdmin.js",
+   "baseline_sha256": "dce81782711a05611285064556415fa527f41c1997ba3656670cf6d51ea854fb",
+   "fix_sha256": "dce81782711a05611285064556415fa527f41c1997ba3656670cf6d51ea854fb",
+   "same": true
+  },
+  {
+   "path": "routes/sync.js",
+   "baseline_sha256": "b09ad30d6cd4fd52fbcf1887f5c7caf3f67164b3e11ae8711c2fd1abc7560e02",
+   "fix_sha256": "b09ad30d6cd4fd52fbcf1887f5c7caf3f67164b3e11ae8711c2fd1abc7560e02",
+   "same": true
+  },
+  {
+   "path": "routes/uploads.js",
+   "baseline_sha256": "5f84f8ad4bc5b251c99fad708a98f0f17016832070549389643f8672c2e18c17",
+   "fix_sha256": "5f84f8ad4bc5b251c99fad708a98f0f17016832070549389643f8672c2e18c17",
+   "same": true
+  },
+  {
+   "path": "server.js",
+   "baseline_sha256": "992e32eb533d3c765cafc335bea0e780897712f11735bb7037c4def1f3168bc9",
+   "fix_sha256": "992e32eb533d3c765cafc335bea0e780897712f11735bb7037c4def1f3168bc9",
+   "same": true
+  },
+  {
+   "path": "services/ga4GeoSyncService.js",
+   "baseline_sha256": "5602586d4480cfe06a8375da5b5f300a0870d0aef0b06cb3b16aaa3ce1a6411c",
+   "fix_sha256": "5602586d4480cfe06a8375da5b5f300a0870d0aef0b06cb3b16aaa3ce1a6411c",
+   "same": true
+  },
+  {
+   "path": "services/printService.js",
+   "baseline_sha256": "91656a324e1641226f5a3a90d05883fb784f40b8a6763df9ce9e4282cac5638c",
+   "fix_sha256": "91656a324e1641226f5a3a90d05883fb784f40b8a6763df9ce9e4282cac5638c",
+   "same": true
+  },
+  {
+   "path": "utils/analyticsHealth.js",
+   "baseline_sha256": "9e4172e0387191de7e2095db9f7c12950007a545ae54eabfd014e6fd13cc39cf",
+   "fix_sha256": "9e4172e0387191de7e2095db9f7c12950007a545ae54eabfd014e6fd13cc39cf",
+   "same": true
+  },
+  {
+   "path": "utils/analyticsIdentity.js",
+   "baseline_sha256": "9c5245ba83aeec9777235ed04a7aa8c96cdfb73587c1bd1dca6a1321cae1a1aa",
+   "fix_sha256": "9c5245ba83aeec9777235ed04a7aa8c96cdfb73587c1bd1dca6a1321cae1a1aa",
+   "same": true
+  },
+  {
+   "path": "utils/analyticsLog.js",
+   "baseline_sha256": "0086b83306735cc01ad625098e0c320b141554ed9f578c46b34b7d253c760c79",
+   "fix_sha256": "0086b83306735cc01ad625098e0c320b141554ed9f578c46b34b7d253c760c79",
+   "same": true
+  },
+  {
+   "path": "utils/analyticsV2.js",
+   "baseline_sha256": "451cae2844714f51875480050b4f29ad32d4344ea11aaf7b5edc624e42d9fa31",
+   "fix_sha256": "451cae2844714f51875480050b4f29ad32d4344ea11aaf7b5edc624e42d9fa31",
+   "same": true
+  },
+  {
+   "path": "utils/authoritativeAdminPointCatalog.js",
+   "baseline_sha256": "53abd6b18023efd26d7f35864c35ed6405cd9c6a28d11840975f6b231b629861",
+   "fix_sha256": "53abd6b18023efd26d7f35864c35ed6405cd9c6a28d11840975f6b231b629861",
+   "same": true
+  },
+  {
+   "path": "utils/cartGeoAttribution.js",
+   "baseline_sha256": "9c7f9f13e42caea10d5659c4737dc0417c04c339ccbf88bada89031e0cdde2ff",
+   "fix_sha256": "9c7f9f13e42caea10d5659c4737dc0417c04c339ccbf88bada89031e0cdde2ff",
+   "same": true
+  },
+  {
+   "path": "utils/cartRecovery.js",
+   "baseline_sha256": "3df85486f9cdb539d0eb5f63e39b1e3540da2d52c994e7822ee9bdb4e70ff29e",
+   "fix_sha256": "3df85486f9cdb539d0eb5f63e39b1e3540da2d52c994e7822ee9bdb4e70ff29e",
+   "same": true
+  },
+  {
+   "path": "utils/cartRecoveryConsent.js",
+   "baseline_sha256": "10f39465408a086dd2d27fdd653c3ad68a671c7af614d542847f77ba86c991f4",
+   "fix_sha256": "10f39465408a086dd2d27fdd653c3ad68a671c7af614d542847f77ba86c991f4",
+   "same": true
+  },
+  {
+   "path": "utils/cartRecoveryDelivery.js",
+   "baseline_sha256": "1c6be6c3625d3ec958d6d9899133677d2a9abee05799051e12434a29070801f5",
+   "fix_sha256": "1c6be6c3625d3ec958d6d9899133677d2a9abee05799051e12434a29070801f5",
+   "same": true
+  },
+  {
+   "path": "utils/cartRecoveryOrchestration.js",
+   "baseline_sha256": "cfdb96ecac2475a736f304af8ddac0b3cc90ada8318dc797ae2a84fdae621df0",
+   "fix_sha256": "cfdb96ecac2475a736f304af8ddac0b3cc90ada8318dc797ae2a84fdae621df0",
+   "same": true
+  },
+  {
+   "path": "utils/cartSnapshot.js",
+   "baseline_sha256": "b51a0ae3b738bc59089c9a2675f122a1ddce5832040254f94a026b09512646bd",
+   "fix_sha256": "b51a0ae3b738bc59089c9a2675f122a1ddce5832040254f94a026b09512646bd",
+   "same": true
+  },
+  {
+   "path": "utils/channelResolver.js",
+   "baseline_sha256": "3c5ea46e47d829347bee49da2fc0d98132004615a103c50cb5286515d7568d23",
+   "fix_sha256": "3c5ea46e47d829347bee49da2fc0d98132004615a103c50cb5286515d7568d23",
+   "same": true
+  },
+  {
+   "path": "utils/clientIpTrustDiagnostic.js",
+   "baseline_sha256": "0656533585edde406ce03a5b20e88c4e0397a6c15f7a9373b05f74546681a407",
+   "fix_sha256": "0656533585edde406ce03a5b20e88c4e0397a6c15f7a9373b05f74546681a407",
+   "same": true
+  },
+  {
+   "path": "utils/conversionMetricsV2.js",
+   "baseline_sha256": "4e4cb356414a0e7257ced71a13ce8d96650bd644956fe057661128f35ba70180",
+   "fix_sha256": "4e4cb356414a0e7257ced71a13ce8d96650bd644956fe057661128f35ba70180",
+   "same": true
+  },
+  {
+   "path": "utils/crmActions.js",
+   "baseline_sha256": "7191ab2fa3f01f1aef6923f085ecd9ecac387b9bba67c050a7e117711eb5d39f",
+   "fix_sha256": "7191ab2fa3f01f1aef6923f085ecd9ecac387b9bba67c050a7e117711eb5d39f",
+   "same": true
+  },
+  {
+   "path": "utils/csvSecurity.js",
+   "baseline_sha256": "b10b2297160fc192944a0d9f492db3f685d3b35aeffd5ffacefae5f0b03d0af4",
+   "fix_sha256": "b10b2297160fc192944a0d9f492db3f685d3b35aeffd5ffacefae5f0b03d0af4",
+   "same": true
+  },
+  {
+   "path": "utils/dashboardAnalytics.js",
+   "baseline_sha256": "33fb1757d004870693325c3c3f178740d1ddab14e0f1fdadb6ca58309702272a",
+   "fix_sha256": "33fb1757d004870693325c3c3f178740d1ddab14e0f1fdadb6ca58309702272a",
+   "same": true
+  },
+  {
+   "path": "utils/dashboardDate.js",
+   "baseline_sha256": "5c501dc4b277dc315dae4f9fe1b46d0bea7a77cb9edc2cf322361189c2c97b36",
+   "fix_sha256": "5c501dc4b277dc315dae4f9fe1b46d0bea7a77cb9edc2cf322361189c2c97b36",
+   "same": true
+  },
+  {
+   "path": "utils/dateTime.js",
+   "baseline_sha256": "608ebd9461db6e6936b38f66682fd0a5ebdb5b2fd24c82c01c4ec711da154c6d",
+   "fix_sha256": "608ebd9461db6e6936b38f66682fd0a5ebdb5b2fd24c82c01c4ec711da154c6d",
+   "same": true
+  },
+  {
+   "path": "utils/db.js",
+   "baseline_sha256": "56516a178dea128a215bc16c76d4f4aa48b1e69266cc57ec79245bb8f8bf65fd",
+   "fix_sha256": "56516a178dea128a215bc16c76d4f4aa48b1e69266cc57ec79245bb8f8bf65fd",
+   "same": true
+  },
+  {
+   "path": "utils/deliveryFeeCalc.js",
+   "baseline_sha256": "5fcccbf4418e20bd93d06ad602547ee715f86ce5277b86b74d672cd450db4ce7",
+   "fix_sha256": "5fcccbf4418e20bd93d06ad602547ee715f86ce5277b86b74d672cd450db4ce7",
+   "same": true
+  },
+  {
+   "path": "utils/deliveryFeeSuggestedRules.js",
+   "baseline_sha256": "5f1bdc3be68c74afce7b664762de8185cfe333b66fe0c99642398254d31ace97",
+   "fix_sha256": "5f1bdc3be68c74afce7b664762de8185cfe333b66fe0c99642398254d31ace97",
+   "same": true
+  },
+  {
+   "path": "utils/demandExport.js",
+   "baseline_sha256": "8c9c8399dc0bbfba9805390c8ff9fb69ecbd2f6d029142b9648d0f18e4420013",
+   "fix_sha256": "8c9c8399dc0bbfba9805390c8ff9fb69ecbd2f6d029142b9648d0f18e4420013",
+   "same": true
+  },
+  {
+   "path": "utils/demandSettlement.js",
+   "baseline_sha256": "d54f892edcde1725fe8992b894643b5fc706122590143630e6431d1e720161c5",
+   "fix_sha256": "d54f892edcde1725fe8992b894643b5fc706122590143630e6431d1e720161c5",
+   "same": true
+  },
+  {
+   "path": "utils/deviceParser.js",
+   "baseline_sha256": "627108afc31cc220245b670195e7720351b9eab193bde7057aa92d0b9d70f0e5",
+   "fix_sha256": "627108afc31cc220245b670195e7720351b9eab193bde7057aa92d0b9d70f0e5",
+   "same": true
+  },
+  {
+   "path": "utils/drilldown.js",
+   "baseline_sha256": "0a18755afafb953c6421c0df84f7be8daac2b2f7f8dbd3ae37d63c25fcc5676d",
+   "fix_sha256": "0a18755afafb953c6421c0df84f7be8daac2b2f7f8dbd3ae37d63c25fcc5676d",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Geo/mockAdapter.js",
+   "baseline_sha256": "c4783d8639de4cb5f0a9e8a02e8ac964c4a91eb3d1a16be5b5bc0c1c6dac9645",
+   "fix_sha256": "c4783d8639de4cb5f0a9e8a02e8ac964c4a91eb3d1a16be5b5bc0c1c6dac9645",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Geo/normalize.js",
+   "baseline_sha256": "34edcc51695a5e18e20688e3072e24aac37c3fb3461d50778917d6924b9811b3",
+   "fix_sha256": "34edcc51695a5e18e20688e3072e24aac37c3fb3461d50778917d6924b9811b3",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Geo/parseResponse.js",
+   "baseline_sha256": "58ceeb54b6d5c4d456c89dea48bb1c2ea5ac4d00086bf68000b6d8a239fb35eb",
+   "fix_sha256": "58ceeb54b6d5c4d456c89dea48bb1c2ea5ac4d00086bf68000b6d8a239fb35eb",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Geo/productionAdapter.js",
+   "baseline_sha256": "e45c2027b3768cff16aebcfbe90652df54bd97e8a4629dd3d11767dda56e8945",
+   "fix_sha256": "e45c2027b3768cff16aebcfbe90652df54bd97e8a4629dd3d11767dda56e8945",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Geo/requestBuilders.js",
+   "baseline_sha256": "3593e8cba41f71828aa26ccb03fb803f64f10aa63376c95fa0ce61b8afeaf56a",
+   "fix_sha256": "3593e8cba41f71828aa26ccb03fb803f64f10aa63376c95fa0ce61b8afeaf56a",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/client.js",
+   "baseline_sha256": "fd548e2679500e4cbb41f2100d78f104055fc60f8d57665a95133639c6b3d9ab",
+   "fix_sha256": "fd548e2679500e4cbb41f2100d78f104055fc60f8d57665a95133639c6b3d9ab",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/connectionTest.js",
+   "baseline_sha256": "b1fb7da019605463e4185658b62cb8bdd7ea8f761c20b9b0dc0a0a7d2ece45ba",
+   "fix_sha256": "b1fb7da019605463e4185658b62cb8bdd7ea8f761c20b9b0dc0a0a7d2ece45ba",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/errors.js",
+   "baseline_sha256": "d02596508c5200cb08becb2df000e84dd6856b8d0aa0d0b9dcd625a87d13aaf6",
+   "fix_sha256": "d02596508c5200cb08becb2df000e84dd6856b8d0aa0d0b9dcd625a87d13aaf6",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/index.js",
+   "baseline_sha256": "df608fe262b12341acfd80159a67c347c0ebce943a72b3078de5c044fef608b4",
+   "fix_sha256": "df608fe262b12341acfd80159a67c347c0ebce943a72b3078de5c044fef608b4",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/requestBuilder.js",
+   "baseline_sha256": "db2735e7be786e6cd2ebcf0660d8ef6aa409216169ad455d5623c19790d68f95",
+   "fix_sha256": "db2735e7be786e6cd2ebcf0660d8ef6aa409216169ad455d5623c19790d68f95",
+   "same": true
+  },
+  {
+   "path": "utils/ga4Realtime/requestPair.js",
+   "baseline_sha256": "ac282d0d78d7b6d797ce5b14c1c58181a1cccefe315abbfad3df8f01525c0d38",
+   "fix_sha256": "ac282d0d78d7b6d797ce5b14c1c58181a1cccefe315abbfad3df8f01525c0d38",
+   "same": true
+  },
+  {
+   "path": "utils/ga4RealtimeConfig.js",
+   "baseline_sha256": "429b11b2773e6f2c5b3fb4638092dc56d2054d8e968eb8f2e43103a909947d03",
+   "fix_sha256": "429b11b2773e6f2c5b3fb4638092dc56d2054d8e968eb8f2e43103a909947d03",
+   "same": true
+  },
+  {
+   "path": "utils/geoAlertRules.js",
+   "baseline_sha256": "bca817543918dbf7db142c0bd633870e59f81e0a1f01084992e64fb0c7bb6203",
+   "fix_sha256": "bca817543918dbf7db142c0bd633870e59f81e0a1f01084992e64fb0c7bb6203",
+   "same": true
+  },
+  {
+   "path": "utils/geoAnalyticsFilters.js",
+   "baseline_sha256": "646ef5593c09fdd958e7a041fec4004e70b915824cf4b2455036d7f06a10d1de",
+   "fix_sha256": "646ef5593c09fdd958e7a041fec4004e70b915824cf4b2455036d7f06a10d1de",
+   "same": true
+  },
+  {
+   "path": "utils/geoAnalyticsQueries.js",
+   "baseline_sha256": "d32bbd915fc250ed4add361287333b8b6b8d8527d43c93d96b9a52bc97fe31f3",
+   "fix_sha256": "d32bbd915fc250ed4add361287333b8b6b8d8527d43c93d96b9a52bc97fe31f3",
+   "same": true
+  },
+  {
+   "path": "utils/geoConstants.js",
+   "baseline_sha256": "7356debe2818f8d52511e2e8f216c06804de421b565fc859496f4bcc76d7b04c",
+   "fix_sha256": "7356debe2818f8d52511e2e8f216c06804de421b565fc859496f4bcc76d7b04c",
+   "same": true
+  },
+  {
+   "path": "utils/geoEventEngine.js",
+   "baseline_sha256": "c617e02051586172da4dc9806d614fd5d1076fa3914a0222b4c3dfc3b4ab6954",
+   "fix_sha256": "c617e02051586172da4dc9806d614fd5d1076fa3914a0222b4c3dfc3b4ab6954",
+   "same": true
+  },
+  {
+   "path": "utils/geoFeatureFlags.js",
+   "baseline_sha256": "61962a855217b1670b149c0e73bc591c98728ee32ddddd9e5633bca0dcd58a5b",
+   "fix_sha256": "61962a855217b1670b149c0e73bc591c98728ee32ddddd9e5633bca0dcd58a5b",
+   "same": true
+  },
+  {
+   "path": "utils/geoLiveCoordinate.js",
+   "baseline_sha256": "c2c786de3c9e1f0d52ed7ff50c837ef43ff413066c1a4e3d489fe9e069770bd1",
+   "fix_sha256": "c2c786de3c9e1f0d52ed7ff50c837ef43ff413066c1a4e3d489fe9e069770bd1",
+   "same": true
+  },
+  {
+   "path": "utils/geoMapScope.js",
+   "baseline_sha256": "3df442ab88f8af9242c7d51790fe76a9b7c98b26311d416b9914fe9487e38c7c",
+   "fix_sha256": "3df442ab88f8af9242c7d51790fe76a9b7c98b26311d416b9914fe9487e38c7c",
+   "same": true
+  },
+  {
+   "path": "utils/geoProviders/base.js",
+   "baseline_sha256": "ac13031661b6f9b360d11b4613df9459bc34dd44d633f40f2e09568127a3ebd2",
+   "fix_sha256": "ac13031661b6f9b360d11b4613df9459bc34dd44d633f40f2e09568127a3ebd2",
+   "same": true
+  },
+  {
+   "path": "utils/geoProviders/disabled.js",
+   "baseline_sha256": "6c280491878b4cd6cfff3d70fa5261347fc0727311ad4b922311827ef1a37120",
+   "fix_sha256": "6c280491878b4cd6cfff3d70fa5261347fc0727311ad4b922311827ef1a37120",
+   "same": true
+  },
+  {
+   "path": "utils/geoProviders/index.js",
+   "baseline_sha256": "d26dfc4c345622774f8febdc91356c4e75a33e38ccb0563d611cb830be15a917",
+   "fix_sha256": "d26dfc4c345622774f8febdc91356c4e75a33e38ccb0563d611cb830be15a917",
+   "same": true
+  },
+  {
+   "path": "utils/geoProviders/ipapi.js",
+   "baseline_sha256": "335b44518d303f2abc3efe0caf7867bf0db128c672870a3c15a28a9e2bd2a656",
+   "fix_sha256": "335b44518d303f2abc3efe0caf7867bf0db128c672870a3c15a28a9e2bd2a656",
+   "same": true
+  },
+  {
+   "path": "utils/geoRecommendationViewModel.js",
+   "baseline_sha256": "690910b355af0a0b8eebf6c351c43068a11f3c06870f069fc4f3039973fa75b8",
+   "fix_sha256": "690910b355af0a0b8eebf6c351c43068a11f3c06870f069fc4f3039973fa75b8",
+   "same": true
+  },
+  {
+   "path": "utils/geoResolver.js",
+   "baseline_sha256": "e778af57ce188a9ae9d6c899f8035bcc542d8ccd7b9b9a25faf435d138eebb16",
+   "fix_sha256": "e778af57ce188a9ae9d6c899f8035bcc542d8ccd7b9b9a25faf435d138eebb16",
+   "same": true
+  },
+  {
+   "path": "utils/geoSanitizer.js",
+   "baseline_sha256": "be3f673bdea7b7656572b0866b212bf1ecce397bd9ea5fbcf8e59214ce7209ab",
+   "fix_sha256": "be3f673bdea7b7656572b0866b212bf1ecce397bd9ea5fbcf8e59214ce7209ab",
+   "same": true
+  },
+  {
+   "path": "utils/geoVisitLog.js",
+   "baseline_sha256": "a9e893f0171dbce15379af880afea81ade7ba98c802799f4ab9e40d72bf86f04",
+   "fix_sha256": "a9e893f0171dbce15379af880afea81ade7ba98c802799f4ab9e40d72bf86f04",
+   "same": true
+  },
+  {
+   "path": "utils/identityBackfill.js",
+   "baseline_sha256": "734ffb1a7224d6108fec097fa7a5be6fd2d398040c56adbb91765ae69eb5eaf6",
+   "fix_sha256": "734ffb1a7224d6108fec097fa7a5be6fd2d398040c56adbb91765ae69eb5eaf6",
+   "same": true
+  },
+  {
+   "path": "utils/inventoryHelper.js",
+   "baseline_sha256": "457d99932753080c424fad93a2b6e6ca15cc885cb11133ff22d018bae35263db",
+   "fix_sha256": "457d99932753080c424fad93a2b6e6ca15cc885cb11133ff22d018bae35263db",
+   "same": true
+  },
+  {
+   "path": "utils/lineApiFetch.js",
+   "baseline_sha256": "c37e0362c79d65aca6d7b7bec0e39837929fd69e02bfd9d4ddb618cb2aaa2eea",
+   "fix_sha256": "c37e0362c79d65aca6d7b7bec0e39837929fd69e02bfd9d4ddb618cb2aaa2eea",
+   "same": true
+  },
+  {
+   "path": "utils/lineCheckoutHandoff.js",
+   "baseline_sha256": "ee78b975255d2c0a13c63cddb72ec97ba6bdf7e2c9b66fde2e3331ad5701fccc",
+   "fix_sha256": "ee78b975255d2c0a13c63cddb72ec97ba6bdf7e2c9b66fde2e3331ad5701fccc",
+   "same": true
+  },
+  {
+   "path": "utils/lineCounterAllocation.js",
+   "baseline_sha256": "57c1c186c9e178e72cb0e288661894fa5127cd731f917fc1436f7a6521cdd38a",
+   "fix_sha256": "57c1c186c9e178e72cb0e288661894fa5127cd731f917fc1436f7a6521cdd38a",
+   "same": true
+  },
+  {
+   "path": "utils/lineFriendSync.js",
+   "baseline_sha256": "c3abc53184601f271d44bdffeed1bb8abb1454bb2ae4687c3aafc0fbbac4f94b",
+   "fix_sha256": "c3abc53184601f271d44bdffeed1bb8abb1454bb2ae4687c3aafc0fbbac4f94b",
+   "same": true
+  },
+  {
+   "path": "utils/lineMemberAuth.js",
+   "baseline_sha256": "45a0174faf9760a8d7a04815cb79f4d2f96ad08b6676045fbd6b4b77071b0fc6",
+   "fix_sha256": "45a0174faf9760a8d7a04815cb79f4d2f96ad08b6676045fbd6b4b77071b0fc6",
+   "same": true
+  },
+  {
+   "path": "utils/lineMemberSession.js",
+   "baseline_sha256": "be466bbb58c0d7bc12bbd8502f97a9933aa9570118c4278b0cf93c42427209c5",
+   "fix_sha256": "be466bbb58c0d7bc12bbd8502f97a9933aa9570118c4278b0cf93c42427209c5",
+   "same": true
+  },
+  {
+   "path": "utils/lineMemberStats.js",
+   "baseline_sha256": "bac506a234b64f92013ba541a3829f13ee70e8137717804764b28fd3d75d1a2e",
+   "fix_sha256": "bac506a234b64f92013ba541a3829f13ee70e8137717804764b28fd3d75d1a2e",
+   "same": true
+  },
+  {
+   "path": "utils/lineOrderPricing.js",
+   "baseline_sha256": "9d13aaa3b1427aa1ce40b3243d5bd3312268600385b347a9190e0ed09a7e8a27",
+   "fix_sha256": "9d13aaa3b1427aa1ce40b3243d5bd3312268600385b347a9190e0ed09a7e8a27",
+   "same": true
+  },
+  {
+   "path": "utils/linePayClient.js",
+   "baseline_sha256": "6c6a033a0ff286613fa7caff0d09f724ece4e94972c6e6eb965f39663512c8c5",
+   "fix_sha256": "6c6a033a0ff286613fa7caff0d09f724ece4e94972c6e6eb965f39663512c8c5",
+   "same": true
+  },
+  {
+   "path": "utils/linePayRecovery.js",
+   "baseline_sha256": "59ce5b5d71192b2b211424046839ffaeb9e70035264b2823c45d7c1ec59958cc",
+   "fix_sha256": "59ce5b5d71192b2b211424046839ffaeb9e70035264b2823c45d7c1ec59958cc",
+   "same": true
+  },
+  {
+   "path": "utils/linePayService.js",
+   "baseline_sha256": "8abc32f7aab16a5671e13a89ab17332328ecaed8ba257959c2bab8e21092943d",
+   "fix_sha256": "8abc32f7aab16a5671e13a89ab17332328ecaed8ba257959c2bab8e21092943d",
+   "same": true
+  },
+  {
+   "path": "utils/linePaymentMethods.js",
+   "baseline_sha256": "6c0ac6b217e7319e0270173087f56f768d8e19e93da9b4286b031053df1ed0db",
+   "fix_sha256": "6c0ac6b217e7319e0270173087f56f768d8e19e93da9b4286b031053df1ed0db",
+   "same": true
+  },
+  {
+   "path": "utils/lineProductPricing.js",
+   "baseline_sha256": "02f2ce19b61412fbe2e212bd17af4791977a809bb02dfcbfb3987b63847142d5",
+   "fix_sha256": "02f2ce19b61412fbe2e212bd17af4791977a809bb02dfcbfb3987b63847142d5",
+   "same": true
+  },
+  {
+   "path": "utils/linePush.js",
+   "baseline_sha256": "d9b9656ebcd1b6f15079a647a4513caa2fd724af2d75ea668907bfede4d9bccc",
+   "fix_sha256": "d9b9656ebcd1b6f15079a647a4513caa2fd724af2d75ea668907bfede4d9bccc",
+   "same": true
+  },
+  {
+   "path": "utils/migrationUploadLimit.js",
+   "baseline_sha256": "366291c3a8c21d59fd458b8c18d5d3596c0d912855d1fe34ab7e10b994b3e4ef",
+   "fix_sha256": "366291c3a8c21d59fd458b8c18d5d3596c0d912855d1fe34ab7e10b994b3e4ef",
+   "same": true
+  },
+  {
+   "path": "utils/migrationV2.js",
+   "baseline_sha256": "9f07700ca9addcfba081c1153960553ede12e60bf9c996b9621811c793b09e15",
+   "fix_sha256": "9f07700ca9addcfba081c1153960553ede12e60bf9c996b9621811c793b09e15",
+   "same": true
+  },
+  {
+   "path": "utils/orderActionToken.js",
+   "baseline_sha256": "dd732dbd6e03bade026f94f16931c26eb46c145c2705832da9f53daa9223c0b8",
+   "fix_sha256": "dd732dbd6e03bade026f94f16931c26eb46c145c2705832da9f53daa9223c0b8",
+   "same": true
+  },
+  {
+   "path": "utils/orderIdentity.js",
+   "baseline_sha256": "9c8f1942cd82db58afdd98f967b28a73d081ecd9bc5d8b2425b7e7a38a58bc6d",
+   "fix_sha256": "9c8f1942cd82db58afdd98f967b28a73d081ecd9bc5d8b2425b7e7a38a58bc6d",
+   "same": true
+  },
+  {
+   "path": "utils/orderStatusFlow.js",
+   "baseline_sha256": "6600d69957d5ef5dfeb64debc7eff92664eab50eb3dff502f83f63880e8bb0c8",
+   "fix_sha256": "6600d69957d5ef5dfeb64debc7eff92664eab50eb3dff502f83f63880e8bb0c8",
+   "same": true
+  },
+  {
+   "path": "utils/paymentDisplay.js",
+   "baseline_sha256": "c872846c45b729c18f08ca5e5736e8b1cb13e960c7eb78ad01506a92d77004b4",
+   "fix_sha256": "c872846c45b729c18f08ca5e5736e8b1cb13e960c7eb78ad01506a92d77004b4",
+   "same": true
+  },
+  {
+   "path": "utils/pickupLocation.js",
+   "baseline_sha256": "843cd1afff07fa1c8cd10077186d6c694fbfdf1d393420268a0f0d76a9ba7ad7",
+   "fix_sha256": "843cd1afff07fa1c8cd10077186d6c694fbfdf1d393420268a0f0d76a9ba7ad7",
+   "same": true
+  },
+  {
+   "path": "utils/popupCheckout.js",
+   "baseline_sha256": "e8d2c3fd24eb18f4ce5cc6506275f607847f0025bc87e61f1c81a6969eb75748",
+   "fix_sha256": "e8d2c3fd24eb18f4ce5cc6506275f607847f0025bc87e61f1c81a6969eb75748",
+   "same": true
+  },
+  {
+   "path": "utils/popupOrderLookup.js",
+   "baseline_sha256": "c10abed715758cd6c58e94bdd822c98ddbb0411133dc7a8f86f89f5d830e1a17",
+   "fix_sha256": "c10abed715758cd6c58e94bdd822c98ddbb0411133dc7a8f86f89f5d830e1a17",
+   "same": true
+  },
+  {
+   "path": "utils/popupOrderStatus.js",
+   "baseline_sha256": "6349689c359eaa0ac4a079a3aa945a3c809c82914f6b3362d10dae20fd0b2db8",
+   "fix_sha256": "6349689c359eaa0ac4a079a3aa945a3c809c82914f6b3362d10dae20fd0b2db8",
+   "same": true
+  },
+  {
+   "path": "utils/popupOrderTime.js",
+   "baseline_sha256": "6bf086abd95f7098f836b6162f4fa58ac160da147c57608fdc57f659e8f57875",
+   "fix_sha256": "6bf086abd95f7098f836b6162f4fa58ac160da147c57608fdc57f659e8f57875",
+   "same": true
+  },
+  {
+   "path": "utils/popupPayment.js",
+   "baseline_sha256": "3e833c939c68f04a9c851e2b5a9d3d1bcebdf867c3f8144a5434b0323482e559",
+   "fix_sha256": "3e833c939c68f04a9c851e2b5a9d3d1bcebdf867c3f8144a5434b0323482e559",
+   "same": true
+  },
+  {
+   "path": "utils/popupPaymentRecovery.js",
+   "baseline_sha256": "a3ce9998401a65bac353757e560d23c59d8b918276254ff3c4f35ea39a8d6ef7",
+   "fix_sha256": "a3ce9998401a65bac353757e560d23c59d8b918276254ff3c4f35ea39a8d6ef7",
+   "same": true
+  },
+  {
+   "path": "utils/popupPickup.js",
+   "baseline_sha256": "f3484ffbf0f6073a819f8557ffc525e220d65eb4a5f5cf5242d023052cb47561",
+   "fix_sha256": "f3484ffbf0f6073a819f8557ffc525e220d65eb4a5f5cf5242d023052cb47561",
+   "same": true
+  },
+  {
+   "path": "utils/popupRegion.js",
+   "baseline_sha256": "527644731f8a347db528fe0cacd99ad5e1541e0424978ec862c58402cf67a231",
+   "fix_sha256": "527644731f8a347db528fe0cacd99ad5e1541e0424978ec862c58402cf67a231",
+   "same": true
+  },
+  {
+   "path": "utils/popupRestore.js",
+   "baseline_sha256": "ccfb9dbdf7f38fca93ca9ddba21bf536b83e9edfc32ca426ae02d97e977fca78",
+   "fix_sha256": "ccfb9dbdf7f38fca93ca9ddba21bf536b83e9edfc32ca426ae02d97e977fca78",
+   "same": true
+  },
+  {
+   "path": "utils/popupSales.js",
+   "baseline_sha256": "8ba05fef4bc46960b464326250cf9ebb67a5e0b2010c2df389032a822a2949cb",
+   "fix_sha256": "8ba05fef4bc46960b464326250cf9ebb67a5e0b2010c2df389032a822a2949cb",
+   "same": true
+  },
+  {
+   "path": "utils/productDemand.js",
+   "baseline_sha256": "677f7540eb2bd125026d0b26efd31d17f53ab6c64a5252edbbace7913de97e60",
+   "fix_sha256": "677f7540eb2bd125026d0b26efd31d17f53ab6c64a5252edbbace7913de97e60",
+   "same": true
+  },
+  {
+   "path": "utils/rateLimiter.js",
+   "baseline_sha256": "87314cc112276222d195320aea9d6e5150a3f422787b19120c3d8609eb72f47b",
+   "fix_sha256": "87314cc112276222d195320aea9d6e5150a3f422787b19120c3d8609eb72f47b",
+   "same": true
+  },
+  {
+   "path": "utils/restockAuto.js",
+   "baseline_sha256": "911975761a2f3fe54ee22fb3e10ddc7bee7756da6c95a59f8867b750622a5cb8",
+   "fix_sha256": "911975761a2f3fe54ee22fb3e10ddc7bee7756da6c95a59f8867b750622a5cb8",
+   "same": true
+  },
+  {
+   "path": "utils/restockNotify.js",
+   "baseline_sha256": "61f0b68fc9b4150485a440b913ac4b090235ff876fdf4455166284b5d343ff48",
+   "fix_sha256": "61f0b68fc9b4150485a440b913ac4b090235ff876fdf4455166284b5d343ff48",
+   "same": true
+  },
+  {
+   "path": "utils/restockTracking.js",
+   "baseline_sha256": "08c4933139c347d4a084fa68e93a836a1c2b3de4448a57521946e564c1639040",
+   "fix_sha256": "08c4933139c347d4a084fa68e93a836a1c2b3de4448a57521946e564c1639040",
+   "same": true
+  },
+  {
+   "path": "utils/returnUrlValidator.js",
+   "baseline_sha256": "0d4a8794ef59b58c0143b439ed68cfc0a58e3e61cb72d64f33a677eb6877e1d7",
+   "fix_sha256": "0d4a8794ef59b58c0143b439ed68cfc0a58e3e61cb72d64f33a677eb6877e1d7",
+   "same": true
+  },
+  {
+   "path": "utils/taiwanGeoNormalize.js",
+   "baseline_sha256": "34e7537656beb2464930fae995d99fc117ed5cbaac45bf49ea105e8ba15809b0",
+   "fix_sha256": "34e7537656beb2464930fae995d99fc117ed5cbaac45bf49ea105e8ba15809b0",
+   "same": true
+  },
+  {
+   "path": "utils/unitConvert.js",
+   "baseline_sha256": "021eb94c7f256643456469ac9d1b9328af775968bf46f281d5cb1a6b4f88c625",
+   "fix_sha256": "021eb94c7f256643456469ac9d1b9328af775968bf46f281d5cb1a6b4f88c625",
+   "same": true
+  },
+  {
+   "path": "utils/visitor360.js",
+   "baseline_sha256": "8c3fa1e05128d1c3159dd479dc79e3f0b324b2688085b2b8bf5fc39a98e53026",
+   "fix_sha256": "8c3fa1e05128d1c3159dd479dc79e3f0b324b2688085b2b8bf5fc39a98e53026",
+   "same": true
+  },
+  {
+   "path": "utils/visitorAudience.js",
+   "baseline_sha256": "a7936c93443d2e4099acfab6b481ea08ba3ad1df336055287cc8dce347c745d5",
+   "fix_sha256": "a7936c93443d2e4099acfab6b481ea08ba3ad1df336055287cc8dce347c745d5",
+   "same": true
+  },
+  {
+   "path": "utils/wssBroadcast.js",
+   "baseline_sha256": "c53f6b5c2f19287bc7e41dfddcb0cd3bedb15c87601b2adf5aed1c86717f42c5",
+   "fix_sha256": "c53f6b5c2f19287bc7e41dfddcb0cd3bedb15c87601b2adf5aed1c86717f42c5",
+   "same": true
+  }
+ ],
+ "changed_existing_tests": [
+  {
+   "file": "scripts/lib/r545-conv.js",
+   "change": "情境日期由今天往前 40～51 天改為 400～411 天，避開共用測試種子固定日期；斷言不變"
+  }
+ ],
+ "candidates": {
+  "v1": "4ebd849948a4d6c20eccd76cb0e2ab539deb34412860feeacf1bbe373dee53b9（新驗收與 87 套件回歸）",
+  "v2": "41b332e8f11e596ca690fdfd2d777e21c321755cfbcfa188e8d135600ae7edce（只差 scripts/lib/r545-conv.js；重建 v1 得到相同雜湊以證明；重跑上一輪 50 項）"
+ },
+ "not_run": [
+  "真機（LINE 內建瀏覽器）操作",
+  "真實 LINE Pay（含 Sandbox）付款與返回",
+  "真實 LINE 登入（首次登入以頁面實際 Storage API、其他分頁 storage 事件、直接屬性指定模擬）",
+  "需要歷史版本目錄的升級腳本：c5-3-upgrade、c6-1-upgrade-rollback、c6-1-pause-claim-release-upgrade-rollback（未執行）；另 7 個以基準代替（不適用）"
+ ]
+}

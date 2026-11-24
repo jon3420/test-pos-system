@@ -254,6 +254,20 @@ router.post('/request', async (req, res) => {
     if (order.order_status === 'cancelled' || order.status === 'void') return res.status(409).json({ success: false, error: 'ORDER_NOT_PAYABLE', message: '此訂單已取消，無法付款' });
     // C5.2：前一次付款結果仍待核對（可能已扣款）→ 不建立新的付款請求，避免重複扣款
     if (LPR.isUnderReview(db, storeId, order.uuid)) return res.status(409).json({ success: false, error: 'PAYMENT_UNDER_REVIEW', message: '這筆訂單的付款結果確認中，請勿重複付款，可稍後查詢訂單狀態' });
+    // R54.4／MBV2-HF1-C6.2 付款恢復（PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX）：
+    //   1. 同單全部付款嘗試合併判定（已付款／待退款／待核對證據優先於較新的失敗紀錄）——仍有付款證據時不再建立付款。
+    //   2. 只有 LINE Pay 訂單能建立 LINE Pay 付款（現金等其他付款方式的訂單不得被改成待 LINE Pay 付款）。
+    //   3. 本人授權（PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX）：不論訂單年齡，第一次付款／繼續付款／重新付款都必須出示
+    //      本人訂單操作憑證（店別＋訂單綁定）或與下單會員相同的已驗證 LINE 會員 session；只有 uuid／單號／建立時間不足以授權。
+    //      授權檢查位於所有「已付款／待退款／待核對／已取消」限制之後，本人授權也不能繞過那些限制；拒絕時不建立付款嘗試、不呼叫金流。
+    //   以上檢查都放在既有檢查之後，既有拒絕代碼（ALREADY_PAID／ORDER_NOT_PAYABLE／PAYMENT_UNDER_REVIEW）不變。
+    {
+      const _pdNow = require('../utils/paymentDisplay').computePaymentDisplay(db, storeId, order);
+      if (_pdNow && _pdNow.blocks_repay) return res.status(409).json({ success: false, error: _pdNow.under_review ? 'PAYMENT_UNDER_REVIEW' : 'ALREADY_PAID', message: _pdNow.under_review ? '這筆訂單的付款結果確認中，請勿重複付款，可稍後查詢訂單狀態' : '此訂單已有付款紀錄，請勿重複付款' });
+      if (String(order.payment_method || '') !== 'linepay') return res.status(409).json({ success: false, error: 'PAYMENT_METHOD_MISMATCH', message: '此訂單不是 LINE Pay 付款，無法改用 LINE Pay' });
+      const _auth = require('../utils/orderActionToken').authorize(order, storeId, req.body);
+      if (!_auth.ok) return res.status(403).json({ success: false, error: 'ORDER_ACTION_FORBIDDEN', reason: _auth.reason, message: '無法確認是下單者本人，未建立付款。請在下單時使用的裝置操作，或以下單時的 LINE 會員登入；若都無法使用，請聯絡店家協助（店家可協助確認訂單或改以其他方式收款）。' });
+    }
 
     const finalTotal = Number(order.total || 0);
     if (!(finalTotal > 0)) return res.status(400).json({ success: false, message: '訂單金額不正確' });
@@ -356,8 +370,12 @@ const _confirmInflight = new Map(); // `${store}|${order_uuid}` → Promise<redi
 function lpRedirect(pageBase, storeId, kind, extra) {
   return `/${pageBase}?store_id=${encodeURIComponent(storeId || '')}&linepay=${kind}${extra || ''}`;
 }
-function outcomeRedirect(pageBase, storeId, order, r) {
-  const ref = order ? `&order=${encodeURIComponent(order.order_number)}&order_ref=${encodeURIComponent(order.uuid)}` : '';
+function outcomeRedirect(pageBase, storeId, order, r, via) {
+  // R54.4／MBV2-HF1-C6.2：付款返回帶本人訂單操作憑證（只回到付款者本人的瀏覽器；頁面讀取後立即從網址移除）
+  // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：只有以付款嘗試識別（attempt_uuid）定位的返回才發憑證——attempt_uuid 只出現在
+  //   本人（已通過授權）發起付款時交給金流的 confirmUrl。舊流程返回以公開單號＋任意格式交易代碼即可定位訂單，不得因此取得本人憑證。
+  const tok = (order && via === 'attempt') ? require('../utils/orderActionToken').issue(storeId, order.uuid) : null;
+  const ref = order ? `&order=${encodeURIComponent(order.order_number)}&order_ref=${encodeURIComponent(order.uuid)}${tok ? `&order_tok=${encodeURIComponent(tok)}` : ''}` : '';
   switch (r.outcome) {
     case 'success': return lpRedirect(pageBase, storeId, 'success', ref);
     case 'paid_cancelled': return lpRedirect(pageBase, storeId, 'error', '&msg=paid_cancelled' + ref);
@@ -397,7 +415,7 @@ router.get('/confirm', async (req, res) => {
       require('../utils/demandSettlement').safeSync(db, storeId, order.uuid, {}, 'linepay_confirm');
       if (out.reason === 'in_progress') {
         // 後台核對正在處理同一筆：顯示確認中（不推定）
-        return lpRedirect(pageBase, storeId, 'pending', `&order=${encodeURIComponent(order.order_number)}&order_ref=${encodeURIComponent(order.uuid)}`);
+        return outcomeRedirect(pageBase, storeId, order, { outcome: 'pending' }, r.path);
       }
       if (out.outcome === 'success' || out.outcome === 'paid_cancelled') {
         try {
@@ -408,7 +426,7 @@ router.get('/confirm', async (req, res) => {
         } catch (e) { console.error('[linepay] paid broadcast error:', e.message); }
       }
       if (out.outcome === 'pending') console.warn(`[linepay/confirm] payment under review store=${storeId} reason=${out.reason || ''}`);
-      return outcomeRedirect(pageBase, storeId, out.order || order, out);
+      return outcomeRedirect(pageBase, storeId, out.order || order, out, r.path);
     })();
     _confirmInflight.set(key, p);
     let to;

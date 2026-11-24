@@ -10,6 +10,7 @@
 //   有狀態替身攔截並核對簽章。真實呼叫次數在 Z 案例核對（必須為 0）。都不是真機、正式金流或正式站驗證。
 // 「新介面」標記：只有 C5.2 才有的介面（例如後台核對 API）。在 C5.1 執行時這些案例的 404 只是功能缺口，不作為原始問題已重現的證據。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -94,7 +95,7 @@ const seed = (db) => {
       return { ...r.json.data, pid };
     };
     const lpRequest = async (o) => {
-      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, order_number: o.order_number, redirect_url: `${C.s.base}/api/linepay/confirm?store_id=${STORE}` });
+      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid), order_number: o.order_number, redirect_url: `${C.s.base}/api/linepay/confirm?store_id=${STORE}` });
       const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
       return { r, call };
     };
@@ -331,7 +332,7 @@ const seed = (db) => {
         const o = await order(U(81)); const { call } = await lpRequest(o);
         const loc = await callback(call);
         const x = await ord(o.uuid); const a = await attempt(o.uuid);
-        const rq = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid });
+        const rq = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid) });
         lpCtrl({ reconfirm: '1172' });
         const loc2 = await callback(call); lpCtrl({});
         const x2 = await ord(o.uuid);
@@ -348,7 +349,7 @@ const seed = (db) => {
           const o = await order(U(82)); const { call } = await lpRequest(o);
           const loc = await callback(call); lpCtrl({});
           const x = await ord(o.uuid); const a = await attempt(o.uuid);
-          const rq = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid });
+          const rq = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid) });
           res.push({ m, paid: x.payment_status === 'paid', st: a && a.status, pending: /linepay=pending/.test(loc), rq: rq.status, o, call });
         }
         assert(res.every((r) => !r.paid && ['review'].includes(r.st) && r.pending && r.rq === 409), 'C6 [API] 查詢顯示未完成／失敗／timeout／無資料／無法解析／訂單識別、金額、幣別不符／已退款：一律維持待核對、不標記付款或失敗、不允許再次付款',

@@ -1,0 +1,2226 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 付款授權、成交統計與非同步操作防護補修",
+ "baseline": {
+  "file": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX_APP_ROOT.zip",
+  "source": "工作區上一輪交付檔（附件未含 ZIP）",
+  "sha256": "69c8b42eb59247943e4ba7f174f4274d52ddeeb2959123a762adc03c4d49d579",
+  "bytes": 15439812,
+  "files": 1143,
+  "zip_entries": 1207,
+  "manifest_entries": 1140,
+  "manifest_mismatch": 0
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "/usr/bin/google-chrome（Playwright 1.63，手機以 viewport 模擬）",
+  "db": "sql.js 暫存資料庫，每個套件獨立",
+  "clock": "新驗收與升級測試 C4_CLOCK_OFFSET_MS=0；既有回歸沿用各腳本預設"
+ },
+ "external_calls": {
+  "real_line": 0,
+  "real_linepay": 0,
+  "sandbox": 0,
+  "linepay_mock_candidate": {
+   "request": 53,
+   "confirm": 30,
+   "inquiry": 4
+  }
+ },
+ "labels": {
+  "N": "本輪修正（基準應以授權、資料或畫面行為失敗）",
+  "G": "保留既有行為（兩版都應通過）",
+  "F": "修正版新增函式／欄位的驗證（基準沒有，不配對）",
+  "API": "HTTP",
+  "DB": "資料庫檔核對",
+  "FX": "停機 SQLite fixture（只把時間往更舊移、移事件日期、作廢、插入他店事件）",
+  "VM": "Node 程序內呼叫模組",
+  "BR": "本機 Chrome，受控回應",
+  "BOOT": "啟動",
+  "RS": "重啟"
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+  "candidate": {
+   "pass": 50,
+   "fail": 0,
+   "not_run": []
+  },
+  "baseline": {
+   "pass": 15,
+   "fail": 35
+  },
+  "n_all_fail_on_baseline": true,
+  "g_all_pass_on_baseline": true,
+  "baseline_exceptions_in_N": 0,
+  "items": [
+   {
+    "id": "A1",
+    "class": "N",
+    "name": "A1 [API][DB] 訂單剛建立（約 1 分鐘內）：無憑證、別張訂單憑證、偽造憑證、他店憑證、不同會員、錯誤憑證＋不同會員全部 403；金流 Request 0 次、不新增付款嘗試、訂單與登記份數不變 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A2",
+    "class": "N",
+    "name": "A2 [API][FX][DB] 訂單建立 29 分鐘（FX 把建立時間往前移）：同一組錯誤證明全部 403；金流 0 次、不新增付款嘗試、訂單與登記份數不變 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A3",
+    "class": "G",
+    "name": "A3 [API][FX][DB] 訂單建立超過 30 分鐘：同一組錯誤證明全部 403；金流 0 次、不新增付款嘗試、訂單與登記份數不變 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "A4",
+    "class": "G",
+    "name": "A4 [API] 立即／29 分鐘／超過 30 分鐘：持有本人憑證或以下單會員登入可合法發起付款（各一次 Request） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "A5",
+    "class": "G",
+    "name": "A5 [API][DB] 匿名顧客持有下單憑證可付款；已付款、待核對、已取消訂單即使有本人憑證／會員仍拒絕（409），無證明也拒絕；金流 0 次、付款嘗試不增加 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "A6",
+    "class": "N",
+    "name": "A6 [API] 付款返回：舊流程返回（只憑公開單號＋交易代碼格式即可定位訂單）不再附本人憑證；本人發起的付款（付款嘗試識別）返回仍附憑證 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A7",
+    "class": "N",
+    "name": "A7 [API][FX][DB] 「繼續付款」提醒入口：同單付款待核對、已取消 → 拒絕且不呼叫金流、不新增付款嘗試；正常的本人提醒仍可付款一次；別的會員拿同一提醒憑證被拒 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K1",
+    "class": "N",
+    "name": "K1 [API][FX] 只有一位訪客、一張 LINE Pay 待付款：建立紀錄 1 筆（待付款）、有效成立 0、購買者 0 人、曝光→購買 0%（不是 100%）；報表與營運分析同值 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K2",
+    "class": "N",
+    "name": "K2 [API][FX] 同情境的未付款訂單取消：取消分類 1 筆、購買者 0、轉換 0% [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K3",
+    "class": "N",
+    "name": "K3 [API][FX] 只有付款失敗／只有付款待核對／只有作廢訂單的獨立訪客：各自建立紀錄 1 筆分類正確、購買者 0、轉換 0% [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K4",
+    "class": "G",
+    "name": "K4 [API][FX] 有效現金待收（有效成立 1、購買者 1、已付款 0）與 LINE Pay 已付款（已付款 1）分開計算 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "K4b",
+    "class": "F",
+    "name": "K4b [API][FX] 新增欄位：付款者人數（現金待收 0、LINE Pay 已付款 1）與曝光→付款者（人） [F]",
+    "candidate": "PASS",
+    "baseline": "不配對（FAIL）"
+   },
+   {
+    "id": "K5",
+    "class": "N",
+    "name": "K5 [API][FX] 同一訪客：有效現金 1、付款失敗 1、取消 1 → 建立紀錄 3、有效成立 1、購買者 1（去重）、成交份數只算有效訂單 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K6",
+    "class": "G",
+    "name": "K6 [API][FX] 一人四張有效成立訂單：購買者 1 人、4 筆、每人 4 筆、曝光→購買與訪客→購買 100% [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "K7",
+    "class": "N",
+    "name": "K7 [API][FX] 四筆建立紀錄中一筆 LINE Pay 待付款：建立紀錄 4、有效成立 3（待付款 1 不算成交）、每人 3 筆、成交份數 3（建立份數 4 另列） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "K8",
+    "class": "G",
+    "name": "K8 [API][FX][DB] 重複 submit（第二筆被既有唯一索引拒絕）、同單兩筆付款嘗試（失敗後成功）、重複 callback：訂單 1 筆、已付款 1、購買者 1、份數 2（不重複計算） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "K9",
+    "class": "G",
+    "name": "K9 [API][FX][DB] 無曝光／無詳情的有效購買：不補造事件、轉換率 null（分母 0）、揭露沒有曝光的購買者；他店同一訪客識別的事件不計入；通路篩選（外送 0、外帶 1） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "K10",
+    "class": "F",
+    "name": "K10 [VM] 快閃訂單沿用既有 popupOrderStatus 成立判定：現金成立＝現金待收、待付款／失敗／待核對／取消不算有效、已付款＝有效已付款、轉換等待確認收款＝有效 [F]",
+    "candidate": "PASS",
+    "baseline": "不配對（FAIL）"
+   },
+   {
+    "id": "AB1",
+    "class": "G",
+    "name": "AB1 [BR] 一般 LINE 第一次結帳：建立訂單回應的本人憑證實際隨第一次付款請求送出（Request 1 次、導向付款頁 1 次） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "AB2",
+    "class": "G",
+    "name": "AB2 [BR] 宅配第一次結帳：建立訂單回應的本人憑證實際隨第一次付款請求送出（Request 1 次、導向付款頁 1 次） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "AB3",
+    "class": "N",
+    "name": "AB3 [BR] 新裝置以不同會員登入、沒有下單憑證：按付款不建立付款、不導向付款頁（訂單剛建立也一樣）；畫面改為本人證明與聯絡店家說明 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E1",
+    "class": "N",
+    "name": "E1 [BR] 延遲最新菜單回應，等待期間關閉商品詳情：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E2",
+    "class": "N",
+    "name": "E2 [BR] 延遲最新菜單回應，等待期間改開另一個商品：舊操作實際加入 0 份、加購事件 0；新開的詳情不被關閉或改成已加入；不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E3",
+    "class": "N",
+    "name": "E3 [BR] 延遲最新菜單回應，等待期間切換到會員 B：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E4",
+    "class": "N",
+    "name": "E4 [BR] 延遲最新菜單回應，等待期間登出（清除會員）：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E5",
+    "class": "N",
+    "name": "E5 [BR] 延遲最新菜單回應，等待期間切到會員 B 再切回原會員（同一字串）：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E6",
+    "class": "N",
+    "name": "E6 [BR] 舊操作（已關閉的詳情）回應先到：不加入、不解除新詳情的「確認中」；新操作回應到達後正常加入 5 份、加購事件 1 筆 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E7",
+    "class": "G",
+    "name": "E7 [BR] 同一次有效操作：延遲最新菜單後正常加入 5 份；購物車已有 2 份時預選並只補 3 份（額度不足只加實際量另見上一輪 B8） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "E8",
+    "class": "N",
+    "name": "E8 [BR] headers 已到、body 延遲：有效操作在有界等待（2.5 秒）後恢復並加入 5 份、不自動重送；等待期間關閉詳情 → 逾時後不加入、無加購事件 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E9",
+    "class": "N",
+    "name": "E9 [BR] 最新菜單查詢失敗：有效操作沿用目前資料加入 5 份；失敗回應到達前已切換會員 → 不加入、無加購事件 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "E10",
+    "class": "G",
+    "name": "E10 [BR] 連點加入：只加入一次（5 份、加購事件 1 筆） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "R1",
+    "class": "N",
+    "name": "R1 [BR] 一般點餐：按重新付款後 Request 尚未返回時離開付款詳情（關閉） → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R2",
+    "class": "N",
+    "name": "R2 [BR] 一般點餐：按重新付款後 Request 尚未返回時切換查詢對象（查另一張訂單） → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R3",
+    "class": "N",
+    "name": "R3 [BR] 一般點餐：按重新付款後 Request 尚未返回時切換到會員 B → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R4",
+    "class": "N",
+    "name": "R4 [BR] 一般點餐：按重新付款後 Request 尚未返回時登出 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R5",
+    "class": "N",
+    "name": "R5 [BR] 一般點餐：按重新付款後 Request 尚未返回時切到會員 B 再切回原會員 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R6",
+    "class": "N",
+    "name": "R6 [BR] 一般點餐：按重新付款後 Request 尚未返回時關閉後重新開啟同一訂單 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新進入依伺服器狀態顯示、不自動補送 Request 或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R7",
+    "class": "N",
+    "name": "R7 [BR] 一般點餐：離開畫面後才到的失敗回應（502 非 JSON、403 錯誤）不把錯誤寫到新畫面、不觸發過時的重新查詢 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R8",
+    "class": "N",
+    "name": "R8 [BR] 一般點餐：較新的查詢已顯示已付款時，較舊的付款成功回應不得重新導向付款頁 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "R9",
+    "class": "G",
+    "name": "R9 [BR] 一般點餐：正常有效操作連點三次 → Request 1 次、導向付款頁 1 次 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "S1",
+    "class": "N",
+    "name": "S1 [BR] 宅配：按重新付款後 Request 尚未返回時離開付款詳情（返回我的訂單） → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S2",
+    "class": "N",
+    "name": "S2 [BR] 宅配：按重新付款後 Request 尚未返回時切換到會員 B → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S3",
+    "class": "N",
+    "name": "S3 [BR] 宅配：按重新付款後 Request 尚未返回時登出 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S4",
+    "class": "N",
+    "name": "S4 [BR] 宅配：按重新付款後 Request 尚未返回時切到會員 B 再切回原會員 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S5",
+    "class": "N",
+    "name": "S5 [BR] 宅配：按重新付款後 Request 尚未返回時返回後重新開啟同一訂單 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S6",
+    "class": "N",
+    "name": "S6 [BR] 宅配：離開畫面後才到的失敗回應（502 非 JSON）不寫到新畫面、不觸發過時查詢 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S7",
+    "class": "G",
+    "name": "S7 [BR] 宅配：正常有效操作連點 → Request 1 次、導向付款頁 1 次 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "KB1",
+    "class": "N",
+    "name": "KB1 [BR] 只有一位訪客、一張未付款 LINE Pay 訂單：營運分析商品漏斗、報表商品表、營運 KPI 與報表轉換摘要實際渲染為「建立紀錄 1 筆（待付款 1）、有效成立 0、購買者 0 人、0%」 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "BZ",
+    "class": "G",
+    "name": "BZ [BR] 前台與後台沒有 JavaScript 錯誤（外部主機皆被攔截：static.line-scdn.net、example.invalid） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "Z1",
+    "class": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次；未知 LINE Pay 路徑 0 次",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   }
+  ]
+ },
+ "previous_round_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+  "candidate_modified": "44/0",
+  "baseline_original": "44/0",
+  "clock": "C4_CLOCK_OFFSET_MS=0"
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+  "order": "基準 → 修正版 → 回退基準 → 再升級修正版（同一資料庫檔）",
+  "pass": 4,
+  "fail": 0,
+  "items": [
+   {
+    "id": "U0",
+    "result": "PASS",
+    "name": "[API][BOOT] 基準：通知逐筆 2 筆（retry key）、LINE Pay 付款嘗試 2 筆（已付款 1、確定失敗 1）、快閃付款失敗保留名額"
+   },
+   {
+    "id": "U1",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 升級本輪：啟動不改任何既有資料、沒有結構變更；升級前的未付款訂單無證明 403、同一會員可重新付款（新增 1 筆付款嘗試；登記關聯依既有規則回到訂購中、不新增關聯）；剛建立的訂單只有 order_uuid 也 403；分析改用 v2（建立紀錄／有效成立分開）；份數、待辦、游標、訂單、通知與 retry key 不變"
+   },
+   {
+    "id": "U2",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 回退基準：本輪建立的付款嘗試可由舊版完成（Confirm 1 次，重複 callback 不重複）、登記已完成 3 只扣一次；新設定鍵保留；舊版照常下單；通知與 retry key 不變、游標只前進不倒退；沒有結構變更；基準的 30 分鐘免驗缺口重新出現（剛建立訂單只憑 order_uuid 即可付款＝200，如實記錄）"
+   },
+   {
+    "id": "U3",
+    "result": "PASS",
+    "name": "[BOOT][RS][DB] 再升級並重啟：付款嘗試、待辦、通知、retry key、游標與回退後完全相同（不重複套用；訂單只多出本步驟新建的一張）；已付款訂單不再提供付款；份數 3 不重複扣減；授權修正恢復（剛建立訂單只有 order_uuid → 403）；結構與最初相同；真實 LINE／LINE Pay 0"
+   }
+  ],
+  "gap_reappears_on_rollback": true
+ },
+ "empty_db_boot": {
+  "candidate": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  },
+  "baseline": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  },
+  "schema_change": false
+ },
+ "regression": [
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "1",
+   "cand": [
+    50,
+    0
+   ],
+   "base": [
+    15,
+    35
+   ],
+   "cand_fails": [],
+   "base_fails": [
+    "❌ A1 [API][DB] 訂單剛建立（約 1 分鐘內）：無憑證、別張訂單憑證、偽造憑證、他店憑證、不同會員、錯誤憑證＋不同會員全部 403；金流 Request 0 次、不新增",
+    "❌ A2 [API][FX][DB] 訂單建立 29 分鐘（FX 把建立時間往前移）：同一組錯誤證明全部 403；金流 0 次、不新增付款嘗試、訂單與登記份數不變 [N]",
+    "❌ A6 [API] 付款返回：舊流程返回（只憑公開單號＋交易代碼格式即可定位訂單）不再附本人憑證；本人發起的付款（付款嘗試識別）返回仍附憑證 [N]",
+    "❌ A7 [API][FX][DB] 「繼續付款」提醒入口：同單付款待核對、已取消 → 拒絕且不呼叫金流、不新增付款嘗試；正常的本人提醒仍可付款一次；別的會員拿同一提醒憑證被拒 [",
+    "❌ K1 [API][FX] 只有一位訪客、一張 LINE Pay 待付款：建立紀錄 1 筆（待付款）、有效成立 0、購買者 0 人、曝光→購買 0%（不是 100%）；報表與營運",
+    "❌ K2 [API][FX] 同情境的未付款訂單取消：取消分類 1 筆、購買者 0、轉換 0% [N]",
+    "❌ K3 [API][FX] 只有付款失敗／只有付款待核對／只有作廢訂單的獨立訪客：各自建立紀錄 1 筆分類正確、購買者 0、轉換 0% [N]",
+    "❌ K4b [API][FX] 新增欄位：付款者人數（現金待收 0、LINE Pay 已付款 1）與曝光→付款者（人） [F]",
+    "❌ K5 [API][FX] 同一訪客：有效現金 1、付款失敗 1、取消 1 → 建立紀錄 3、有效成立 1、購買者 1（去重）、成交份數只算有效訂單 [N]",
+    "❌ K7 [API][FX] 四筆建立紀錄中一筆 LINE Pay 待付款：建立紀錄 4、有效成立 3（待付款 1 不算成交）、每人 3 筆、成交份數 3（建立份數 4 另列） [",
+    "❌ K10 [VM] 快閃訂單沿用既有 popupOrderStatus 成立判定：現金成立＝現金待收、待付款／失敗／待核對／取消不算有效、已付款＝有效已付款、轉換等待確認收款＝有",
+    "❌ AB3 [BR] 新裝置以不同會員登入、沒有下單憑證：按付款不建立付款、不導向付款頁（訂單剛建立也一樣）；畫面改為本人證明與聯絡店家說明 [N]",
+    "❌ E1 [BR] 延遲最新菜單回應，等待期間關閉商品詳情：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "❌ E2 [BR] 延遲最新菜單回應，等待期間改開另一個商品：舊操作實際加入 0 份、加購事件 0；新開的詳情不被關閉或改成已加入；不顯示加入成功 [N]",
+    "❌ E3 [BR] 延遲最新菜單回應，等待期間切換到會員 B：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "❌ E4 [BR] 延遲最新菜單回應，等待期間登出（清除會員）：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "❌ E5 [BR] 延遲最新菜單回應，等待期間切到會員 B 再切回原會員（同一字串）：舊操作實際加入 0 份、加購事件 0；不顯示加入成功 [N]",
+    "❌ E6 [BR] 舊操作（已關閉的詳情）回應先到：不加入、不解除新詳情的「確認中」；新操作回應到達後正常加入 5 份、加購事件 1 筆 [N]",
+    "❌ E8 [BR] headers 已到、body 延遲：有效操作在有界等待（2.5 秒）後恢復並加入 5 份、不自動重送；等待期間關閉詳情 → 逾時後不加入、無加購事件 [N]",
+    "❌ E9 [BR] 最新菜單查詢失敗：有效操作沿用目前資料加入 5 份；失敗回應到達前已切換會員 → 不加入、無加購事件 [N]",
+    "❌ R1 [BR] 一般點餐：按重新付款後 Request 尚未返回時離開付款詳情（關閉） → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款",
+    "❌ R2 [BR] 一般點餐：按重新付款後 Request 尚未返回時切換查詢對象（查另一張訂單） → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣",
+    "❌ R3 [BR] 一般點餐：按重新付款後 Request 尚未返回時切換到會員 B → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤",
+    "❌ R4 [BR] 一般點餐：按重新付款後 Request 尚未返回時登出 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付款、不撤銷）；重新",
+    "❌ R5 [BR] 一般點餐：按重新付款後 Request 尚未返回時切到會員 B 再切回原會員 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告",
+    "❌ R6 [BR] 一般點餐：按重新付款後 Request 尚未返回時關閉後重新開啟同一訂單 → 成功回應晚到不導向舊訂單付款頁、不改目前畫面；後端已建立的付款嘗試保留（不宣告未付",
+    "❌ R7 [BR] 一般點餐：離開畫面後才到的失敗回應（502 非 JSON、403 錯誤）不把錯誤寫到新畫面、不觸發過時的重新查詢 [N]",
+    "❌ R8 [BR] 一般點餐：較新的查詢已顯示已付款時，較舊的付款成功回應不得重新導向付款頁 [N]",
+    "❌ S1 [BR] 宅配：按重新付款後 Request 尚未返回時離開付款詳情（返回我的訂單） → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm ",
+    "❌ S2 [BR] 宅配：按重新付款後 Request 尚未返回時切換到會員 B → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "❌ S3 [BR] 宅配：按重新付款後 Request 尚未返回時登出 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "❌ S4 [BR] 宅配：按重新付款後 Request 尚未返回時切到會員 B 再切回原會員 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [",
+    "❌ S5 [BR] 宅配：按重新付款後 Request 尚未返回時返回後重新開啟同一訂單 → 成功回應晚到不導向舊訂單付款頁；後端付款嘗試保留、不自動補送或 Confirm [N]",
+    "❌ S6 [BR] 宅配：離開畫面後才到的失敗回應（502 非 JSON）不寫到新畫面、不觸發過時查詢 [N]",
+    "❌ KB1 [BR] 只有一位訪客、一張未付款 LINE Pay 訂單：營運分析商品漏斗、報表商品表、營運 KPI 與報表轉換摘要實際渲染為「建立紀錄 1 筆（待付款 1）、有效成"
+   ],
+   "same": false,
+   "note": "本輪新驗收（見第 9 節）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "1",
+   "cand": [
+    4,
+    0
+   ],
+   "base": [
+    2,
+    2
+   ],
+   "cand_fails": [],
+   "base_fails": [
+    "❌ U1 [BOOT][API][DB] 升級本輪：啟動不改任何既有資料、沒有結構變更；升級前的未付款訂單無證明 403、同一會員可重新付款（新增 1 筆付款嘗試；登記關聯依既有規",
+    "❌ U3 [BOOT][RS][DB] 再升級並重啟：付款嘗試、待辦、通知、retry key、游標與回退後完全相同（不重複套用；訂單只多出本步驟新建的一張）；已付款訂單不再提供付"
+   ],
+   "same": false,
+   "note": "本輪新增；基準欄為「基準→基準」不適用"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    37,
+    6
+   ],
+   "base": [
+    37,
+    6
+   ],
+   "cand_fails": [
+    "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記",
+    "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+    "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+    "❌ B7 [N]（例外）",
+    "❌ B10 [N]（例外）",
+    "❌ B11 [G]（例外）"
+   ],
+   "base_fails": [
+    "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記",
+    "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+    "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+    "❌ B7 [N]（例外）",
+    "❌ B10 [N]（例外）",
+    "❌ B11 [G]（例外）"
+   ],
+   "same": true,
+   "note": "上一輪新驗收。回歸清單用預設時鐘（伺服器固定台北 10:30、瀏覽器真實時間）在傍晚執行：兩版同樣 6 項瀏覽器失敗（B4～B7、B10 等，與執行時刻有關）；以 C4_CLOCK_OFFSET_MS=0 重跑兩版都 44／0（第 10 節）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    4,
+    0
+   ],
+   "base": [
+    4,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "上一輪升級／回退，以未修改的 LEGACY_REVIEW_SCAN_FIX 目錄（上一輪基準）為舊版實際執行：兩版 4／0"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    44,
+    0
+   ],
+   "base": [
+    44,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+   "run": "候選 v2 依序重跑",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    6
+   ],
+   "base": [
+    3,
+    6
+   ],
+   "cand_fails": [
+    "❌ U0 [RS] C6.1 資料庫：尚無份數欄位與訂單關聯表（真正的升級前狀態）",
+    "❌ U1 [RS][DB] 升級：新增欄位與關聯表；升級前的歷史現金訂單不被自動扣減（雞爪仍 5、已完成 0、無關聯）",
+    "❌ U2 [RS] 升級前建立的 LINE Pay 訂單在升級後付款成功：付款照常，但不以新功能回溯扣減（豆干仍 3）",
+    "❌ U4 [API] 升級後的新訂單正常連動（雞爪 1/5、腱子完成、雜項完成、LINE Pay 訂購中）",
+    "❌ U5 [RS] 回退為 C6.1：可啟動、可查詢、可登記、可付款與取消；回退期間不做份數連動（已完成週期不顯示、付款與取消不更新份數）",
+    "❌ U7 [RS] 回退限制如實呈現：回退期間建立的訂單不連動；舊版把登記改為 ≤ 已購買份數者，再升級時視為已完成；舊版建立的新週期不受影響"
+   ],
+   "base_fails": [
+    "❌ U0 [RS] C6.1 資料庫：尚無份數欄位與訂單關聯表（真正的升級前狀態）",
+    "❌ U1 [RS][DB] 升級：新增欄位與關聯表；升級前的歷史現金訂單不被自動扣減（雞爪仍 5、已完成 0、無關聯）",
+    "❌ U2 [RS] 升級前建立的 LINE Pay 訂單在升級後付款成功：付款照常，但不以新功能回溯扣減（豆干仍 3）",
+    "❌ U4 [API] 升級後的新訂單正常連動（雞爪 1/5、腱子完成、雜項完成、LINE Pay 訂購中）",
+    "❌ U5 [RS] 回退為 C6.1：可啟動、可查詢、可登記、可付款與取消；回退期間不做份數連動（已完成週期不顯示、付款與取消不更新份數）",
+    "❌ U7 [RS] 回退限制如實呈現：回退期間建立的訂單不連動；舊版把登記改為 ≤ 已購買份數者，再升級時視為已完成；舊版建立的新週期不受影響"
+   ],
+   "same": true,
+   "note": "不適用：需要 C6.1 版本目錄（找不到），以本輪基準代替，兩版結果相同；不算通過；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    22,
+    0
+   ],
+   "base": [
+    22,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+   "run": "候選 v2 依序重跑",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    3
+   ],
+   "base": [
+    3,
+    3
+   ],
+   "cand_fails": [
+    "❌ V1 [RS][DB] 升級：新增待辦與游標資料表；不為升級前的訂單回溯建立待辦或重新扣減；訂單、付款、通知紀錄與 retry key 完全相同",
+    "❌ V3 [RS] 回退原 C6.2：可運作（作廢回復、LINE Pay 付款扣減、新訂單照 C6.2 連動）；舊版不處理補修版的待辦（滷蛋仍 0、待辦仍 pending）",
+    "❌ V4 [RS] 再升級：只恢復有可信原始證據的工作（滷蛋待辦 → 2/4、完成）；回退期間的訂單與作廢不另建待辦；訂單、付款、通知紀錄不變；結構相同"
+   ],
+   "base_fails": [
+    "❌ V1 [RS][DB] 升級：新增待辦與游標資料表；不為升級前的訂單回溯建立待辦或重新扣減；訂單、付款、通知紀錄與 retry key 完全相同",
+    "❌ V3 [RS] 回退原 C6.2：可運作（作廢回復、LINE Pay 付款扣減、新訂單照 C6.2 連動）；舊版不處理補修版的待辦（滷蛋仍 0、待辦仍 pending）",
+    "❌ V4 [RS] 再升級：只恢復有可信原始證據的工作（滷蛋待辦 → 2/4、完成）；回退期間的訂單與作廢不另建待辦；訂單、付款、通知紀錄不變；結構相同"
+   ],
+   "same": true,
+   "note": "不適用：需要原 C6.2 版本目錄（找不到），兩版結果相同；不算通過；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+   "run": "候選 v2 依序重跑",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    31,
+    0
+   ],
+   "base": [
+    31,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "第一次並行執行時基準 1 項例外（登入失敗，並行干擾）；依序重跑兩版 31／0；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+   "run": "候選 v2 依序重跑",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    1,
+    5
+   ],
+   "base": [
+    1,
+    5
+   ],
+   "cand_fails": [
+    "❌ V0 [API][DB] DURABLE_RECOVERY_FIX 產生的基準狀態：A 型（延遲綁定＋已履約作廢 → released、已完成 0）、C 型（原狀態 NULL ",
+    "❌ V1 [RS][DB] 升級：A 型依可信證據補記已完成 3 並待核對；C 型標記待核對、不改份數；其他份數、訂單、付款、通知紀錄與 retry key 完全相同；不新增結構",
+    "❌ V3 [RS][API][DB] 回退 DURABLE_RECOVERY_FIX：已修正的份數保留（3、3）；回退期間缺口重新出現（如實呈現）：延遲綁定＋已履約作廢 → 0、自",
+    "❌ V4 [RS][DB] 再升級：回退期間的 A 型依證據補記 3；回退期間已扣減的到期份數保留（不清除、不回復）；訂單、付款、通知紀錄不變；結構相同",
+    "❌ V5 [RS][DB] 再次重啟：各登記份數不重複扣減或回復；無待處理待辦；retry key 與最初相同；真實 LINE 0"
+   ],
+   "base_fails": [
+    "❌ V0 [API][DB] DURABLE_RECOVERY_FIX 產生的基準狀態：A 型（延遲綁定＋已履約作廢 → released、已完成 0）、C 型（原狀態 NULL ",
+    "❌ V1 [RS][DB] 升級：A 型依可信證據補記已完成 3 並待核對；C 型標記待核對、不改份數；其他份數、訂單、付款、通知紀錄與 retry key 完全相同；不新增結構",
+    "❌ V3 [RS][API][DB] 回退 DURABLE_RECOVERY_FIX：已修正的份數保留（3、3）；回退期間缺口重新出現（如實呈現）：延遲綁定＋已履約作廢 → 0、自",
+    "❌ V4 [RS][DB] 再升級：回退期間的 A 型依證據補記 3；回退期間已扣減的到期份數保留（不清除、不回復）；訂單、付款、通知紀錄不變；結構相同",
+    "❌ V5 [RS][DB] 再次重啟：各登記份數不重複扣減或回復；無待處理待辦；retry key 與最初相同；真實 LINE 0"
+   ],
+   "same": true,
+   "note": "不適用：需要 DURABLE_RECOVERY_FIX 版本目錄（找不到），兩版結果相同；不算通過；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    11,
+    0
+   ],
+   "base": [
+    11,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+   "run": "候選 v2 依序重跑",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    1
+   ],
+   "base": [
+    3,
+    1
+   ],
+   "cand_fails": [
+    "❌ U0 [API][FX-DB][BOOT] STATE_EDGE_FIX：600 筆合法紀錄之後的 2 筆未知原狀態沒有被標記（重現）；通知批次逐筆 2 筆、LINE Pay "
+   ],
+   "base_fails": [
+    "❌ U0 [API][FX-DB][BOOT] STATE_EDGE_FIX：600 筆合法紀錄之後的 2 筆未知原狀態沒有被標記（重現）；通知批次逐筆 2 筆、LINE Pay "
+   ],
+   "same": true,
+   "note": "不適用：需要 STATE_EDGE_FIX 版本目錄（找不到），兩版結果相同；不算通過；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    24,
+    0
+   ],
+   "base": [
+    24,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    1
+   ],
+   "base": [
+    3,
+    1
+   ],
+   "cand_fails": [
+    "❌ R1 [RS] 退回 C5.4：可讀同一資料庫並啟動；手動預覽可用（已受理者排除、新登記 1 位）；恢復販售不會自動發送；自動批次紀錄保留"
+   ],
+   "base_fails": [
+    "❌ R1 [RS] 退回 C5.4：可讀同一資料庫並啟動；手動預覽可用（已受理者排除、新登記 1 位）；恢復販售不會自動發送；自動批次紀錄保留"
+   ],
+   "same": true,
+   "note": "不適用：需要更早版本目錄，兩版結果相同；不算通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C61P_BASE_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    28,
+    0
+   ],
+   "base": [
+    28,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C61_C542_ROOT／C61_C6_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    61,
+    0
+   ],
+   "base": [
+    61,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    33,
+    0
+   ],
+   "base": [
+    33,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    25,
+    0
+   ],
+   "base": [
+    25,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    0,
+    1
+   ],
+   "base": [
+    0,
+    1
+   ],
+   "cand_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "same": true,
+   "note": "未執行：需要 C53_NEW_ROOT 歷史目錄（找不到）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    27,
+    0
+   ],
+   "base": [
+    27,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-popup-payment-status-refresh.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    19,
+    0
+   ],
+   "base": [
+    19,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-timing-fix.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    11,
+    0
+   ],
+   "base": [
+    11,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-time-merge.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    22,
+    0
+   ],
+   "base": [
+    22,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    18,
+    0
+   ],
+   "base": [
+    18,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    29,
+    0
+   ],
+   "base": [
+    29,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    5,
+    0
+   ],
+   "base": [
+    5,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    3,
+    3
+   ],
+   "base": [
+    3,
+    3
+   ],
+   "cand_fails": [
+    "❌ UP1 [RS] 舊版資料庫升級：新增 2 個來源標記欄位與 2 個觸發器；舊時間值逐列不變、標記維持 NULL；成立判定正確；舊建立時間由同交易名額紀錄證實為台北；舊更新時間",
+    "❌ UP3 [API] 升級後更新舊訂單：狀態更新時間寫入台北並標記來源；建立時間值與標記不被改動；履約進度如實呈現",
+    "❌ RB1 [RS] 回退舊版（同一資料庫）：可啟動；結帳、店家接單、我的訂單、後台列表正常；資料庫觸發器仍讓快閃訂單更新時間維持台北（舊版程式不受影響）"
+   ],
+   "base_fails": [
+    "❌ UP1 [RS] 舊版資料庫升級：新增 2 個來源標記欄位與 2 個觸發器；舊時間值逐列不變、標記維持 NULL；成立判定正確；舊建立時間由同交易名額紀錄證實為台北；舊更新時間",
+    "❌ UP3 [API] 升級後更新舊訂單：狀態更新時間寫入台北並標記來源；建立時間值與標記不被改動；履約進度如實呈現",
+    "❌ RB1 [RS] 回退舊版（同一資料庫）：可啟動；結帳、店家接單、我的訂單、後台列表正常；資料庫觸發器仍讓快閃訂單更新時間維持台北（舊版程式不受影響）"
+   ],
+   "same": true,
+   "note": "不適用：同上"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    2,
+    2
+   ],
+   "base": [
+    2,
+    2
+   ],
+   "cand_fails": [
+    "❌ UP1 [RS] C5.3 實際使用的資料庫升級到 C5.4：回應遺失被判失敗的快閃付款 → 隔離待核對、不能改現金；已建立付款的舊 pending → callback 不送",
+    "❌ RB1 [RS] 回退到 C5.3：可讀同一資料庫並啟動；待核對的快閃付款在 C5.3 callback 不再送 Confirm；C5.3 對回應遺失判定的失敗由觸發器立即轉回"
+   ],
+   "base_fails": [
+    "❌ UP1 [RS] C5.3 實際使用的資料庫升級到 C5.4：回應遺失被判失敗的快閃付款 → 隔離待核對、不能改現金；已建立付款的舊 pending → callback 不送",
+    "❌ RB1 [RS] 回退到 C5.3：可讀同一資料庫並啟動；待核對的快閃付款在 C5.3 callback 不再送 Confirm；C5.3 對回應遺失判定的失敗由觸發器立即轉回"
+   ],
+   "same": true,
+   "note": "不適用：同上"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    43,
+    4
+   ],
+   "base": [
+    43,
+    4
+   ],
+   "cand_fails": [
+    "❌ K1 舊版建立的批次升級後：不建立追蹤識別、連結與 hash 不變、已受理紀錄保留",
+    "❌ K2 C5 以前的批次：顯示「未建立追蹤／無資料」，不寫成 0、不推測",
+    "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+    "❌ V3-3 C5 以前的批次在報表顯示「未建立追蹤／無資料」"
+   ],
+   "base_fails": [
+    "❌ K1 舊版建立的批次升級後：不建立追蹤識別、連結與 hash 不變、已受理紀錄保留",
+    "❌ K2 C5 以前的批次：顯示「未建立追蹤／無資料」，不寫成 0、不推測",
+    "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+    "❌ V3-3 C5 以前的批次在報表顯示「未建立追蹤／無資料」"
+   ],
+   "same": true,
+   "note": "兩版相同：4 失敗（既有，與上一輪相同）；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    93,
+    0
+   ],
+   "base": [
+    93,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    328,
+    4
+   ],
+   "base": [
+    328,
+    4
+   ],
+   "cand_fails": [
+    "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ],
+   "base_fails": [
+    "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ],
+   "same": true,
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    54,
+    0
+   ],
+   "base": [
+    54,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    30,
+    0
+   ],
+   "base": [
+    30,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-3-async-consistency.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    34,
+    0
+   ],
+   "base": [
+    34,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-4-mutation-response.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    20,
+    0
+   ],
+   "base": [
+    20,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    55,
+    0
+   ],
+   "base": [
+    55,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    42,
+    0
+   ],
+   "base": [
+    42,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-linepush-compat.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    12,
+    0
+   ],
+   "base": [
+    12,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    94,
+    0
+   ],
+   "base": [
+    94,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-migration.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    121,
+    0
+   ],
+   "base": [
+    121,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-large-upload.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    25,
+    0
+   ],
+   "base": [
+    25,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-system-regression.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-r54-4-mbv2-ui.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    19,
+    0
+   ],
+   "base": [
+    19,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r48-popup-order-ui-browser.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：R_FATAL（scrollIntoViewIfNeeded 逾時，既有）"
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    25,
+    12
+   ],
+   "base": [
+    25,
+    12
+   ],
+   "cand_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/dat",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode"
+   ],
+   "base_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/dat",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode"
+   ],
+   "same": true,
+   "note": "兩版相同：12 失敗（凍結 R47／R48 位元組比對，既有）"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-public-checkout.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    1447,
+    0
+   ],
+   "base": [
+    1447,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-frontend.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    293,
+    0
+   ],
+   "base": [
+    293,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-real-browser.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    36,
+    0
+   ],
+   "base": [
+    36,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-state.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    94,
+    0
+   ],
+   "base": [
+    94,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-checkout-integration.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    20,
+    0
+   ],
+   "base": [
+    20,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    66,
+    0
+   ],
+   "base": [
+    66,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-2-fixes.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    84,
+    0
+   ],
+   "base": [
+    84,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    75,
+    0
+   ],
+   "base": [
+    75,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    60,
+    0
+   ],
+   "base": [
+    60,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-cart-delivery-live-refresh.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    60,
+    0
+   ],
+   "base": [
+    60,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：載入模組錯誤結束（既有）"
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    55,
+    0
+   ],
+   "base": [
+    55,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    22,
+    3
+   ],
+   "base": [
+    22,
+    3
+   ],
+   "cand_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天"
+   ],
+   "base_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天"
+   ],
+   "same": true,
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "smoke-hotfix26-f4.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    111,
+    0
+   ],
+   "base": [
+    111,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同；候選版使用加上本人憑證的付款前置（第 8 節），基準使用原版"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-resume-targeted.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    92,
+    0
+   ],
+   "base": [
+    92,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    50,
+    0
+   ],
+   "base": [
+    50,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    23,
+    0
+   ],
+   "base": [
+    23,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    69,
+    3
+   ],
+   "base": [
+    69,
+    3
+   ],
+   "cand_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet()",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartShee"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet()",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartShee"
+   ],
+   "same": true,
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": [
+    36,
+    4
+   ],
+   "base": [
+    36,
+    4
+   ],
+   "cand_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_c",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_ord",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_c",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_ord",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）"
+   ],
+   "same": true,
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "1",
+   "base_exit": "1",
+   "cand": null,
+   "base": null,
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版相同：jsdom 環境錯誤（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-5-exposure-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    31,
+    0
+   ],
+   "base": [
+    31,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    37,
+    0
+   ],
+   "base": [
+    37,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    113,
+    0
+   ],
+   "base": [
+    113,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-7-analytics-contract-runtime.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    61,
+    0
+   ],
+   "base": [
+    61,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r1-backend.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    32,
+    0
+   ],
+   "base": [
+    32,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r2-hardening.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    40,
+    0
+   ],
+   "base": [
+    40,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r3-frontend.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    97,
+    0
+   ],
+   "base": [
+    97,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-channel-visitor360.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    118,
+    0
+   ],
+   "base": [
+    118,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-visitor360-ui.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    73,
+    0
+   ],
+   "base": [
+    73,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-1-ui-fixes.js",
+   "run": "完整成對（候選 v1）",
+   "cand_exit": "0",
+   "base_exit": "0",
+   "cand": [
+    80,
+    0
+   ],
+   "base": [
+    80,
+    0
+   ],
+   "cand_fails": [],
+   "base_fails": [],
+   "same": true,
+   "note": "兩版結果相同"
+  }
+ ],
+ "changed_existing_assertions": [
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "id": "P3",
+   "old": "剛建立的訂單只憑 order_uuid 可付款（G）",
+   "new": "需本人憑證；只有 order_uuid → 403（N）",
+   "reason": "A"
+  },
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "id": "lpRequest",
+   "old": "只帶 order_uuid",
+   "new": "未指定證明時帶建立訂單回應的憑證",
+   "reason": "A（斷言不變）"
+  },
+  {
+   "suite": "scripts/lib/r544p-part2.js",
+   "id": "A1",
+   "old": "orders.count 4、每人 4、orders.unpaid 1",
+   "new": "建立紀錄 4（待付款 1）、有效成立 3、每人 3、付款者 1",
+   "reason": "B"
+  },
+  {
+   "suite": "scripts/lib/r544p-part3.js",
+   "id": "B18",
+   "old": "訂單筆數 4、4 筆／人、訂單（筆）、KPI 訂單成立",
+   "new": "有效訂單 3、3 筆／人、待付款 1、有效訂單（筆）、KPI 建立紀錄＋有效成立訂單",
+   "reason": "B"
+  },
+  {
+   "suite": "scripts/run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "id": "LINE Pay Request 前置",
+   "old": "把建立時間改成現在以落入寬限",
+   "new": "帶本人憑證（不改建立時間）",
+   "reason": "A（斷言不變）"
+  }
+ ],
+ "changed_test_preconditions": [
+  "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+  "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+  "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+  "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+  "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+  "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+  "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js"
+ ],
+ "not_run": [
+  "真機（iPhone／Android 的 LINE 內建瀏覽器）操作與排版",
+  "真實 LINE Pay（含 Sandbox）付款、返回、重新付款",
+  "真實 LINE 訊息（含「繼續付款」提醒）",
+  "需要歷史版本目錄的既有升級腳本：c5-3-upgrade、c6-1-upgrade-rollback、c6-1-pause-claim-release-upgrade-rollback（未執行）；c6-2／durable／state-edge／legacy-review-scan／c6／c5-4-2／c5-4 升級腳本（以本輪基準代替，不適用）",
+  "正式資料量下的分析效能",
+  "保存失敗／SIGKILL：本輪沒有新增持久化資料，未新增此類測試"
+ ]
+}

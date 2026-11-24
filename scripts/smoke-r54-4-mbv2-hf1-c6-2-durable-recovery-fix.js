@@ -10,6 +10,7 @@
 // 分類：N＝本輪修正（未修改基準應以業務斷言失敗）；G＝保留既有行為（基準也應通過）。
 // 外部呼叫：LINE（c4-line-mock）、LINE Pay（c5-linepay-mock）程序內攔截；真實 LINE／LINE Pay／Sandbox 0。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
@@ -86,7 +87,7 @@ const reqOf = async (uuid) => (await q('SELECT * FROM product_demand_requests WH
 const linksOf = (ouuid) => q('SELECT * FROM product_demand_order_links WHERE order_uuid=? ORDER BY product_id', [ouuid]);
 const orderRow = async (uuid) => (await q('SELECT * FROM orders WHERE uuid=?', [uuid]))[0];
 const setStatus = async (uuid, status) => { const o = await orderRow(uuid); return adm('PATCH', `/api/line-orders/online/${encodeURIComponent(o.id)}/status`, { status }); };
-const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
+const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid, action_token: __r545oat(uuid) }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
 const lpConfirm = (a) => fetch(`${srv.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
 const confirmCalls = () => fs.readFileSync(LP_LOG, 'utf8').split('\n').filter((l) => l.includes('/confirm')).length;
 const tableExists = async (t) => (await q("SELECT name FROM sqlite_master WHERE type='table' AND name=?", [t])).length > 0;

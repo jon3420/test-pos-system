@@ -774,8 +774,36 @@ router.get('/dashboard', (req, res) => {
       geo_summary = EMPTY_GEO_SUMMARY;
     }
 
+    // ── R54.4／MBV2-HF1-C6.2：瀏覽／加購／成交／轉換率新口徑（附加欄位；舊欄位語意不變）──
+    //   報表分析（products[].metrics_v2）與營運分析（analytics_v2.product_funnel[].metrics_v2、conversion_v2.global）
+    //   共用同一次計算、同一身分口徑、同一店別／日期／通路範圍。失敗時回傳 null（畫面顯示資料不足），不影響其他區塊。
+    let conversion_v2 = null;
+    try {
+      conversion_v2 = require('../utils/conversionMetricsV2').compute(db, storeId, range, channel);
+      const pm = conversion_v2.products || {};
+      (Array.isArray(products) ? products : []).forEach((p) => { p.metrics_v2 = pm[Number(p.product_id)] || null; });
+      if (analytics_v2 && Array.isArray(analytics_v2.product_funnel)) {
+        analytics_v2.product_funnel.forEach((p) => { p.metrics_v2 = pm[Number(p.product_id)] || null; });
+        // 新增排行欄位（舊 top_conversion／lowest_conversion 為「訂單筆數÷曝光人數」，保留不改語意）：
+        // 依「曝光→購買轉換率（人）」排序；曝光人數未達樣本門檻者不列入。
+        if (analytics_v2.product_rankings) {
+          const MIN = analytics_v2.product_rankings.min_sample_threshold || 5;
+          const ok = analytics_v2.product_funnel.filter((p) => p.metrics_v2 && p.metrics_v2.exposure.people >= MIN && p.metrics_v2.rates.exposure_to_buyer_people != null);
+          const row = (p, i) => ({ rank: i + 1, sample_size: p.metrics_v2.exposure.people, product_id: p.product_id, product_name: p.product_name,
+            exposure_to_buyer_people: p.metrics_v2.rates.exposure_to_buyer_people, buyers: p.metrics_v2.buyers.people, orders: p.metrics_v2.orders.count });
+          analytics_v2.product_rankings.top_buyer_conversion = [...ok].sort((a, b) => b.metrics_v2.rates.exposure_to_buyer_people - a.metrics_v2.rates.exposure_to_buyer_people).slice(0, 10).map(row);
+          analytics_v2.product_rankings.lowest_buyer_conversion = [...ok].sort((a, b) => a.metrics_v2.rates.exposure_to_buyer_people - b.metrics_v2.rates.exposure_to_buyer_people).slice(0, 10).map(row);
+        }
+      }
+    } catch (cvErr) {
+      if (cvErr && cvErr.identityIntegrityFailure) throw cvErr;
+      console.error('[analytics] conversion_v2 computation failed:', cvErr.message);
+      conversion_v2 = null;
+    }
+
     res.json({
       success: true,
+      conversion_v2: conversion_v2 ? { global: conversion_v2.global, meta: conversion_v2.meta } : null,
       range: {
         preset: range.preset,
         start_date: range.start_date,

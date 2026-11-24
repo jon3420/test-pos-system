@@ -358,8 +358,13 @@ const estOf = (o) => (o && (o.establishment_label || o.order_status_label)) || '
       const after = await b.pg.evaluate(() => ({ head: (document.querySelector('.popup-order-lookup-title, #popupLookupTitle') || {}).textContent || '', body: (document.getElementById('popupLookupBody') || {}).innerText || '', url: location.href }));
       const ordersAfter = (await KE.q('SELECT COUNT(*) AS c FROM orders'))[0].c; const attAfter = (await KE.q('SELECT COUNT(*) AS c FROM popup_payment_attempts'))[0].c;
       await b.ctx.close();
-      assert(/未成立/.test(card) && /重新下單/.test(card) && /未成立/.test(det) && btn && ordersAfter === ordersBefore && attAfter === attBefore && lpCalls().length === lp0 && b.reqs.length === 0 && !/pay\.line\.me/.test(after.url),
-        'E12 [BR] 新規則：未成立紀錄顯示「未成立」與「重新下單」；按下只帶回商品選購流程（不自動送單、不建立付款、不呼叫 LINE Pay）', JSON.stringify({ card, btn, after: { ...after, body: after.body.slice(0, 200) }, orders: [ordersBefore, ordersAfter], att: [attBefore, attAfter], reqs: b.reqs }));
+      // R54.4／MBV2-HF1-C6.2 PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX 規格變更：此筆是「付款確定失敗、店家允許改現金、名額仍保留」的未成立訂單。
+      //   舊斷言：卡片與詳情提供「重新下單」，按下帶回選購流程。
+      //   新斷言：仍標示「未成立」；卡片與詳情不再提供「重新下單」（避免在舊單仍保留名額、仍可改現金時建立第二張訂單），
+      //           改為說明回到付款頁面（改現金或「取消此單並重新訂購」；查單權限不足以關閉訂單，需下單時的付款憑證）。
+      //   不變：查單與點擊不建立訂單、付款紀錄，不呼叫 LINE Pay。
+      assert(/未成立/.test(card) && !/重新下單/.test(card) && /未成立/.test(det) && !btn && /回到付款頁面|付款憑證/.test(after.body) && ordersAfter === ordersBefore && attAfter === attBefore && lpCalls().length === lp0 && b.reqs.length === 0 && !/pay\.line\.me/.test(after.url),
+        'E12 [BR] 新規則：未成立紀錄顯示「未成立」；名額仍保留的付款失敗訂單不提供「重新下單」，改引導回到付款頁面（R54.4 PCAF 規格變更）；不建立訂單、不建立付款、不呼叫 LINE Pay', JSON.stringify({ card, btn, after: { ...after, body: after.body.slice(0, 300) }, orders: [ordersBefore, ordersAfter], att: [attBefore, attAfter], reqs: b.reqs }));
     });
     await step('E13', 'R', async () => {
       if (!browser) throw new Error('需要 playwright');

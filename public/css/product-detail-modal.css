@@ -18,6 +18,9 @@
   background:#fff; z-index:9991;
   border-radius:16px 16px 0 0;
   max-height:88vh;
+  /* R54.4／MBV2-HF1-C6.2：手機瀏覽器的 vh 以「網址列收起」的高度計算，實際可視高度較小時底部會被裁切；
+     支援 dvh 的瀏覽器改用實際可視高度（不支援者沿用上一行 88vh） */
+  max-height:88dvh;
   display:flex; flex-direction:column;
   transform:translateY(100%);
   transition:transform .22s ease;
@@ -50,6 +53,10 @@
 .pdm-scroll{
   overflow-y:auto; -webkit-overflow-scrolling:touch;
   flex:1 1 auto;
+  /* R54.4／MBV2-HF1-C6.2：flex 子項預設 min-height:auto 會拒絕縮小到內容以下，內容一高（大照片＋提示＋按鈕）
+     捲動區不會出現捲軸，反而把固定底部（加入按鈕）擠出畫面。min-height:0 讓捲動區縮小並可捲動。 */
+  min-height:0;
+  overscroll-behavior:contain;
 }
 
 .pdm-img-wrap{
@@ -57,6 +64,8 @@
   background:#f2f2f2;
   aspect-ratio:1/1;
   overflow:hidden;
+  /* R54.4／MBV2-HF1-C6.2：照片不超過可視高度的四成，名稱、價格、數量列不必先捲動照片才看得到 */
+  max-height:40vh; max-height:40dvh;
 }
 .pdm-img-wrap img{
   width:100%; height:100%; display:block;
@@ -98,11 +107,17 @@
   border-top:1px solid #eee;
   display:flex; align-items:center; gap:12px;
   background:#fff;
+  flex:0 0 auto; flex-wrap:wrap; /* R54.4／MBV2-HF1-C6.2：窄螢幕／文字放大時換行而不是溢出 */
 }
+/* R54.4／MBV2-HF1-C6.2：加號停用原因、次要操作（登記管理、一起加入）放在可捲動內容區 */
+.pdm-qty-reason{ margin:0 0 8px; font-size:13px; color:#9a3412; line-height:1.5; }
+.pdm-extra{ display:flex; flex-direction:column; gap:8px; padding:0 0 12px; }
+.pdm-extra:empty{ display:none; }
+.pdm-extra > button{ width:100%; min-height:44px; height:auto; white-space:normal; }
 .pdm-subtotal{ flex:0 0 auto; font-size:15px; color:#333; white-space:nowrap; }
 .pdm-subtotal b{ font-size:18px; color:#e05a2b; }
 .pdm-add-btn{
-  flex:1 1 auto; height:46px; border:none; border-radius:10px;
+  flex:1 1 auto; min-height:46px; height:auto; border:none; border-radius:10px;
   background:#e05a2b; color:#fff; font-size:16px; font-weight:700; cursor:pointer;
 }
 .pdm-add-btn:disabled{ background:#ccc; cursor:not-allowed; }

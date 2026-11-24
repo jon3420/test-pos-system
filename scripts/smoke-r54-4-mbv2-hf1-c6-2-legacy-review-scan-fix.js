@@ -12,6 +12,7 @@
 // 分類：N＝本輪修正（未修改基準應以「漏標／處理不完」的業務斷言失敗）；G＝保留既有行為。
 // 外部呼叫：LINE、LINE Pay 由程序內替身攔截；真實 LINE／LINE Pay／Sandbox 0。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
@@ -91,7 +92,7 @@ async function buildTemplate() {
   const order = async (u, items, pay = 'cash') => { await sleep(1100); const r = await pub('POST', '/api/line-orders', { customer_name: '測試', customer_phone: '0912345678', order_type: 'takeout', pickup_date: tomorrow, pickup_time: '12:00', payment_method: pay, items: items.map(([pid, qty]) => ({ product_id: pid, qty })), member_session: S(u) }); if (!r.json || !r.json.success) throw new Error('order ' + r.text.slice(0, 200)); return r.json.data; };
   await reg(U(1), 802, 5); await order(U(1), [[802, 2]]);
   await reg(U(2), 803, 4); const oLp = await order(U(2), [[803, 3]], 'linepay');
-  const lr = await pub('POST', '/api/linepay/request', { order_uuid: oLp.uuid }); if (!lr.json || !lr.json.success) throw new Error('lp ' + lr.text);
+  const lr = await pub('POST', '/api/linepay/request', { order_uuid: oLp.uuid, action_token: __r545oat(oLp.uuid) }); if (!lr.json || !lr.json.success) throw new Error('lp ' + lr.text);
   const a = (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [oLp.uuid]))[0];
   await fetch(`${srv.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
   for (const i of [11, 12]) await reg(U(i), 805, 1, { notify_consent: true, consent_mode: 'opt_in', consent_text_version: 'restock-notify-c4-v1' });

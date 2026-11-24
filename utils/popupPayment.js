@@ -565,6 +565,29 @@ function switchFailedAttemptToCash(db, attempt) {
   return true;
 }
 
+// R54.4／MBV2-HF1-C6.2 付款恢復：付款「確定失敗」後，顧客選擇關閉舊單（重新訂購前）。
+//   - 只接受確定未付款（status='failed' 且有判定依據）的付款紀錄；結果不明、已付款、退款、仍可付款者一律拒絕。
+//   - 在異動的交易邊界重新讀取本筆、訂單與同單全部付款紀錄（與改現金相同防護）。
+//   - 取消訂單並釋放保留名額（沿用既有 _cancelOrderAndRelease，冪等；不重複釋放）。不建立新訂單、不呼叫金流。
+function abandonFailedAttempt(db, attempt) {
+  if (attempt.status === 'review' || attempt.status === 'confirm_pending') pfail('POPUP_PAYMENT_UNDER_REVIEW', '付款結果確認中，請勿重新訂購或重複付款，可稍後重新查詢', 409);
+  let released = 0;
+  db.runDurableTransaction(() => {
+    const raw = db._db;
+    const a = _rawAll(raw, 'SELECT * FROM popup_payment_attempts WHERE attempt_id=? AND store_id=?', [attempt.attempt_id, attempt.store_id])[0];
+    if (!a) pfail('POPUP_PAYMENT_NOT_FOUND', '找不到此付款', 404);
+    const blk = orderPaymentBlock(raw, a.store_id, a.order_id);
+    if (blk) throw orderBlockError(blk);
+    if (a.status !== 'failed' || !String(a.failure_basis || '')) pfail('POPUP_PAYMENT_ABANDON_NOT_ALLOWED', '只有確定未付款的訂單可以關閉後重新訂購', 409);
+    const o = _rawAll(raw, 'SELECT order_status, payment_status FROM orders WHERE id=? AND store_id=?', [a.order_id, a.store_id])[0];
+    if (!o || o.payment_status !== 'pending' || o.order_status === 'cancelled') pfail('POPUP_PAYMENT_ABANDON_NOT_ALLOWED', '此訂單已無法關閉', 409);
+    db._db.run("UPDATE popup_payment_attempts SET status='cancelled', fail_reason='abandoned_reorder', updated_at=datetime('now','localtime') WHERE attempt_id=? AND status='failed' AND COALESCE(failure_basis,'')<>''", [a.attempt_id]);
+    if (db._db.getRowsModified() !== 1) pfail('POPUP_PAYMENT_ABANDON_NOT_ALLOWED', '目前付款狀態無法關閉此訂單', 409);
+    released = _cancelOrderAndRelease(db, a, 'failed');
+  });
+  return { released };
+}
+
 // 對外狀態（沿用既有 canonical 欄位推導；不輸出內部碼給顧客，顧客文字見 label）。
 function derivePopupPaymentState(order, attempt) {
   if (!order) return 'unknown';
@@ -598,7 +621,7 @@ module.exports = {
   publicPaymentInfo, makeCheckoutPaymentResolver, newToken, hashToken, callbackSig, verifyCallbackSig,
   issueCallbackNonce, verifyAttemptCallback, canonicalPublicBase, publicBaseStatus, liveBaseProblem, resolvePaymentReturnBase, paymentDiagnostics, LEGACY_SYSTEM_HOSTS,
   createAttemptInTransaction, findAttemptByToken, findAttemptById, reconcileExpiredPopupPayments,
-  markAttemptFailed, markAttemptPaid, switchFailedAttemptToCash, derivePopupPaymentState, stateLabel,
+  markAttemptFailed, markAttemptPaid, switchFailedAttemptToCash, abandonFailedAttempt, derivePopupPaymentState, stateLabel,
   // C5.4.2 補修：整單付款防護
   isUnresolvedAttempt, orderPaymentBlock, orderBlockError, orderLevelState, closeOrderAfterAttempt: _cancelOrderAndRelease,
 };

@@ -14,6 +14,7 @@
 // 分類（在報告中分開列示）：
 //   D＝原始缺陷直接重現；N＝新功能／新介面（基準不存在）；P＝測試前提或測試替身問題；C＝連帶失敗；G＝付款主流程回歸保護
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -93,7 +94,7 @@ const seed = (db) => {
       return { ...r.json.data, pid };
     };
     const lpRequest = async (o) => {
-      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid });
+      const r = await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid) });
       const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
       return { r, call };
     };
@@ -105,7 +106,7 @@ const seed = (db) => {
     const ord = async (uuid) => (await q('SELECT * FROM orders WHERE uuid=?', [uuid]))[0];
     const attempts = async (uuid) => q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id', [uuid]);
     const attempt = async (uuid) => (await attempts(uuid)).pop() || null;
-    const repay = async (o) => (await pub('POST', '/api/linepay/request', { order_uuid: o.uuid })).status; // 重新付款請求：409＝被阻擋
+    const repay = async (o) => (await pub('POST', '/api/linepay/request', { order_uuid: o.uuid, action_token: __r545oat(o.uuid) })).status; // 重新付款請求：409＝被阻擋
     const reconcileOne = async (a) => { const r = await adm('POST', '/api/linepay-admin/reconcile', { attempt_uuid: a.attempt_uuid }); if (r.status === 404) GAP.push('POST /api/linepay-admin/reconcile'); return r; };
     const events = async (uuid) => (await q("SELECT event_name, COUNT(*) AS c FROM analytics_events WHERE order_id=? AND event_name IN ('purchase','payment_success') GROUP BY event_name", [uuid])).reduce((m, r) => { m[r.event_name] = r.c; return m; }, {});
     const durable = (o) => fs.writeFileSync(DUR, JSON.stringify(o || {}));

@@ -5,6 +5,7 @@
 //   核對：訂單、登記、已完成／訂購中份數、付款紀錄、通知批次／逐筆紀錄與 retry key 不遺失；升級不回溯建立待辦；
 //         回退期間舊版不處理新待辦（如實呈現）；再升級後只恢復有可信原始證據（待辦）的工作。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
@@ -62,7 +63,7 @@ const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const reg = async (u, pid, qty, extra = {}) => { const r = await pub('POST', '/api/product-demand/register', { member_session: S(u), product_id: pid, desired_qty: qty, fulfillment_pref: 'any', ...extra }); if (!r.json || !r.json.success) throw new Error('reg ' + r.text); return r.json.data.request; };
   const order = async (u, items, pay = 'cash') => { await sleep(1100); const r = await pub('POST', '/api/line-orders', { customer_name: '測試', customer_phone: '0912345678', order_type: 'takeout', pickup_date: tomorrow, pickup_time: '12:00', payment_method: pay, items: items.map(([pid, qty]) => ({ product_id: pid, qty })), member_session: S(u) }); if (!r.json || !r.json.success) throw new Error('order ' + r.text.slice(0, 200)); return r.json.data; };
   const reqOf = async (uuid) => (await q('SELECT * FROM product_demand_requests WHERE request_uuid=?', [uuid]))[0];
-  const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
+  const lpReq = async (uuid) => { const r = await pub('POST', '/api/linepay/request', { order_uuid: uuid, action_token: __r545oat(uuid) }); if (!r.json || !r.json.success) throw new Error('lp ' + r.text); return (await q('SELECT * FROM linepay_payment_attempts WHERE order_uuid=? ORDER BY id DESC LIMIT 1', [uuid]))[0]; };
   const lpConfirm = (a) => fetch(`${srv.base}/api/linepay/confirm?store_id=${STORE}&attempt=${a.attempt_uuid}&transactionId=${a.transaction_id}&orderId=${encodeURIComponent(a.lp_order_id)}`, { redirect: 'manual' });
   const voidOrder = async (uuid) => { const o = (await q('SELECT id FROM orders WHERE uuid=?', [uuid]))[0]; return adm('POST', `/api/orders/${encodeURIComponent(o.id)}/void`, { reason: '測試作廢' }); };
   const snap = async () => ({

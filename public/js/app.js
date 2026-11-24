@@ -483,7 +483,7 @@ function renderDashboardV2(data) {
   html += renderDashboardHealthV2(data.health_score_v2, data.range);
   html += renderDashboardTrend30d(data.trend_30d);
   html += `<div style="font-size:.72rem;color:var(--text-secondary,#64748b);margin:-8px 0 12px 2px">🔎 目前渠道：${escHtml(((_dashboardLastData&&_dashboardLastData.channel_filter&&_dashboardLastData.channel_filter.labels)||_DASHBOARD_CHANNEL_FALLBACK.labels)[dashboardChannelState]||'全部')}（可於上方切換，會同步套用到下方「訂單成立時段分析」）</div>`;
-  html += renderDashboardFunnelV2(data.funnel, data.funnel_summary);
+  html += renderDashboardFunnelV2(data.funnel, data.funnel_summary, data.conversion_v2);
   html += renderDashboardRealtime(data.realtime);
   html += renderDashboardCart(data.cart);
   html += renderDashboardOpenCartsSection();
@@ -715,7 +715,7 @@ function renderDashboardTrend30d(trend) {
 //     文字仍顯示真實百分比（可能 >100%），並在有此情形時加上一行說明。
 //   - 底部新增 summary（若有）：使用者轉換率／訂單／訪客比／付款率，用正確命名，
 //     不再全部叫「轉換率」。
-function renderDashboardFunnelV2(funnel, summary) {
+function renderDashboardFunnelV2(funnel, summary, conversionV2) {
   const insufficient = funnel && !Array.isArray(funnel) && funnel.insufficient_data;
   const stages = insufficient ? funnel.stages : funnel;
   if (!stages || !stages.length || !(stages.some(s => s.count > 0))) {
@@ -734,9 +734,11 @@ function renderDashboardFunnelV2(funnel, summary) {
     const countLabel = isOrderUnit ? `${s.count} ${s.key === 'submit_order' ? '次' : '筆'}` : `${s.count} 人`;
     const peopleNote = isOrderUnit && typeof s.unique_users === 'number'
       ? ` <span style="opacity:.75">（${s.unique_users} 人）</span>` : '';
+    // R54.4／MBV2-HF1-C6.2：purchase 事件在現金訂單成立時即寫入，不等於「已收款」→ 畫面改標成交（含現金訂單成立）
+    const _lbl = s.key === 'purchase' ? '成交（含現金訂單成立）' : s.label;
     return `<div style="margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:.8rem;margin-bottom:4px;flex-wrap:wrap;gap:4px">
-        <span style="font-weight:600">${escHtml(s.label)}</span>
+        <span style="font-weight:600">${escHtml(_lbl)}</span>
         <span style="color:var(--text-secondary,#64748b);text-align:right">${countLabel}${peopleNote} · ${overall}</span>
       </div>
       <div style="width:100%;background:transparent;overflow:hidden;box-sizing:border-box">
@@ -752,9 +754,23 @@ function renderDashboardFunnelV2(funnel, summary) {
     const r = summary.rates;
     summaryHtml = `<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border,#2a2d3e)">
       <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">使用者轉換率</div><div style="font-size:1.05rem;font-weight:700">${_fmtPct(r.user_conversion_rate)}</div></div>
-      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">訂單／訪客比</div><div style="font-size:1.05rem;font-weight:700">${_fmtPct(r.orders_per_visitor_rate)}</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">每位訪客平均訂單數</div><div style="font-size:1.05rem;font-weight:700">${(r.orders_per_visitor_rate === null || r.orders_per_visitor_rate === undefined) ? '—' : (Math.round(r.orders_per_visitor_rate) / 100) + ' 筆／人'}</div></div>
       <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">付款率</div><div style="font-size:1.05rem;font-weight:700">${_fmtPct(r.payment_rate)}</div></div>
     </div>`;
+  }
+  // R54.4／MBV2-HF1-C6.2：建立紀錄／有效成立／已付款分開；購買者＝有效成立訂單的下單者（同一身分口徑）
+  //   PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：待付款、付款未完成、待核對、取消、退款只列在建立紀錄分類，不算購買者或成交
+  const g = conversionV2 && conversionV2.global;
+  if (g) {
+    const rc = g.records || {};
+    summaryHtml += `<div class="db-conv-v2" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border,#2a2d3e)">
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">建立紀錄</div><div style="font-size:1.05rem;font-weight:700">${rc.count || 0} 筆</div><div class="db-conv-records" style="font-size:.7rem;color:var(--text-secondary,#64748b)">待付款 ${rc.awaiting_payment || 0}・付款未完成 ${rc.failed || 0}・待核對 ${rc.under_review || 0}・已取消 ${rc.cancelled || 0}・退款 ${rc.refund || 0}</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">有效成立訂單</div><div style="font-size:1.05rem;font-weight:700">${g.orders.count} 筆</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">已付款</div><div style="font-size:1.05rem;font-weight:700">${g.orders.paid} 筆</div><div style="font-size:.7rem;color:var(--text-secondary,#64748b)">現金待收 ${g.orders.cash_pending}・待確認收款 ${g.orders.offline_pending || 0}</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">購買者（有效成立）</div><div style="font-size:1.05rem;font-weight:700">${g.buyers.people} 人</div><div style="font-size:.7rem;color:var(--text-secondary,#64748b)">付款者 ${(g.payers && g.payers.people) || 0} 人</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">訪客→購買者（人）</div><div style="font-size:1.05rem;font-weight:700">${g.rates.visitor_to_buyer_people == null ? '—／資料不足' : g.rates.visitor_to_buyer_people + '%'}</div></div>
+      <div><div style="font-size:.72rem;color:var(--text-secondary,#64748b)">每位購買者平均訂單數</div><div style="font-size:1.05rem;font-weight:700">${g.orders_per_buyer == null ? '—' : g.orders_per_buyer + ' 筆／人'}</div></div>
+    </div>${g.buyers.without_visit > 0 ? `<div style="font-size:.72rem;color:var(--text-secondary,#64748b);margin-top:4px">⚠ 有 ${g.buyers.without_visit} 位購買者沒有進站事件（追蹤覆蓋限制），未計入訪客→購買者轉換率的分子。</div>` : ''}`;
   }
   return _section('📈 轉換漏斗', rows + warn + summaryHtml);
 }
@@ -1390,8 +1406,10 @@ function renderDashboardProductsTable() {
   if (_dashboardProductSort === 'cart') list.sort((a,b) => b.cart_people - a.cart_people);
   else if (_dashboardProductSort === 'purchase') list.sort((a,b) => b.purchase_people - a.purchase_people);
   else if (_dashboardProductSort === 'abandon') list.sort((a,b) => b.not_purchased_people - a.not_purchased_people);
-  else if (_dashboardProductSort === 'rate_desc') list.sort((a,b) => (b.cart_to_purchase_rate ?? -1) - (a.cart_to_purchase_rate ?? -1));
-  else if (_dashboardProductSort === 'rate_asc') list.sort((a,b) => (a.cart_to_purchase_rate ?? 999) - (b.cart_to_purchase_rate ?? 999));
+  // R54.4／MBV2-HF1-C6.2：轉換率排序改用人數比（metrics_v2.rates.cart_to_buyer_people）；沒有新欄位時退回舊欄位
+  const _cr = (p) => (p.metrics_v2 ? p.metrics_v2.rates.cart_to_buyer_people : p.cart_to_purchase_rate);
+  if (_dashboardProductSort === 'rate_desc') list.sort((a,b) => (_cr(b) ?? -1) - (_cr(a) ?? -1));
+  else if (_dashboardProductSort === 'rate_asc') list.sort((a,b) => (_cr(a) ?? 999) - (_cr(b) ?? 999));
 
   if (!list.length) { el.innerHTML = '<div style="color:var(--text-secondary,#64748b);font-size:.875rem">此區間尚無商品轉換資料</div>'; return; }
 
@@ -1408,20 +1426,24 @@ function renderDashboardProductsTable() {
   // （商品卡進入顧客可見畫面），不是顧客主動點擊查看商品詳情，因此「瀏覽人數」改標「曝光人數」，
   // 並在「加購人數」後面新增「曝光→加購率」（= 加購不重複人數 ÷ 曝光不重複人數 × 100%，
   // 直接使用 API 回傳的 view_to_cart_rate，前端不重算）。「加入→成交率」改成較自然的「加購→成交率」。
-  el.innerHTML = `<table style="width:100%;min-width:760px;border-collapse:collapse;font-size:.8rem">
+  // R54.4／MBV2-HF1-C6.2：人數（人）、訂單（筆）、份數分開；「加購→成交率」改為同一身分口徑的人數比
+  //（加購者中成為購買者的人數 ÷ 加購人數，後端 metrics_v2），不再用「訂單筆數 ÷ 加購人數」（可能 >100%）。
+  const _m = (p) => p.metrics_v2 || null;
+  el.innerHTML = `<table style="width:100%;min-width:900px;border-collapse:collapse;font-size:.8rem">
     <thead><tr style="color:var(--text-secondary,#64748b);font-size:.72rem">
       <th style="text-align:left;padding-bottom:6px">商品</th><th style="text-align:left;padding-bottom:6px">分級</th>
-      <th style="text-align:right;padding-bottom:6px">曝光人數</th><th style="text-align:right;padding-bottom:6px">加購人數</th><th style="text-align:right;padding-bottom:6px">曝光→加購率</th><th style="text-align:right;padding-bottom:6px">加購數量</th>
-      <th style="text-align:right;padding-bottom:6px">成交人數</th><th style="text-align:right;padding-bottom:6px">成交數量</th><th style="text-align:right;padding-bottom:6px">未成交人數</th>
-      <th style="text-align:right;padding-bottom:6px">加購→成交率</th>
+      <th style="text-align:right;padding-bottom:6px">曝光人數</th><th style="text-align:right;padding-bottom:6px">詳情瀏覽（人）</th><th style="text-align:right;padding-bottom:6px">加購人數</th><th style="text-align:right;padding-bottom:6px">曝光→加購率<br><span style="font-weight:400">（人）</span></th><th style="text-align:right;padding-bottom:6px">加購數量</th>
+      <th style="text-align:right;padding-bottom:6px">購買者（人）</th><th style="text-align:right;padding-bottom:6px">有效訂單（筆）</th><th style="text-align:right;padding-bottom:6px">成交數量</th><th style="text-align:right;padding-bottom:6px">未成交人數</th>
+      <th style="text-align:right;padding-bottom:6px">加購→成交率<br><span style="font-weight:400">（人）</span></th>
     </tr></thead>
     <tbody>${list.map(p => `<tr class="db-v3-hover">
       <td style="padding:5px 0">${p.is_delisted ? `已下架商品 #${p.product_id}` : escHtml(p.product_name)}</td>
       <td style="padding:5px 0;font-size:.72rem">${tierBadge(p.product_id)}</td>
-      <td style="text-align:right">${p.view_people}</td><td style="text-align:right">${p.cart_people}</td><td style="text-align:right">${_fmtPct(p.view_to_cart_rate)}</td><td style="text-align:right">${p.cart_qty}</td>
-      <td style="text-align:right">${p.purchase_people}</td><td style="text-align:right">${p.purchase_qty}</td><td style="text-align:right">${p.not_purchased_people}</td>
-      <td style="text-align:right">${_fmtPct(p.cart_to_purchase_rate)}</td>
-    </tr>`).join('')}</tbody></table>`;
+      <td style="text-align:right">${_m(p) ? _m(p).exposure.people : p.view_people}</td><td style="text-align:right">${_m(p) ? _m(p).detail_view.people : '—'}</td><td style="text-align:right">${_m(p) ? _m(p).add_to_cart.people : p.cart_people}</td><td style="text-align:right">${_m(p) ? _fmtPct(_m(p).rates.exposure_to_cart_people) : _fmtPct(p.view_to_cart_rate)}</td><td style="text-align:right">${p.cart_qty}</td>
+      <td style="text-align:right">${_m(p) ? _m(p).buyers.people : '—'}</td><td style="text-align:right"${_m(p) && _m(p).records ? ` title="建立紀錄 ${_m(p).records.count} 筆（不算有效 ${_m(p).records.not_effective} 筆）"` : ''}>${_m(p) ? _m(p).orders.count : p.purchase_people}</td><td style="text-align:right">${_m(p) ? _m(p).purchase_qty : p.purchase_qty}</td><td style="text-align:right">${_m(p) ? Math.max(0, _m(p).add_to_cart.people - _m(p).buyers.carted) : p.not_purchased_people}</td>
+      <td style="text-align:right">${_m(p) ? _fmtPct(_m(p).rates.cart_to_buyer_people) : '—'}</td>
+    </tr>`).join('')}</tbody></table>
+    <div style="font-size:.72rem;color:var(--text-secondary,#64748b);margin-top:6px">人數依同一身分口徑去重（登入前後視為同一人）；訂單以「筆」計，同一人多筆訂單只算 1 位購買者。沒有對應曝光／加購事件的購買不補造事件。曝光→加購率＝曝光過且加購的人 ÷ 曝光人數。購買者、有效訂單與成交數量只計有效成立訂單（已付款、現金待收、待店家確認收款）；待付款、付款未完成、待核對、取消、退款不算成交。</div>`;
 }
 
 // ── H. 付款流程分析 ─────────────────────────────────────────────
@@ -1872,7 +1894,84 @@ async function renderLineOrderPageModeCard() {
     <div style="display:flex;align-items:center;gap:10px">
       <button class="btn-primary" id="lopmSaveBtn" onclick="saveLineOrderPageMode()">💾 儲存設定</button>
       <span id="lopmCurrentLabel" style="font-size:.8rem;color:var(--text-secondary,#64748b)">目前已儲存：${LINE_ORDER_PAGE_MODES.find(m => m.value === current).title}</span>
+    </div>
+    <div id="lineOrderAddModeBox" style="margin-top:22px;padding-top:16px;border-top:1px dashed var(--bd,#e2e8f0)">載入中...</div>`;
+  renderLineOrderAddModeBox();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2：商品加購方式（獨立設定 line_order_add_mode；不混入上方頁面模式列舉）
+//   - 按店別儲存（settings 表 store_id+key；沿用 PUT /api/settings 與既有權限）
+//   - 讀取失敗：不顯示可儲存的選項（避免把預設值誤存回去）；沒有設定鍵：顯示相容預設「快速點餐」
+//   - 本設定只影響一般 LINE 外帶／外送商品列表；宅配、快閃不受影響；不改變 LINE 點餐網址或 QR Code
+// ══════════════════════════════════════════════════════════════════
+const LINE_ORDER_ADD_MODES = [
+  { value: 'quick_add', title: '快速點餐', desc: '商品卡「＋」直接加入購物車（有本人補貨登記時，一次補足尚待購買的份數）。' },
+  { value: 'detail_first', title: '先看商品再加購（建議）', desc: '商品卡「＋」、圖片或名稱都先開啟商品照片／詳情，顧客選好份數後按「加入購物車 N 份」才加入。' },
+];
+async function renderLineOrderAddModeBox() {
+  const box = document.getElementById('lineOrderAddModeBox');
+  if (!box) return;
+  let stored = null, loadOk = false;
+  try {
+    const res = await apiFetch('/api/settings');
+    const json = await res.json();
+    if (json && json.success && json.data) { loadOk = true; stored = json.data.line_order_add_mode; settings = json.data; }
+  } catch (e) { loadOk = false; }
+  if (!document.getElementById('lineOrderAddModeBox')) return;
+  if (!loadOk) {
+    box.innerHTML = `<h4 style="margin:0 0 8px">🛒 商品加購方式</h4>
+      <p id="loamLoadError" style="color:var(--danger,#ef4444);font-size:.85rem">目前無法讀取此設定。顧客頁面會沿用相容預設「快速點餐」。請重新整理後再修改，避免誤存。</p>
+      <button class="btn-secondary" onclick="renderLineOrderAddModeBox()">重新讀取</button>`;
+    return;
+  }
+  const current = stored === 'detail_first' ? 'detail_first' : 'quick_add';
+  const isDefault = !(stored === 'detail_first' || stored === 'quick_add');
+  box.innerHTML = `<h4 style="margin:0 0 6px">🛒 商品加購方式</h4>
+    <p class="settings-hint" style="margin:0 0 12px">與上方「LINE 點餐頁模式」分開設定，只影響一般 LINE 外帶／外送商品列表（不影響冷藏宅配、快閃取餐），不會改變 LINE 點餐網址或 QR Code。</p>
+    <div id="lineOrderAddModeCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px">
+      ${LINE_ORDER_ADD_MODES.map(m => `
+        <label class="loam-card" data-mode="${m.value}" style="display:block;cursor:pointer;padding:14px;border-radius:10px;border:2px solid ${m.value === current ? 'var(--g,#06C755)' : 'var(--bd,#e2e8f0)'};background:${m.value === current ? 'rgba(6,199,85,.08)' : 'rgba(0,0,0,.15)'}">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <input type="radio" name="lineOrderAddMode" value="${m.value}" ${m.value === current ? 'checked' : ''}>
+            <strong style="font-size:.9rem">${m.title}</strong>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-secondary,#64748b);line-height:1.5">${m.desc}</div>
+        </label>`).join('')}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button class="btn-primary" id="loamSaveBtn" onclick="saveLineOrderAddMode()">💾 儲存加購方式</button>
+      <span id="loamCurrentLabel" style="font-size:.8rem;color:var(--text-secondary,#64748b)">目前已儲存：${LINE_ORDER_ADD_MODES.find(m => m.value === current).title.replace('（建議）', '')}${isDefault ? '（尚未設定，沿用相容預設）' : ''}</span>
+      <span id="loamResult" role="status" style="font-size:.8rem"></span>
     </div>`;
+}
+async function saveLineOrderAddMode() {
+  const checked = document.querySelector('input[name="lineOrderAddMode"]:checked');
+  if (!checked) return;
+  const btn = document.getElementById('loamSaveBtn');
+  const out = document.getElementById('loamResult');
+  if (btn) { btn.disabled = true; btn.textContent = '儲存中...'; }
+  if (out) { out.textContent = ''; out.style.color = ''; }
+  try {
+    const res = await apiFetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ line_order_add_mode: checked.value }) });
+    const json = await res.json().catch(() => ({}));
+    if (json && json.success) {
+      settings = json.data || settings;
+      showToast('商品加購方式已儲存', 'success');
+      await renderLineOrderAddModeBox();
+      const o2 = document.getElementById('loamResult'); if (o2) { o2.textContent = '✅ 已儲存'; o2.style.color = 'var(--success,#10b981)'; }
+    } else {
+      const msg = (json && json.message) || '儲存失敗';
+      showToast(msg, 'error');
+      if (out) { out.textContent = '❌ ' + msg + '（設定未變更）'; out.style.color = 'var(--danger,#ef4444)'; }
+    }
+  } catch (e) {
+    showToast('網路錯誤，儲存失敗', 'error');
+    if (out) { out.textContent = '❌ 網路錯誤，設定未變更'; out.style.color = 'var(--danger,#ef4444)'; }
+  } finally {
+    const b2 = document.getElementById('loamSaveBtn');
+    if (b2) { b2.disabled = false; b2.textContent = '💾 儲存加購方式'; }
+  }
 }
 
 function onLineOrderPageModeCardChange(radioEl) {

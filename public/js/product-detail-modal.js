@@ -132,7 +132,7 @@
     const s = _state;
     if (!s || !isOpen() || s.token !== token || s.added || !patch) return false;
     const p = s.product;
-    ['demandNote', 'qtyInLabel', 'bundle', 'maxQty', 'blocked', 'blockedLabel'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
+    ['demandNote', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
     if (patch.startQty != null && !s.qtyTouched) { p.startQty = patch.startQty; s.qty = Math.max(1, Number(patch.startQty) || 1); }
     s.qty = _clampQty(s.qty);
     _render();
@@ -174,8 +174,15 @@
     if (!row) return;
     const atMax = Number.isFinite(s.product.maxQty) && s.product.maxQty != null && s.qty >= s.product.maxQty;
     row.querySelector('.pdm-qty-num').textContent = String(s.qty);
-    row.querySelector('.pdm-plus').disabled = !!atMax || s.product.blocked;
-    row.querySelector('.pdm-minus').disabled = s.qty <= 1 || s.product.blocked;
+    row.querySelector('.pdm-plus').disabled = !!atMax || s.product.blocked || !!s.pending;
+    row.querySelector('.pdm-minus').disabled = s.qty <= 1 || s.product.blocked || !!s.pending;
+    // R54.4／MBV2-HF1-C6.2：加號停用時顯示原因（例如目前最多只能再加入 N 份）；仍可減少本次選量
+    const why = bodyEl.querySelector('.pdm-qty-reason');
+    if (why) {
+      const txt = atMax && !s.product.blocked ? String(s.product.maxReason || ('目前最多只能加入 ' + s.product.maxQty + ' 份')) : '';
+      why.textContent = txt;
+      why.hidden = !txt;
+    }
   }
 
   function _renderFooter() {
@@ -184,13 +191,18 @@
     const subtotal = price * s.qty;
     footerEl.innerHTML =
       '<div class="pdm-subtotal">小計 <b>$' + subtotal + '</b></div>' +
-      '<button type="button" class="pdm-add-btn' + (s.product.qtyInLabel && !s.product.blocked ? ' pdm-qty-label' : '') + '" ' + (s.product.blocked ? 'disabled' : '') + '>' +
-        (s.product.blocked ? (s.product.blockedLabel || '無法加入') : (s.added ? '已加入 ✓' : (s.product.qtyInLabel ? '加入購物車 ' + s.qty + ' 份' : '加入購物車'))) +
+      '<button type="button" class="pdm-add-btn' + (s.product.qtyInLabel && !s.product.blocked ? ' pdm-qty-label' : '') + '" ' + (s.product.blocked || s.pending ? 'disabled' : '') + '>' +
+        (s.product.blocked ? (s.product.blockedLabel || '無法加入') : (s.added ? '已加入 ✓' : (s.pending ? '確認中…' : (s.product.qtyInLabel ? '加入購物車 ' + s.qty + ' 份' : '加入購物車')))) +
       '</button>';
     const btn = footerEl.querySelector('.pdm-add-btn');
     if (btn && !s.product.blocked) {
       btn.addEventListener('click', _onAddClick);
     }
+    // R54.4／MBV2-HF1-C6.2（手機排版）：登記管理／一起加入等次要按鈕不放在固定底部，改放在可捲動內容區
+    //（數量列下方），固定底部只保留小計與加入按鈕，避免底部區塊變高後遮住數量列或把加入按鈕擠出畫面。
+    const extraEl = bodyEl.querySelector('.pdm-extra');
+    if (extraEl) extraEl.innerHTML = '';
+    const extraHost = extraEl || footerEl;
     // R54.4／MBV2-HF1-C3：無法加入時的想買登記入口。獨立按鈕、不經過加入購物車流程，
     // 不觸發 onAddToCart；點擊先關閉詳情再交給呼叫端開啟登記表單。
     // R54.4／MBV2-HF1-C3.1：呼叫端決定是否提供（無法加入時的新增入口，或本人既有登記的管理入口）
@@ -205,7 +217,7 @@
         close();
         try { cb(prod); } catch (err) { /* 登記入口失敗不影響詳情 */ }
       });
-      footerEl.appendChild(d);
+      extraHost.appendChild(d);
     }
     // R54.4／MBV2-HF1-C6.2：其他登記商品一起加入（獨立入口；不經過本商品的加入流程）
     if (s.product.bundle && typeof s.opts.onBundle === 'function') {
@@ -219,7 +231,7 @@
         close();
         try { cb(prod); } catch (err) { /* 入口失敗不影響詳情 */ }
       });
-      footerEl.appendChild(b);
+      extraHost.appendChild(b);
     }
   }
 
@@ -229,12 +241,28 @@
     if (now - _lastAddClickTs < 300) return;
     _lastAddClickTs = now;
     const s = _state;
-    if (!s || s.product.blocked) return;
-    let ok = false;
+    if (!s || s.product.blocked || s.pending || s.added) return;
+    let ret = false;
     try {
-      ok = !!(typeof s.opts.onAddToCart === 'function' && s.opts.onAddToCart(s.product, s.qty));
-    } catch (e) { ok = false; }
-    if (!ok) return; // 呼叫端既有驗證會自行提示錯誤（例如 alert），詳情視窗保持開啟，不誤導使用者「已加入」
+      ret = (typeof s.opts.onAddToCart === 'function') ? s.opts.onAddToCart(s.product, s.qty) : false;
+    } catch (e) { ret = false; }
+    // R54.4／MBV2-HF1-C6.2：呼叫端可回傳 Promise（送出時重新確認可加入量）。等待期間停用按鈕與加減，
+    // 只有同一次開啟（token 相同）且仍開啟中才套用結果；舊回應不改動新開啟的詳情。
+    if (ret && typeof ret.then === 'function') {
+      const tok = s.token;
+      s.pending = true;
+      _renderFooter(); _renderQtyRow();
+      ret.then(function (v) { return v; }, function () { return false; }).then(function (v) {
+        const cur = _state;
+        if (!cur || cur.token !== tok) return;
+        cur.pending = false;
+        if (!isOpen()) return;
+        if (v) { cur.added = true; _renderFooter(); _renderQtyRow(); setTimeout(function () { if (_state && _state.token === tok) close(); }, 450); }
+        else { _renderFooter(); _renderQtyRow(); }
+      });
+      return;
+    }
+    if (!ret) return; // 呼叫端既有驗證會自行提示錯誤（例如 alert），詳情視窗保持開啟，不誤導使用者「已加入」
     s.added = true;
     _renderFooter();
     // 加入成功後短暫顯示「已加入 ✓」再關閉，避免使用者誤以為尚未加入
@@ -272,7 +300,9 @@
             '<span class="pdm-qty-num">' + s.qty + '</span>' +
             '<button type="button" class="pdm-plus" aria-label="增加">+</button>' +
           '</div>' +
-        '</div>');
+        '</div>' +
+        '<p class="pdm-qty-reason" role="status" hidden></p>') +
+      '<div class="pdm-extra"></div>';
     if (!p.blocked) {
       bodyEl.querySelector('.pdm-minus').addEventListener('click', function () { _changeQty(-1); });
       bodyEl.querySelector('.pdm-plus').addEventListener('click', function () { _changeQty(1); });

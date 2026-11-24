@@ -1,0 +1,1991 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 付款返回、商品加購模式、付款恢復與分析口徑修正",
+ "baseline": {
+  "file": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_DEMAND_SETTLEMENT_LEGACY_REVIEW_SCAN_FIX_APP_ROOT.zip",
+  "sha256": "4e7e0c9ab54d61d7aebd6767a3e4c88556593f077fc6bd80de32dba61f5a9fd3",
+  "bytes": 10945993,
+  "files": 1082,
+  "zip_entries": 1143,
+  "manifest_entries": 1079,
+  "manifest_mismatch": 0
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "/usr/bin/google-chrome（Playwright，手機以 viewport 模擬）",
+  "db": "sql.js 暫存資料庫（POS_DB_PATH），每個套件獨立",
+  "timezone_checks": "Asia/Taipei 邊界以測試時鐘驗證"
+ },
+ "external_calls": {
+  "real_line": 0,
+  "real_linepay": 0,
+  "sandbox": 0,
+  "linepay_double_calls_candidate": {
+   "request": 26,
+   "confirm": 20,
+   "inquiry": 3
+  }
+ },
+ "labels": {
+  "N": "本輪修正／新增需求（基準應失敗）",
+  "G": "保留既有行為（兩版都應通過）",
+  "API": "HTTP 呼叫",
+  "DB": "資料庫狀態核對",
+  "BR": "真實瀏覽器（Chrome）",
+  "FX": "fixture",
+  "FAULT": "保存失敗注入",
+  "RS": "重啟"
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+  "candidate": {
+   "pass": 44,
+   "fail": 0,
+   "not_run": []
+  },
+  "baseline": {
+   "pass": 10,
+   "fail": 34
+  },
+  "g_all_pass_on_baseline": true,
+  "n_all_fail_on_baseline": true,
+  "items": [
+   {
+    "id": "S1",
+    "class": "N",
+    "name": "S1 [API][DB] 新設定：缺鍵時相容預設 quick_add；非法值／型別 400 且不寫入；合法值儲存成功並由顧客頁 /api/line-shop 讀到；頁面模式不受影響 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S2",
+    "class": "N",
+    "name": "S2 [API][RS][DB] 重啟、重新登入後保留；按店別儲存（第二店不受影響）；LINE 點餐入口網址不變 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "S3",
+    "class": "N",
+    "name": "S3 [API] MBV2 系統設定匯出包含「商品加購方式」（與頁面模式同一分類；受保護的登入密碼仍不匯出） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "P1",
+    "class": "N",
+    "name": "P1 [API] 建立訂單只回給下單者一個本人操作憑證（每單不同、不含訂單識別）；LINE Pay 付款返回網址帶同一憑證 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "P2",
+    "class": "N",
+    "name": "P2 [API][FX][DB] 結帳寬限外重新付款：無憑證、別張訂單憑證、偽造憑證、別的會員一律 403 且不呼叫金流；現金訂單不能改成 LINE Pay（409，訂單不變）；本人憑證或同一會員可重新付款（各一次 Request） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "P3",
+    "class": "G",
+    "name": "P3 [API] 既有結帳流程：建立訂單後立即以 order_uuid 發起第一次付款照常成功（相容舊前端） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "P4",
+    "class": "G",
+    "name": "P4 [API] 結果不明（Confirm 回應遺失、查詢無紀錄）→ 待核對；即使持有本人憑證也不能再次付款（409，不呼叫 Request） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "P5",
+    "class": "G",
+    "name": "P5 [API][DB] 同單兩筆付款：新失敗先到、舊成功晚到 → 已付款；重複 callback 不重複 Confirm；之後不能再付款（失敗紀錄不推翻已付款） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "P6",
+    "class": "G",
+    "name": "P6 [API] 已取消訂單不能重新付款（409；顯示已取消・未付款） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "P7",
+    "class": "G",
+    "name": "P7 [API][DB] 登記 5、訂購 3（LINE Pay）：訂購中 3／尚待購買 2 → 確定失敗後解除訂購中（尚待 5）→ 重新付款成功後已完成 3（尚待 2）；重複 callback 不重複扣減 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "H1",
+    "class": "N",
+    "name": "H1 [API][FX] 宅配：建立訂單回傳本人憑證；付款失敗返回宅配頁並帶憑證；查單顯示可重新付款；寬限外無憑證 403、本人憑證可重新付款（同一訂單、返回宅配頁） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "Q1",
+    "class": "N",
+    "name": "Q1 [API][DB] 快閃：付款確定失敗（店家允許改現金、名額保留）→ 可「取消此單並重新訂購」：訂單取消、名額釋放、不呼叫金流；之後重複取消或改現金都 409 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "Q2",
+    "class": "G",
+    "name": "Q2 [API] 快閃結果不明：不能改現金或再次付款（皆 409），訂單不被取消 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "Q2b",
+    "class": "N",
+    "name": "Q2b [API] 新增的「取消此單並重新訂購」：結果不明 409（不能用重新訂購繞過付款確認）；仍可付款的訂單 409 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "Q3",
+    "class": "N",
+    "name": "Q3 [API] 快閃查單詳情回傳最近一筆付款識別與場次代碼（不含付款憑證；顧客端需另有下單時的憑證才能操作） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "Q4",
+    "class": "N",
+    "name": "Q4 [API][FAULT][RS][DB] 快閃取消重訂保存失敗：回應錯誤、訂單不取消、名額不釋放；重啟後狀態一致，再次操作才完成取消與釋放（只一次） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A1",
+    "class": "N",
+    "name": "A1 [API] 截圖情境：曝光 1 人、4 筆訂單 → 購買者 1 人、4 筆、曝光→購買 100%、每人 4 筆；已付款 1／現金待收 2／待付款 1；報表與營運分析同值；舊欄位（筆÷人，>100%）保留但第一方畫面不再作為人數轉換率 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A2",
+    "class": "N",
+    "name": "A2 [API][DB] 無曝光事件的購買：如實顯示購買者 1 人、未補造曝光事件；曝光為 0 → 轉換率 null（畫面「—／資料不足」）；揭露 1 位沒有曝光紀錄 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A3",
+    "class": "N",
+    "name": "A3 [API] 身分合併：登入前曝光、登入後詳情瀏覽 2 次、另一裝置同一會員下單 → 曝光 1 人、詳情 2 次／1 人、購買者 1 人、100%；詳情入口來源分開保存 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A4",
+    "class": "N",
+    "name": "A4 [API][FX] Asia/Taipei 日期邊界：23:59:59 計入當日、00:00:01 計入次日；無訪客的日期轉換率為 null（資料不足） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "A5",
+    "class": "N",
+    "name": "A5 [API] 通路篩選與全部使用同一模組；單位標示（筆／人）；新增人數排行欄位（舊排行欄位保留） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B1",
+    "class": "N",
+    "name": "B1 [BR] LINE Pay 成功返回 →「繼續點餐」回到同店可操作的商品列表、移除付款返回參數（保留店別）；重新整理與返回不再進入成功頁；憑證自網址移除並保存；沒有新增訂單、付款嘗試、成交或 Confirm [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B2",
+    "class": "N",
+    "name": "B2 [BR] 成功頁在付款結果回來前就按「繼續點餐」：晚到的查詢回應不把顧客拉回付款畫面；新頁面背景核對伺服器已付款且購物車未改動 → 清空同一份購物車並提示 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B2b",
+    "class": "N",
+    "name": "B2b [BR] 核對結果回來前顧客已改動購物車：不清空、不覆蓋新流程，只提示上一筆已付款 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B3",
+    "class": "N",
+    "name": "B3 [BR] 宅配 LINE Pay 成功返回 →「繼續選購」回到可操作的宅配商品頁（基準只隱藏結果畫面、商品頁空白） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B4",
+    "class": "N",
+    "name": "B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B5",
+    "class": "N",
+    "name": "B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B6",
+    "class": "N",
+    "name": "B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B7",
+    "class": "N",
+    "name": "B7 [BR] 先看商品再加購：＋開啟詳情、不改購物車；選份數後才加入；商品卡只顯示已加入數量（不顯示減少）；名稱／圖片開同一詳情；登記 5 預選 5，顧客改成 4 後重新讀取登記不改回；詳情每次開啟只記 1 次（附入口來源） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B8",
+    "class": "N",
+    "name": "B8 [BR][FX] 送出加入時重新計算：伺服器額度在開啟後變少 → 只加入實際可加入量並說明；開啟後商品被暫停（可加入量 0）→ 不加入、不顯示加入成功 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B9",
+    "class": "N",
+    "name": "B9 [BR] 先看商品再加購：湊免運推薦按鈕也改為開啟詳情（不直接加入）；購物車仍可減少／移除 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B10",
+    "class": "N",
+    "name": "B10 [BR] 我的登記一起加入（含連點、部分成功）：關閉登記視窗並立即開啟購物車，列出已加入與未加入原因（登記保留）；之後的登記重新讀取不把畫面切回；不建立訂單 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B11",
+    "class": "G",
+    "name": "B11 [BR] 一起加入全部失敗：留在原視窗、不開購物車、不建立訂單 [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "B11b",
+    "class": "N",
+    "name": "B11b [BR] 一起加入全部失敗：說明真正原因（商品剛停售／額度已滿，登記保留），不是要求重新選擇取餐方式 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B12b",
+    "class": "N",
+    "name": "B12b [BR] 手機排版代理指標：固定底部只保留小計與加入按鈕，高度不超過可視高度 20%（登記管理、一起加入移到可捲動內容區；實機可視高度較小時較不易遮住數量列） [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B12",
+    "class": "G",
+    "name": "B12 [BR] 手機商品詳情（320×568／360×640／390×844／414×736／詳情文字放大 1.3 倍；大照片＋登記提示＋管理登記＋一起加入）：關閉鈕、名稱、數量加減、加入按鈕都在畫面內且未被遮住，內容區可捲動（桌面 Chrome 手機模擬下基準同樣通過，作為防退化） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "B13",
+    "class": "N",
+    "name": "B13 [BR] 鳳爪今日額度 3、購物車已有 1 → 詳情最多再加 2：加號停用並顯示原因；仍可減少本次選量 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B14",
+    "class": "N",
+    "name": "B14 [BR] 一般 LINE：付款失敗返回頁、查詢訂單詳情都提供「重新付款（原訂單）」（不提供再次購買）且點擊後只建立 1 次付款請求；結果不明只提供重新查詢；沒有本人憑證的裝置不提供付款按鈕 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B15",
+    "class": "N",
+    "name": "B15 [BR] 宅配：我的訂單詳情提供「重新付款（原訂單）」，點擊後建立 1 次付款請求 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B16",
+    "class": "N",
+    "name": "B16 [BR] 快閃付款確定失敗：付款頁提供「改用現金」與「取消此單並重新訂購」；取消重訂後舊單取消、名額釋放，前往全新購物流程 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B17",
+    "class": "N",
+    "name": "B17 [BR] 後台「設定 → LINE 點餐入口」顯示獨立的「商品加購方式」；選擇並儲存後重新載入仍顯示已儲存 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B18",
+    "class": "N",
+    "name": "B18 [BR] 營運分析商品漏斗與報表商品表實際渲染：曝光 1 人、4 筆、購買者 1 人、曝光→購買 100%、4 筆／人；不再顯示 400%（或 300%）人數轉換率；報表商品表所有人數轉換率欄位標示（人）且整張表沒有超過 100% 的比率；KPI 分開「訂單成立」與「已付款」 [N]",
+    "candidate": "PASS",
+    "baseline": "FAIL"
+   },
+   {
+    "id": "B19",
+    "class": "G",
+    "name": "B19 [BR] 前台與後台沒有 JavaScript 錯誤（外部主機皆被攔截：static.line-scdn.net、example.invalid） [G]",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   },
+   {
+    "id": "Z1",
+    "class": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次；未知 LINE Pay 路徑 0 次",
+    "candidate": "PASS",
+    "baseline": "PASS"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+  "order": "基準 → 本輪 → 回退基準 → 再升級本輪（同一資料庫檔）",
+  "pass": 4,
+  "fail": 0,
+  "items": [
+   {
+    "id": "U0",
+    "result": "PASS",
+    "name": "[API][BOOT] 基準：通知逐筆 2 筆（retry key）、LINE Pay 付款嘗試 2 筆（已付款 1、確定失敗 1）、快閃付款失敗保留名額"
+   },
+   {
+    "id": "U1",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 升級本輪：啟動不改任何既有資料、沒有結構變更；未設定的店家維持快速點餐；可儲存新設定；升級前的未付款訂單寬限外需本人授權（同一會員可重新付款，新增 1 筆付款嘗試；登記關聯依既有規則回到訂購中、不新增關聯）；分析新口徑可用；份數、待辦、訂單、通知與 retry key 不變"
+   },
+   {
+    "id": "U2",
+    "result": "PASS",
+    "name": "[BOOT][API][DB] 回退基準：本輪建立的付款嘗試可由舊版完成（Confirm 1 次，重複 callback 不重複）、登記已完成 3 只扣一次；新設定鍵保留在資料庫（舊版忽略、顧客頁回到快速點餐）；舊版照常下單；通知與 retry key 不變；沒有結構變更"
+   },
+   {
+    "id": "U3",
+    "result": "PASS",
+    "name": "[BOOT][RS][DB] 再升級並重啟：資料與回退後完全相同（不重複套用）；設定恢復為先看商品再加購；已付款訂單不再提供付款；份數 3 不重複扣減；retry key 不變；結構與最初相同；真實 LINE／LINE Pay 0"
+   }
+  ]
+ },
+ "empty_db_boot": {
+  "candidate": {
+   "health": 200,
+   "line_order_page": 200,
+   "schema_objects": 246,
+   "schema_hash": "a8fe3e31656f91ff"
+  },
+  "baseline": {
+   "health": 200,
+   "line_order_page": 200,
+   "schema_objects": 246,
+   "schema_hash": "a8fe3e31656f91ff"
+  }
+ },
+ "regression": [
+  {
+   "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": null
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": null
+   },
+   "note": "兩版相同：jsdom 環境 TypeError（fireIntersect），既有環境問題"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-5-exposure-runtime.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     31,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     31,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     37,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     37,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     113,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     113,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     111,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     111,
+     0
+    ]
+   },
+   "note": "候選版使用調整時間格式的測試資料（斷言不變）"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     50,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     50,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-resume-targeted.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     92,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     92,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-7-analytics-contract-runtime.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     61,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     61,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-r54-4-mbv2-ui.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     19,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     19,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-cart-delivery-live-refresh.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     60,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     60,
+     0
+    ]
+   },
+   "note": "兩版相同：載入模組時錯誤結束（既有）；已輸出項目 60 通過"
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-2-fixes.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     84,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     84,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     60,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     60,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     75,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     75,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     66,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     66,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-checkout-integration.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     20,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     20,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-frontend.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     293,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     293,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-public-checkout.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     1447,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     1447,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-real-browser.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     36,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     36,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-state.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     94,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     94,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     22,
+     3
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     22,
+     3
+    ]
+   },
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "smoke-hotfix26-f4.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     55,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     55,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r1-backend.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r2-hardening.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r3-frontend.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     97,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     97,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-1-ui-fixes.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-channel-visitor360.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     118,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     118,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-visitor360-ui.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     73,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     73,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r48-popup-order-ui-browser.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": null
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": null
+   },
+   "note": "兩版相同：R_FATAL（scrollIntoViewIfNeeded 逾時，既有）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     93,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     93,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     54,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     54,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     32,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     30,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     30,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     328,
+     4
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     328,
+     4
+    ]
+   },
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "note": "第一次完整回歸候選版 T1 失敗：本輪新增的程式註解含「已讀」字樣，觸發既有「顧客頁不得出現已讀」檢查；已改寫註解，最終 40／0"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     80,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-3-async-consistency.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     34,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     34,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-4-mutation-response.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     20,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     20,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     55,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     55,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     42,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     42,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-linepush-compat.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     12,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     12,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     94,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     94,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     61,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     61,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     33,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     33,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     25,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     25,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "note": "無法執行：需要歷史版本目錄 C53_NEW_ROOT（本輪未提供）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-popup-payment-status-refresh.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     19,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     19,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-timing-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     11,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     11,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-time-merge.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     22,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     22,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     5,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     5,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     18,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     18,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "note": "候選版使用規格變更後的 E12；基準使用原本 E12；兩者皆 29 通過"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     3
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     3
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     27,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     27,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     2,
+     2
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     2,
+     2
+    ]
+   },
+   "note": "不適用：前幾輪的升級腳本以本輪基準當舊版，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     43,
+     4
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     43,
+     4
+    ]
+   },
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "note": "無法執行：需要歷史版本目錄 C61P_BASE_ROOT（本輪未提供）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     29,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     28,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     28,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     0,
+     1
+    ]
+   },
+   "note": "無法執行：需要歷史版本目錄 C61_C542_ROOT／C61_C6_ROOT（本輪未提供）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     44,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     44,
+     0
+    ]
+   },
+   "note": "候選版使用規格變更後的 B8"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     22,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     22,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     3
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     3
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     11,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     11,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     1
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     1
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     43,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     10,
+     33
+    ]
+   },
+   "note": "本輪新驗收；最終數字見新驗收（44／0 對 10／34）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     4,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     1,
+     1
+    ]
+   },
+   "note": "本輪新增；基準欄為「基準→基準」不適用"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     31,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     31,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     1,
+     5
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     1,
+     5
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     6
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     6
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     24,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     24,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     1
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     3,
+     1
+    ]
+   },
+   "note": "不適用：同上，兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-large-upload.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     25,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     25,
+     0
+    ]
+   },
+   "note": "第一次完整回歸候選版 L3 1 失敗（192.001MB 上傳連線中斷），單獨重跑與最終成對回歸皆 25／0；判定為並行負載下的不穩定"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-migration.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     121,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     121,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-system-regression.js",
+   "run": "完整成對回歸（候選版 abb6829d）",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": null
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": null
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     23,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     23,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "baseline": {
+    "exit": "0",
+    "pass_fail": [
+     40,
+     0
+    ]
+   },
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     69,
+     3
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     69,
+     3
+    ]
+   },
+   "note": "兩版相同：3 失敗（既有靜態稽核）"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     36,
+     4
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     36,
+     4
+    ]
+   },
+   "note": "兩版相同：4 失敗（既有靜態稽核）"
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "run": "最終候選版成對重跑",
+   "candidate": {
+    "exit": "1",
+    "pass_fail": [
+     24,
+     13
+    ]
+   },
+   "baseline": {
+    "exit": "1",
+    "pass_fail": [
+     24,
+     13
+    ]
+   },
+   "note": "兩版相同：13 失敗（凍結 R47／R48 位元組比對與測試在樹內產生的資料庫檔，既有）"
+  }
+ ],
+ "changed_existing_assertions": [
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "id": "B8",
+   "reason": "規格第 7 點：一起加入至少一項成功須關閉登記視窗並開啟購物車"
+  },
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+   "id": "E12",
+   "reason": "規格第 8 點：名額仍保留的付款失敗快閃訂單不得直接重新下單，需先終止舊單"
+  }
+ ],
+ "changed_test_fixtures": [
+  {
+   "suite": "scripts/run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "change": "一筆 Request 測試訂單 created_at 改為台北時間格式（與正式 twNow 相同），斷言不變"
+  }
+ ],
+ "not_run": [
+  "真機（iPhone／Android LINE 內建瀏覽器）手機排版與操作",
+  "真實 LINE Pay（含 Sandbox）付款、返回與重新付款",
+  "真實 LINE 訊息",
+  "需求提到的豬心／鳳爪手機截圖比對（截圖未附）",
+  "三支需要歷史版本目錄的既有升級腳本（c5-3-upgrade、c6-1-upgrade-rollback、c6-1-pause-claim-release-upgrade-rollback）",
+  "正式資料量下的分析效能"
+ ]
+}

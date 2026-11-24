@@ -472,6 +472,8 @@ function popupPaymentSummary(db, attempt) {
     expires_at: new Date(Number(fresh.expires_at)).toISOString(),
     can_pay: !block && fresh.status === 'pending' && (!fresh.confirm_state || fresh.confirm_state === 'never') && Number(fresh.expires_at) > Date.now() && !!order && order.order_status !== 'cancelled',
     can_switch_to_cash: !block && !!(s && s.allow_fallback_cash && s.methods.cash && s.methods.cash.enabled) && fresh.status === 'failed' && !!String(fresh.failure_basis || '') && !!order && order.order_status !== 'cancelled' && order.payment_status === 'pending',
+    // R54.4／MBV2-HF1-C6.2：確定未付款且訂單仍保留名額 → 可關閉舊單後重新訂購（不新增線上再付款）
+    can_abandon_reorder: !block && fresh.status === 'failed' && !!String(fresh.failure_basis || '') && !!order && order.order_status !== 'cancelled' && order.payment_status === 'pending',
     under_review: state === 'payment_under_review', // C5.4（C5.4.2：含處理階段不明的 pending）
     order_status: order ? order.order_status : null,
     // C5.4.2：訂單成立判定（後端統一；付款狀態只代表本次付款）
@@ -597,6 +599,24 @@ router.post('/popup-payment/switch-to-cash', (req, res) => {
       throw e;
     }
     res.json({ success: true, data: popupPaymentSummary(db, attempt) });
+  } catch (e) { sendPopupError(res, e); }
+});
+
+// R54.4／MBV2-HF1-C6.2：付款確定失敗後關閉舊單（之後由顧客以「繼續點餐」建立全新訂單）
+router.post('/popup-payment/abandon', (req, res) => {
+  try {
+    const db = getDb();
+    const attempt = ppay.findAttemptByToken(db, String((req.body || {}).token || ''));
+    if (!attempt) return res.status(404).json({ success: false, error: 'POPUP_PAYMENT_NOT_FOUND', message: '找不到此付款' });
+    ppay.reconcileExpiredPopupPayments(db, attempt.store_id);
+    let out;
+    try {
+      out = ppay.abandonFailedAttempt(db, ppay.findAttemptById(db, attempt.attempt_id));
+    } catch (e) {
+      if (e instanceof ppay.PopupPaymentError) return res.status(e.status).json({ success: false, error: e.code, message: e.message, data: popupPaymentSummary(db, attempt) });
+      throw e;
+    }
+    res.json({ success: true, data: { ...popupPaymentSummary(db, attempt), released: out.released } });
   } catch (e) { sendPopupError(res, e); }
 });
 

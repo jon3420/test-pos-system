@@ -11,6 +11,7 @@
 // 故障注入只在測試邊界：SQLite trigger（寫在暫存資料庫）、durable 寫入故障 preload、Playwright 扣住回應。
 // 回應亂序測試：先讓伺服器完成操作（route.fetch），再扣住回應，完成後續操作後才放行。
 'use strict';
+const { oat: __r545oat } = require('./lib/r545-oat'); // PAYMENT_AUTH_CONVERSION_ASYNC_SCOPE_FIX：付款請求帶本人憑證（斷言不變）
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -863,7 +864,7 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
         lpCtrl({});
         P3 = await mkPair('B3', { otherStore: true });
         // 前端照舊送出 order_number（同號）與 redirect_url；伺服器必須以訂單唯一識別建立付款
-        const r = await pub('POST', '/api/linepay/request', { order_uuid: P3.b.uuid, order_number: P3.N, total: 1, items: [{ name: 'x', qty: 1, price: 1 }], customer_name: 'B',
+        const r = await pub('POST', '/api/linepay/request', { order_uuid: P3.b.uuid, action_token: __r545oat(P3.b.uuid), order_number: P3.N, total: 1, items: [{ name: 'x', qty: 1, price: 1 }], customer_name: 'B',
           redirect_url: `${C.s.base}/api/linepay/confirm?store_id=${STORE}`, cancel_url: `${C.s.base}/line-order.html?store_id=${STORE}&linepay=cancel` });
         const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
         tx3 = call && call.tx; url3 = call && call.confirmUrl;
@@ -891,7 +892,7 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
       });
       await step('R7-B5', async () => {
         const P = await mkPair('B5');
-        await pub('POST', '/api/linepay/request', { order_uuid: P.a.uuid, order_number: P.N });
+        await pub('POST', '/api/linepay/request', { order_uuid: P.a.uuid, action_token: __r545oat(P.a.uuid), order_number: P.N });
         const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
         const c0 = confirmCalls();
         const wrong = String(BigInt(call.tx) + 1n);
@@ -904,7 +905,7 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
       await step('R7-B6', async () => {
         // 付款失敗、返回取消照常；訂單維持未付款
         const P = await mkPair('B6');
-        await pub('POST', '/api/linepay/request', { order_uuid: P.b.uuid });
+        await pub('POST', '/api/linepay/request', { order_uuid: P.b.uuid, action_token: __r545oat(P.b.uuid) });
         const call = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
         lpCtrl({ confirm: '1150' });
         const loc = await cb(`${new URL(call.confirmUrl).search.slice(1)}&transactionId=${call.tx}&orderId=${encodeURIComponent(call.orderId)}`);
@@ -913,7 +914,7 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
         const B = await ordRow(P.b.uuid);
         const att = (await qOpt('SELECT status, result_code FROM linepay_payment_attempts WHERE order_uuid=?', [P.b.uuid]))[0];
         // 同一訂單再次付款（前一次未完成）：新的付款嘗試、不同 orderId
-        await pub('POST', '/api/linepay/request', { order_uuid: P.b.uuid });
+        await pub('POST', '/api/linepay/request', { order_uuid: P.b.uuid, action_token: __r545oat(P.b.uuid) });
         const call2 = lpCalls().filter((c) => /request$/.test(c.uri)).pop();
         const loc2 = await cb(`${new URL(call2.confirmUrl).search.slice(1)}&transactionId=${call2.tx}&orderId=${encodeURIComponent(call2.orderId)}`);
         const B2 = await ordRow(P.b.uuid);
