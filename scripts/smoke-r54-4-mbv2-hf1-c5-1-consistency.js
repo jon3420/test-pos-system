@@ -395,8 +395,9 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
         // 同一分頁、短時間內再次點選通知連結（新的一次開啟）
         await pg.goto(primary, { waitUntil: 'domcontentloaded' }); await sleep(4500);
         const c = await clicksOf(u);
-        const opened = await pg.evaluate(() => !!document.querySelector('.pdm-overlay.pdm-open'));
-        assert(c.length === 2 && c[0].open_key !== c[1].open_key && opened, 'R3-3 [BR] 同一分頁短時間再次點擊通知連結：建立新的開啟識別、另計一次點擊、商品照常開啟', JSON.stringify({ n: c.length, opened }));
+        // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：舊斷言「商品照常開啟」（自動開詳情）→ 新斷言「我的補貨登記照常開啟」（不自動開詳情）；點擊斷言不變
+        const opened = await pg.evaluate(() => !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show') && typeof _demandSheetState !== 'undefined' && _demandSheetState && _demandSheetState.view === 'list') && !document.querySelector('.pdm-overlay.pdm-open'));
+        assert(c.length === 2 && c[0].open_key !== c[1].open_key && opened, 'R3-3 [BR] 同一分頁短時間再次點擊通知連結：建立新的開啟識別、另計一次點擊、照常開啟（我的補貨登記）', JSON.stringify({ n: c.length, opened }));
       });
       await step('R3-4', async () => {
         // 8 日後（伺服器時間）在同一分頁再次點擊：建立新點擊（伺服器時間），之後下單可歸因
@@ -435,8 +436,8 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
         const inner2 = inner.replace(`rt=${rt}`, `rt=${rt2}`);
         await pg.goto(`${C.s.base}/line-order.html?store_id=${STORE}&liff.state=${encodeURIComponent(inner2)}`, { waitUntil: 'domcontentloaded' }); await sleep(4500);
         const c2 = await q('SELECT COUNT(*) AS c FROM restock_notify_clicks WHERE batch_uuid=? AND line_user_id=?', [BT2.pv.batch_uuid, u]);
-        const opened = await pg.evaluate(() => !!document.querySelector('.pdm-overlay.pdm-open'));
-        assert(rt2 !== rt && c2[0].c === 1 && opened, 'R3-6 [BR] 不同批次的相同商品（同日期、同方式）：第二批次照常開啟並記錄點擊', JSON.stringify({ c2: c2[0].c, opened }));
+        const opened = await pg.evaluate(() => !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show') && typeof _demandSheetState !== 'undefined' && _demandSheetState && _demandSheetState.view === 'list') && !document.querySelector('.pdm-overlay.pdm-open')); // R54.4 RLDL：開啟＝我的補貨登記（舊斷言為自動開詳情）
+        assert(rt2 !== rt && c2[0].c === 1 && opened, 'R3-6 [BR] 不同批次的相同商品（同日期、同方式）：第二批次照常開啟（我的補貨登記）並記錄點擊', JSON.stringify({ c2: c2[0].c, opened }));
       });
       await step('R3-7', async () => {
         // 會員辨識稍後完成：只補認同一次開啟，不新增點擊
@@ -444,10 +445,14 @@ async function step(name, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try 
         const c2 = await memberCtx(null); const p2 = await c2.newPage(); await fakeLiff(p2);
         await p2.goto(`${C.s.base}/line-order.html${inner}`, { waitUntil: 'domcontentloaded' }); await sleep(3500);
         const before = (await q('SELECT COUNT(*) AS c FROM restock_notify_clicks WHERE batch_uuid=?', [BT.pv.batch_uuid]))[0].c;
-        await setMember(p2, v); await p2.evaluate(() => { _restockReidentify(); return null; }); await sleep(1500);
+        const anon = (await q("SELECT COUNT(*) AS c FROM restock_notify_clicks WHERE batch_uuid=? AND (line_user_id IS NULL OR line_user_id='')", [BT.pv.batch_uuid]))[0].c;
+        await setMember(p2, v); await p2.evaluate(() => { _restockReidentify(); window.dispatchEvent(new Event('focus')); return null; }); await sleep(2500);
         const after = (await q('SELECT COUNT(*) AS c FROM restock_notify_clicks WHERE batch_uuid=?', [BT.pv.batch_uuid]))[0].c;
         const mine2 = await q('SELECT COUNT(*) AS c FROM restock_notify_clicks WHERE batch_uuid=? AND line_user_id=?', [BT.pv.batch_uuid, v]);
-        assert(after === before && mine2[0].c === 1, 'R3-7 [BR] 匿名開啟後才完成會員辨識：補認同一次開啟，不新增點擊', JSON.stringify({ before, after, v: mine2[0].c }));
+        // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更（第六節：等待登入不算實際開啟）：
+        //   舊斷言：匿名開啟商品詳情即記錄一次匿名點擊，之後會員辨識只補認（after === before）。
+        //   新斷言：匿名時清單只顯示登入入口，不記錄點擊（匿名點擊 0）；會員辨識後清單以本人資料顯示，才記錄一次、屬於該會員（after === before＋1），不重複。
+        assert(anon === 0 && after === before + 1 && mine2[0].c === 1, 'R3-7 [BR] 匿名開啟（等待登入）不記錄點擊；之後完成會員辨識、清單以本人資料顯示才記錄 1 次且屬於該會員', JSON.stringify({ anon, before, after, v: mine2[0].c }));
         await c2.close();
       });
       if (ctx) await ctx.close();

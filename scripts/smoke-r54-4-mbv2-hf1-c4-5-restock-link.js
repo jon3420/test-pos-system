@@ -94,7 +94,8 @@ const CART_KEY = 'line_order_cart_' + STORE;
       return {
         url: location.pathname + location.search, hash: location.hash,
         content: c ? getComputedStyle(c).display : '', loading: l ? getComputedStyle(l).display : '', cards: document.querySelectorAll('.prod-card').length,
-        notice: (document.getElementById('restockNoticeText') || {}).textContent || '',
+        notice: ((document.getElementById('restockNoticeText') || {}).textContent || '') + ((document.getElementById('dmRestockNote') || {}).textContent || ''),
+        listOpen: !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show') && typeof _demandSheetState !== 'undefined' && _demandSheetState && _demandSheetState.view === 'list'),
         cart: (typeof cart === 'object' && cart) ? JSON.stringify(Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty]))) : '',
         mode: typeof currentMode === 'string' ? currentMode : '',
         detailOpen: !!det,
@@ -105,6 +106,11 @@ const CART_KEY = 'line_order_cart_' + STORE;
       };
     });
     const viewItems = (st) => st.perDoc.map((d) => d.events.filter((e) => e === 'view_item').length);
+    // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：通知連結改為開啟「我的補貨登記」清單，不再自動開商品詳情。
+    //   舊斷言以「商品詳情瀏覽（view_item）合計 1 次、最後一頁 1 次、詳情開啟中」判定「只開啟 1 次、且在最終頁」；
+    //   新斷言以「最終頁清單開啟 1 次（診斷 list_open）、清單顯示中、商品詳情瀏覽 0 次」判定。其餘（導向次數、菜單讀取、網址整理、憑證不外洩）不變。
+    const openedOnce = (v, st) => !!(v.diag && v.diag.list_open === 1 && v.listOpen && sum(viewItems(st)) === 0);
+    const opensOf = (v) => (v.diag && v.diag.list_open) || 0;
     const sum = (a) => a.reduce((x, y) => x + y, 0);
     const earlyStrip = (v) => v.rs.filter((r) => r.removed.includes('product_ref') && !r.liffInitDone).length;
 
@@ -120,7 +126,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       assert(P.st.perDoc[0] && P.st.perDoc[0].menu === 0 && P.st.perDoc[0].events.length === 0,
         `${tag}-2 一次導向頁不做一般初始化：不讀菜單、不送 Analytics`, JSON.stringify(P.st.perDoc[0] && { menu: P.st.perDoc[0].menu, shop: P.st.perDoc[0].shop, events: P.st.perDoc[0].events }));
       assert(P.st.docs === 2 && P.st.perDoc[1].menu === 1, `${tag}-3 最終頁菜單只讀取 1 次`, JSON.stringify(P.st.perDoc.map((d) => d.menu)));
-      assert(sum(vi) === 1 && vi[vi.length - 1] === 1 && v.detailOpen, `${tag}-4 商品只開啟 1 次，且在最終頁`, JSON.stringify({ vi, detailOpen: v.detailOpen }));
+      assert(openedOnce(v, P.st) && !v.detailOpen, `${tag}-4 通知只開啟 1 次（我的補貨登記），且在最終頁`, JSON.stringify({ vi, detailOpen: v.detailOpen, listOpen: v.listOpen, list_open: opensOf(v) }));
       assert((v.liffLog.primary_init || 0) === 1 && (v.liffLog.init || 0) === 2, `${tag}-5 liff.init()：一次導向頁 1 次、最終頁 1 次（官方要求兩頁各初始化）`, JSON.stringify(v.liffLog));
       assert(earlyStrip(v) === 0, `${tag}-6 最終頁在 liff.init() 完成前沒有改寫網址（History API）`, JSON.stringify(v.rs));
       assert(!/product_ref|liff\.state/.test(v.url) && /store_id=store_001/.test(v.url), `${tag}-7 初始化完成後網址已整理（保留 store_id）`, v.url);
@@ -137,8 +143,8 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(B, PID), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 3000);
       const v = await view(P.page); const vi = viewItems(P.st);
-      assert(P.st.docs === 2 && sum(vi) === 1 && v.detailOpen && !/liff\.state|product_ref/.test(v.url),
-        'L2 未啟用會員 Gate：一次導向頁仍執行 liff.init() 完成導向，最終頁開啟商品 1 次', JSON.stringify({ docs: P.st.docs, vi, url: v.url, liff: v.liffLog }));
+      assert(P.st.docs === 2 && openedOnce(v, P.st) && !/liff\.state|product_ref/.test(v.url),
+        'L2 未啟用會員 Gate：一次導向頁仍執行 liff.init() 完成導向，最終頁開啟 1 次（我的補貨登記）', JSON.stringify({ docs: P.st.docs, vi, list_open: opensOf(v), url: v.url, liff: v.liffLog }));
       await P.context.close();
     }
 
@@ -148,18 +154,18 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(directUrl(A, PID), { waitUntil: 'domcontentloaded' });
       await settle(P.page);
       const v = await view(P.page); const vi = viewItems(P.st);
-      assert(P.st.docs === 1 && sum(vi) === 1 && v.detailOpen, 'L3-1 直接開啟：商品開啟 1 次', JSON.stringify({ docs: P.st.docs, vi }));
+      assert(P.st.docs === 1 && openedOnce(v, P.st), 'L3-1 直接開啟：開啟 1 次（我的補貨登記）', JSON.stringify({ docs: P.st.docs, vi, list_open: opensOf(v) }));
       assert(earlyStrip(v) === 0 && !/product_ref/.test(v.url), 'L3-2 網址在 LIFF 初始化完成後才整理', JSON.stringify({ rs: v.rs, url: v.url }));
       await P.page.reload({ waitUntil: 'domcontentloaded' }); await settle(P.page);
-      const vi2 = viewItems(P.st);
-      assert(vi2[vi2.length - 1] === 0, 'L3-3 整理後重新整理：不再開啟商品', JSON.stringify(vi2));
+      const vi2 = viewItems(P.st); const v2r = await view(P.page);
+      assert(vi2[vi2.length - 1] === 0 && opensOf(v2r) === 0 && !v2r.listOpen, 'L3-3 整理後重新整理：不再開啟', JSON.stringify({ vi2, list_open: opensOf(v2r) }));
       // 網址整理前重新整理（同一分頁、同一則連結）也不重複開啟
       // C5.1 必要調整（R3）：原本以 page.goto 再次載入同一連結模擬「重新整理」；C5.1 起 goto（使用者再次點選連結）
       // 是新的一次開啟、須另計點擊。改為真正的「網址仍含直達參數時重新整理」（navigation type＝reload），斷言不變。
       await P.page.evaluate((u) => { history.replaceState(null, '', u); return null; }, directUrl(A, PID));
       await P.page.reload({ waitUntil: 'domcontentloaded' }); await settle(P.page);
-      const vi3 = viewItems(P.st);
-      assert(vi3[vi3.length - 1] === 0, 'L3-4 同一分頁再次載入同一連結（整理前重新整理）：不重複開啟', JSON.stringify(vi3));
+      const vi3 = viewItems(P.st); const v3r = await view(P.page);
+      assert(vi3[vi3.length - 1] === 0 && opensOf(v3r) === 0 && !v3r.listOpen, 'L3-4 同一分頁再次載入同一連結（整理前重新整理）：不重複開啟', JSON.stringify({ vi3, list_open: opensOf(v3r) }));
       await P.context.close();
     }
 
@@ -173,7 +179,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       const v = await view(P.page); const vi = viewItems(P.st);
       assert(/liff\.state/.test(mid.url) ? (mid.content === 'none' && mid.loading !== 'none') : true,
         'L4-1 一次導向頁等待 SDK 時維持載入畫面（不先顯示菜單再重載）', JSON.stringify({ url: mid.url.slice(0, 40), content: mid.content, loading: mid.loading }));
-      assert(P.st.docs === 2 && sum(vi) === 1 && v.detailOpen, 'L4-2 慢 SDK：導向後商品開啟 1 次', JSON.stringify({ docs: P.st.docs, vi }));
+      assert(P.st.docs === 2 && openedOnce(v, P.st), 'L4-2 慢 SDK：導向後開啟 1 次（我的補貨登記）', JSON.stringify({ docs: P.st.docs, vi, list_open: opensOf(v) }));
       await P.context.close();
     }
 
@@ -183,7 +189,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(A, PID), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 3000);
       const v = await view(P.page); const vi = viewItems(P.st);
-      assert(P.st.docs === 1 && v.content !== 'none' && v.cards > 0 && sum(vi) === 1, 'L5-1 SDK 失敗：本頁顯示菜單並開啟商品 1 次', JSON.stringify({ docs: P.st.docs, content: v.content, cards: v.cards, vi }));
+      assert(P.st.docs === 1 && v.content !== 'none' && v.cards > 0 && openedOnce(v, P.st), 'L5-1 SDK 失敗：本頁顯示菜單並開啟 1 次（我的補貨登記）', JSON.stringify({ docs: P.st.docs, content: v.content, cards: v.cards, vi, list_open: opensOf(v) }));
       assert(/liff\.state/.test(v.url) && v.rs.length === 0, 'L5-2 備援時不改寫或刪除 liff.state', JSON.stringify({ url: v.url.slice(0, 60), rs: v.rs }));
       const leak = P.st.all.filter((x) => /FAKE-ACCESS-TOKEN|FAKE-ID-TOKEN/.test(x));
       assert(leak.length === 0 && P.st.errors.length === 0, 'L5-3 不帶出 LIFF 憑證、無 JavaScript 錯誤', (leak[0] || '').slice(0, 200) + P.st.errors.join('|'));
@@ -199,8 +205,8 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(A, PID), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 5000);
       const v = await view(P.page); const vi = viewItems(P.st);
-      assert(P.st.docs === 1 && sum(vi) === 1 && (v.liffLog.init || 0) === 1,
-        'L6 一次導向後未導向（逾時備援）：本頁開啟商品 1 次，liff.init() 實際只執行 1 次（Gate 沿用）', JSON.stringify({ docs: P.st.docs, vi, liff: v.liffLog, diag: v.diag && v.diag.fallback }));
+      assert(P.st.docs === 1 && openedOnce(v, P.st) && (v.liffLog.init || 0) === 1,
+        'L6 一次導向後未導向（逾時備援）：本頁開啟 1 次（我的補貨登記），liff.init() 實際只執行 1 次（Gate 沿用）', JSON.stringify({ docs: P.st.docs, vi, liff: v.liffLog, diag: v.diag && v.diag.fallback }));
       await P.context.close();
     }
 
@@ -210,13 +216,13 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(E, PID), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 3000);
       const v1 = await view(P.page); const vi1 = viewItems(P.st);
-      assert(v1.gate && sum(vi1) === 0, 'L7-1 登入 Gate 顯示期間不先開啟商品', JSON.stringify({ gate: v1.gate, vi1 }));
+      assert(v1.gate && sum(vi1) === 0 && !v1.listOpen && opensOf(v1) === 0, 'L7-1 登入 Gate 顯示期間不先開啟（商品或清單）', JSON.stringify({ gate: v1.gate, vi1, list_open: opensOf(v1) }));
       await P.page.click('#lmgLoginBtn').catch(() => {}); await sleep(500);
       const redirect = await P.page.evaluate(() => sessionStorage.getItem('__c45_login_redirect') || '');
       assert(/product_ref=/.test(redirect) && /src=restock/.test(redirect), 'L7-2 LINE 登入返回網址保留通知商品參數（返回後的最終頁才開啟）', redirect.replace(/^https?:\/\/[^/]+/, '').slice(0, 160));
       const skip = await P.page.$('#lmgSkipBtn'); if (skip) await skip.click(); await sleep(1500);
       const v2 = await view(P.page); const vi2 = viewItems(P.st);
-      assert(!v2.gate && sum(vi2) === 1 && v2.detailOpen, 'L7-3 略過登入後商品開啟 1 次', JSON.stringify({ gate: v2.gate, vi2 }));
+      assert(!v2.gate && openedOnce(v2, P.st), 'L7-3 略過登入後開啟 1 次（我的補貨登記）', JSON.stringify({ gate: v2.gate, vi2, list_open: opensOf(v2) }));
       await P.context.close();
       // 登入返回（已有會員 session）：最終頁直接開啟 1 次
       if (redirect) {
@@ -225,7 +231,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
         const back = redirect.replace(/^https?:\/\/[^/]+/, E.s.base);
         await R.page.goto(back, { waitUntil: 'domcontentloaded' }); await settle(R.page);
         const v3 = await view(R.page); const vi3 = viewItems(R.st);
-        assert(!v3.gate && sum(vi3) === 1 && v3.detailOpen && !/product_ref/.test(v3.url), 'L7-4 登入返回後最終頁開啟商品 1 次並整理網址', JSON.stringify({ vi3, url: v3.url }));
+        assert(!v3.gate && openedOnce(v3, R.st) && !/product_ref/.test(v3.url), 'L7-4 登入返回後最終頁開啟 1 次（我的補貨登記）並整理網址', JSON.stringify({ vi3, list_open: opensOf(v3), url: v3.url }));
         await R.context.close();
       }
     }
@@ -236,6 +242,8 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(A, pid), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 3000);
       const v = await view(P.page);
+      // R54.4 RLDL：提示改顯示在開啟的「我的補貨登記」清單內；顧客按「繼續選購」（或關閉）後繼續瀏覽並加入其他商品（斷言不變）
+      await P.page.evaluate(() => { const b = document.getElementById('dmContinueShop') || document.getElementById('dmClose'); if (b) b.click(); });
       await P.page.click(`#pc-${PID2} .add-btn`).catch(() => {}); await sleep(400);
       const v2 = await view(P.page);
       assert(/未在 LINE 點餐頁提供/.test(v.notice) && sum(viewItems(P.st)) === 0 && v.cards > 0 && v2.cart === `{"${PID2}":1}`,
@@ -251,7 +259,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(primaryUrl(A, PID, 'delivery'), { waitUntil: 'domcontentloaded' });
       await settle(P.page, 3000);
       const v = await view(P.page);
-      assert(v.cart === `{"${PID2}":2}` && v.mode === 'takeout' && /外送/.test(v.notice) && sum(viewItems(P.st)) === 1,
+      assert(v.cart === `{"${PID2}":2}` && v.mode === 'takeout' && /外送/.test(v.notice) && openedOnce(v, P.st),
         'L9 既有購物車保留、取餐方式維持顧客原選擇（通知的外送只作提示）', JSON.stringify({ cart: v.cart, mode: v.mode, notice: v.notice }));
       await P.context.close();
     }
@@ -262,7 +270,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await P.page.goto(`${directUrl(A, PID)}&recovery_token=rt_fake_c45_token`, { waitUntil: 'domcontentloaded' });
       await settle(P.page);
       const v = await view(P.page);
-      assert(sum(viewItems(P.st)) === 0 && !/recovery_token/.test(v.url), 'L10 Recovery 還原優先：不開啟商品，Recovery token 仍立即從網址移除', JSON.stringify({ url: v.url }));
+      assert(sum(viewItems(P.st)) === 0 && !v.listOpen && opensOf(v) === 0 && !/recovery_token/.test(v.url), 'L10 Recovery 還原優先：不開啟（商品或清單），Recovery token 仍立即從網址移除', JSON.stringify({ url: v.url, list_open: opensOf(v) }));
       await P.context.close();
     }
 
@@ -284,7 +292,7 @@ const CART_KEY = 'line_order_cart_' + STORE;
       await settle(P.page, 3000);
       const v = await view(P.page);
       const s = JSON.stringify(v.diag || {});
-      assert(v.diag && v.diag.product_open === 1 && !/http|token|access|[0-9a-f]{8}-[0-9a-f]{4}|Uc45|store_001/.test(s), 'L12 診斷資料只有階段與次數', s.slice(0, 300));
+      assert(v.diag && v.diag.list_open === 1 && !/http|token|access|[0-9a-f]{8}-[0-9a-f]{4}|Uc45|store_001/.test(s), 'L12 診斷資料只有階段與次數（R54.4 RLDL：開啟次數改記於 list_open）', s.slice(0, 300));
       await P.context.close();
     }
 

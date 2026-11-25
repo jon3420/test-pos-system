@@ -590,14 +590,20 @@ async function setFriend(ctx, entries) {
       await P1.page.goto(`${M.s.base}/line-order.html?store_id=store_001&product_ref=${ref}&src=restock&m=takeout&d=${T0}`, { waitUntil: 'domcontentloaded' });
       await P1.page.waitForFunction(() => document.getElementById('content') && getComputedStyle(document.getElementById('content')).display === 'block', null, { timeout: 20000 });
       const shownMs = Date.now() - t0;
-      await P1.page.waitForSelector('.pdm-overlay', { state: 'attached', timeout: 10000 }).catch(() => {});
+      // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：通知連結改為開啟「我的補貨登記」（不再自動開商品詳情）。
+      //   舊斷言：商品詳情開啟（modalOpen）且名稱為指定商品。新斷言：清單開啟、未自動開詳情，且本次通知對應的商品（以穩定識別取得的最新商品）為指定商品。
+      const RL = (page) => page.evaluate(() => { const ov = document.getElementById('demandOverlay'); const shown = !!(ov && ov.classList.contains('show') && typeof _demandSheetState !== 'undefined' && _demandSheetState && _demandSheetState.view === 'list');
+        const ctx = (typeof _restockListCtx !== 'undefined' && _restockListCtx) || null; const p = ctx && ctx.pid ? (allProducts || []).find((x) => String(x.id) === String(ctx.pid)) : null;
+        return { listOpen: shown, pid: ctx ? ctx.pid : null, name: p ? (p.effective_line_name || p.line_name || p.name || '') : '', note: (document.getElementById('dmRestockNote') || {}).textContent || '' }; });
+      await P1.page.waitForFunction(() => document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show'), null, { timeout: 10000 }).catch(() => {});
       await sleep(600);
       const s1 = await P1.page.evaluate(() => ({
         url: location.search, modalName: (document.getElementById('pdmName') || {}).textContent || '', modalOpen: !!document.querySelector('.pdm-overlay.pdm-open'),
-        cart: JSON.stringify(Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty]))), mode: currentMode, stored: localStorage.getItem('line_order_cart_store_001'), notice: (document.getElementById('restockNoticeText') || {}).textContent || '',
+        cart: JSON.stringify(Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty]))), mode: currentMode, stored: localStorage.getItem('line_order_cart_store_001'), notice: ((document.getElementById('restockNoticeText') || {}).textContent || '') + ((document.getElementById('dmRestockNote') || {}).textContent || ''),
       }));
+      const rl1 = await RL(P1.page);
       const storedObj = JSON.parse(s1.stored || '{}');
-      assert(/測試補貨麵/.test(s1.modalName) && s1.modalOpen && !/product_ref|src=restock/.test(s1.url), 'L1 點連結開啟正確店別與指定商品（最新商品資料），網址參數已移除', JSON.stringify({ n: s1.modalName, url: s1.url }));
+      assert(rl1.listOpen && !s1.modalOpen && /測試補貨麵/.test(rl1.name) && !/product_ref|src=restock/.test(s1.url), 'L1 點連結開啟正確店別的「我的補貨登記」，本次通知對應指定商品（最新商品資料），網址參數已移除', JSON.stringify({ rl1, modal: s1.modalOpen, url: s1.url }));
       assert(s1.cart === JSON.stringify({ [PID2]: 2 }) && s1.mode === 'delivery' && storedObj.customer && storedObj.customer.name === '原本姓名' && storedObj.pickup_date === T1 && storedObj.order_mode === 'delivery'
         && !P1.posts.some((u) => /\/api\/line-orders|linepay/.test(u)) && !P1.events.some((e) => /add_to_cart|purchase|submit_order/.test(JSON.stringify(e))),
       'L2 不自動加入購物車／送單／付款，不覆蓋既有購物車、姓名、日期與取餐方式', JSON.stringify({ cart: s1.cart, mode: s1.mode, posts: P1.posts }));
@@ -607,21 +613,22 @@ async function setFriend(ctx, entries) {
       // L4 找不到／隱藏／停售
       const P2 = await pageCtx();
       await P2.page.goto(`${M.s.base}/line-order.html?store_id=store_001&product_ref=00000000-0000-4000-8000-00000000abcd&src=restock`, { waitUntil: 'domcontentloaded' });
-      await P2.page.waitForSelector('#restockNoticeText', { timeout: 15000 }).catch(() => {});
-      const n2 = await P2.page.evaluate(() => ({ t: (document.getElementById('restockNoticeText') || {}).textContent || '', modal: !!document.querySelector('.pdm-overlay.pdm-open') }));
+      // R54.4 RLDL：提示改顯示在「我的補貨登記」清單內（#dmRestockNote）；舊版顯示在頁面提示列（#restockNoticeText）。兩處都讀取，提示內容斷言不變。
+      await P2.page.waitForSelector('#restockNoticeText, #dmRestockNote', { timeout: 15000 }).catch(() => {});
+      const n2 = await P2.page.evaluate(() => ({ t: ((document.getElementById('restockNoticeText') || {}).textContent || '') + ((document.getElementById('dmRestockNote') || {}).textContent || ''), modal: !!document.querySelector('.pdm-overlay.pdm-open') }));
       await P2.context.close();
       await patchProduct(M, PN, { show_on_line: 0 });
       const P3 = await pageCtx();
       await P3.page.goto(`${M.s.base}/line-order.html?store_id=store_001&product_ref=${ref}`, { waitUntil: 'domcontentloaded' });
-      await P3.page.waitForSelector('#restockNoticeText', { timeout: 15000 }).catch(() => {});
-      const n3 = await P3.page.evaluate(() => (document.getElementById('restockNoticeText') || {}).textContent || '');
+      await P3.page.waitForSelector('#restockNoticeText, #dmRestockNote', { timeout: 15000 }).catch(() => {});
+      const n3 = await P3.page.evaluate(() => ((document.getElementById('restockNoticeText') || {}).textContent || '') + ((document.getElementById('dmRestockNote') || {}).textContent || ''));
       await P3.context.close();
       await patchProduct(M, PN, { show_on_line: 1, sale_status: 'paused' });
       const P4 = await pageCtx();
       await P4.page.goto(`${M.s.base}/line-order.html?store_id=store_001&product_ref=${ref}`, { waitUntil: 'domcontentloaded' });
-      await P4.page.waitForSelector('#restockNoticeText', { timeout: 15000 }).catch(() => {});
+      await P4.page.waitForSelector('#restockNoticeText, #dmRestockNote', { timeout: 15000 }).catch(() => {});
       await sleep(500);
-      const n4 = await P4.page.evaluate(() => ({ t: (document.getElementById('restockNoticeText') || {}).textContent || '', cart: Object.keys(cart).length }));
+      const n4 = await P4.page.evaluate(() => ({ t: ((document.getElementById('restockNoticeText') || {}).textContent || '') + ((document.getElementById('dmRestockNote') || {}).textContent || ''), cart: Object.keys(cart).length }));
       await P4.context.close();
       await patchProduct(M, PN, { sale_status: 'available' });
       assert(/未在 LINE 點餐頁提供/.test(n2.t) && !n2.modal && /未在 LINE 點餐頁提供/.test(n3) && /暫停販售/.test(n4.t) && n4.cart === 0, 'L4 商品不存在、隱藏、停售：正確提示，不加入購物車', JSON.stringify({ n2: n2.t, n3, n4 }));
@@ -632,9 +639,10 @@ async function setFriend(ctx, entries) {
       });
       const P5 = await pageCtx();
       await P5.page.goto(`${M.s.base}/line-order.html?store_id=store_001&product_ref=${ref}`, { waitUntil: 'domcontentloaded' });
-      await P5.page.waitForSelector('.pdm-overlay', { state: 'attached', timeout: 15000 }).catch(() => {});
+      // R54.4 RLDL：舊斷言讀取自動開啟的詳情名稱；新斷言讀取清單「本次通知」對應的商品名稱（穩定識別→最新商品）
+      await P5.page.waitForFunction(() => typeof _restockListCtx !== 'undefined' && _restockListCtx, null, { timeout: 15000 }).catch(() => {});
       await sleep(600);
-      const n5 = await P5.page.evaluate(() => (document.getElementById('pdmName') || {}).textContent || '');
+      const n5 = (await RL(P5.page)).name;
       await P5.context.close();
       const apiRef = (await pub(M, 'GET', `/api/product-demand/product-ref?ref=${ref}`)).json.data;
       await restart(M, (db) => { db.run('DELETE FROM products WHERE id=? AND store_id=?', [PN, 'store_001']); db.run('UPDATE products SET id=? WHERE id=? AND store_id=?', [PN, 956, 'store_001']); });
@@ -644,9 +652,9 @@ async function setFriend(ctx, entries) {
       await P6.page.goto(`${M.s.base}/line-order.html?store_id=store_001&recovery_token=dummy-token-for-test&product_ref=${ref}`, { waitUntil: 'domcontentloaded' });
       await P6.page.waitForFunction(() => getComputedStyle(document.getElementById('content')).display === 'block', null, { timeout: 15000 });
       await sleep(1200);
-      const n6 = await P6.page.evaluate(() => ({ modal: !!document.querySelector('.pdm-overlay.pdm-open'), notice: !!document.getElementById('restockNotice') }));
+      const n6 = await P6.page.evaluate(() => ({ modal: !!document.querySelector('.pdm-overlay.pdm-open'), notice: !!document.getElementById('restockNotice'), list: !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show')) }));
       await P6.context.close();
-      assert(!n6.modal && !n6.notice, 'L6 Recovery 還原連結優先：不同時開啟商品直達，首屏正常', JSON.stringify(n6));
+      assert(!n6.modal && !n6.notice && !n6.list, 'L6 Recovery 還原連結優先：不同時開啟商品直達，首屏正常', JSON.stringify(n6));
       // L7 訂閱介面
       const SUB = uid(0x71);
       await patchProduct(M, PN, { sale_status: 'paused' });

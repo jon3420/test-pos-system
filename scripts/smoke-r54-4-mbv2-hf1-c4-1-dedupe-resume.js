@@ -369,11 +369,16 @@ async function invariants(ctx) {
           page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/line-orders|linepay/.test(r.url())) posts.push(r.url()); });
           const q = new URL(pvT.link_url).search;
           await page.goto(`${T.s.base}/line-order.html${q}`, { waitUntil: 'domcontentloaded' });
-          await page.waitForSelector('.pdm-overlay.pdm-open', { timeout: 15000 }).catch(() => {});
+          // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：通知連結改為開啟「我的補貨登記」（不再自動開商品詳情）。
+          //   舊斷言：等待並讀取自動開啟的商品詳情名稱（pdmName）。新斷言：目標店的清單開啟、未自動開詳情，且本次通知對應的商品（穩定識別→目標店最新商品）正確；
+          //   不改購物車、姓名、日期、取餐方式、不自動下單的斷言不變。
+          await page.waitForFunction(() => typeof _restockListCtx !== 'undefined' && _restockListCtx, null, { timeout: 15000 }).catch(() => {});
           await sleep(500);
-          const st = await page.evaluate(() => ({ name: (document.getElementById('pdmName') || {}).textContent || '', cart: JSON.stringify(Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty]))), mode: currentMode, stored: JSON.parse(localStorage.getItem('line_order_cart_store_002') || '{}') }));
-          assert(/測試補貨麵/.test(st.name) && st.cart === JSON.stringify({ [P7]: 2 }) && st.mode === 'delivery' && st.stored.customer && st.stored.customer.name === '原本姓名' && st.stored.pickup_date === twDate(1) && posts.length === 0,
-            'X10 目標店連結開啟正確商品，不改購物車、姓名、日期、取餐方式，不自動下單', JSON.stringify({ n: st.name, cart: st.cart, mode: st.mode, posts }));
+          const st = await page.evaluate(() => { const ctx = (typeof _restockListCtx !== 'undefined' && _restockListCtx) || null; const p = ctx && ctx.pid ? (allProducts || []).find((x) => String(x.id) === String(ctx.pid)) : null;
+            return { name: p ? (p.effective_line_name || p.line_name || p.name || '') : '', list: !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show')), detail: !!document.querySelector('.pdm-overlay.pdm-open'),
+              cart: JSON.stringify(Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty]))), mode: currentMode, stored: JSON.parse(localStorage.getItem('line_order_cart_store_002') || '{}') }; });
+          assert(/測試補貨麵/.test(st.name) && st.list && !st.detail && st.cart === JSON.stringify({ [P7]: 2 }) && st.mode === 'delivery' && st.stored.customer && st.stored.customer.name === '原本姓名' && st.stored.pickup_date === twDate(1) && posts.length === 0,
+            'X10 目標店連結開啟「我的補貨登記」且本次通知對應正確商品，不改購物車、姓名、日期、取餐方式，不自動下單', JSON.stringify({ n: st.name, list: st.list, detail: st.detail, cart: st.cart, mode: st.mode, posts }));
         } finally { await browser.close(); }
       }
     }

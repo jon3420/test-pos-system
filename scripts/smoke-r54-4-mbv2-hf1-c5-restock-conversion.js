@@ -403,8 +403,9 @@ const linepaySeed = (db) => {
         await p2.route('https://static.line-scdn.net/**', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: C45.FAKE_LIFF_SDK }));
         await p2.goto(`${C.s.base}/line-order.html?store_id=${STORE}&product_ref=${puuid(P_A)}&src=restock&m=takeout&d=${dayNow}`, { waitUntil: 'domcontentloaded' });
         await sleep(2500);
-        const opened = await p2.evaluate(() => !!document.querySelector('.pdm-overlay.pdm-open'));
-        assert(opened, 'B6 舊連結（無追蹤識別）照常開啟商品', '');
+        // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：舊斷言要求自動開商品詳情；新規格改為開啟「我的補貨登記」。舊連結（無 rt）照常開啟、不建立點擊的意義不變。
+        const opened = await p2.evaluate(() => !!(document.getElementById('demandOverlay') && document.getElementById('demandOverlay').classList.contains('show') && typeof _demandSheetState !== 'undefined' && _demandSheetState && _demandSheetState.view === 'list') && !document.querySelector('.pdm-overlay.pdm-open'));
+        assert(opened, 'B6 舊連結（無追蹤識別）照常開啟（我的補貨登記）', '');
         await ctx.close();
         // ── V3 後台：營運分析中心「補貨通知成效」與 LINE 商品批次連結 ──
         const actx = await browser.newContext({ viewport: { width: 1400, height: 900 } });

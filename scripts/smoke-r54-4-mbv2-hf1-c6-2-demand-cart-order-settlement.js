@@ -413,6 +413,9 @@ const seed = (db) => {
           bundle: ((ov.querySelector('.pdm-bundle-btn') || {}).textContent || '').trim(), disabled: !!(ov.querySelector('.pdm-add-btn') || {}).disabled };
       });
       const cartOf = (page) => page.evaluate(() => Object.fromEntries(Object.entries(cart).map(([k, v]) => [k, v.qty])));
+      // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX：通知連結改為開啟「我的補貨登記」清單（不再自動開商品詳情）
+      const listView = (page) => page.evaluate(() => { const ov = document.getElementById('demandOverlay'); const shown = !!(ov && ov.classList.contains('show'));
+        return { shown, view: (typeof _demandSheetState !== 'undefined' && _demandSheetState) ? _demandSheetState.view : null, rows: shown ? Array.from(document.querySelectorAll('#dmList .dm-list-item')).map((r) => ({ pid: Number(r.dataset.pid), txt: r.innerText.replace(/\s+/g, ' ') })) : [] }; });
       const storedCart = (page) => page.evaluate((k) => { try { return (JSON.parse(localStorage.getItem(k) || 'null') || {}).cart || {}; } catch { return {}; } }, CKEY);
       const until = async (fn, ms = 8000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(150); } };
       const openDetail = async (page, pid) => { await page.evaluate((id) => { try { ProductDetailModal.close(); } catch (e) {} openProductDetail(id); }, pid); await sleep(250); return det(page); };
@@ -424,11 +427,18 @@ const seed = (db) => {
         await reg(U(21), P.claw, 5); await reg(U(21), P.tofu, 3);
         const A = await openPage(U(21), { url: linkUrl(P.claw), wait: 500 });
         await step('B1', 'N', async () => {
-          const d = await until(async () => { const x = await det(A.page); return x.open && /你尚有/.test(x.note) ? x : null; }, 10000) || await det(A.page);
+          // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：
+          //   舊斷言：通知連結自動開啟商品詳情（d.open），詳情依登記預選 5 份。
+          //   新斷言：通知連結開啟「我的補貨登記」（本次通知商品置頂），不自動開詳情；顧客從商品點開詳情時仍依登記預選 5 份（份數斷言不變）。
+          const L = await until(async () => { const x = await listView(A.page); return x.shown && x.view === 'list' && x.rows.length ? x : null; }, 10000) || await listView(A.page);
+          const dAuto = await det(A.page);
+          await A.page.evaluate(() => closeDemandSheet());
+          const d = await openDetail(A.page, P.claw);
           const c0 = await cartOf(A.page); const sc0 = await storedCart(A.page);
           await shot(A.page, 'b1_detail_preselect_5.png');
-          ok(d.open && /你尚有 5 份補貨登記/.test(d.note) && d.qty === 5 && d.label === '加入購物車 5 份' && !c0[P.claw] && !sc0[P.claw],
-            'B1 [BR] 從通知開啟：顯示「你尚有 5 份補貨登記」、預選 5 份、按鈕「加入購物車 5 份」；單純開啟不改購物車', 'N', JSON.stringify({ d, c0 }));
+          ok(L.shown && L.rows[0] && L.rows[0].pid === P.claw && /本次通知/.test(L.rows[0].txt) && !dAuto.open
+            && d.open && /你尚有 5 份補貨登記/.test(d.note) && d.qty === 5 && d.label === '加入購物車 5 份' && !c0[P.claw] && !sc0[P.claw],
+            'B1 [BR] 從通知開啟：先開啟「我的補貨登記」（本次通知置頂、不自動開詳情）；點開商品詳情顯示「你尚有 5 份補貨登記」、預選 5 份、按鈕「加入購物車 5 份」；單純開啟不改購物車', 'N', JSON.stringify({ L, dAuto: dAuto.open, d, c0 }));
         });
         await step('B2', 'N', async () => {
           await A.page.click('.pdm-overlay.pdm-open .pdm-add-btn'); await A.page.click('.pdm-overlay.pdm-open .pdm-add-btn').catch(() => {}); // 連點
@@ -443,14 +453,18 @@ const seed = (db) => {
           // 重新整理（同一次開啟的延續）→ 不重複開啟、不重複加入；之後再次點通知（新的一次開啟）→ 顯示已在購物車、不累加
           await A.page.reload({ waitUntil: 'domcontentloaded' });
           await A.page.waitForFunction(() => typeof openProductDetail === 'function' && document.querySelectorAll('.prod-card').length > 0, null, { timeout: 20000 }); await sleep(2500);
-          const afterReload = { d: await det(A.page), c: await cartOf(A.page) };
+          const afterReload = { d: await det(A.page), l: await listView(A.page), c: await cartOf(A.page) };
           await A.page.goto(linkUrl(P.claw), { waitUntil: 'domcontentloaded' });
           await A.page.waitForFunction(() => typeof openProductDetail === 'function' && document.querySelectorAll('.prod-card').length > 0, null, { timeout: 20000 });
-          const d = await until(async () => { const x = await det(A.page); return x.open && /已在購物車/.test(x.note) ? x : null; }, 10000) || await det(A.page);
+          // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：再次開啟通知改為開啟「我的補貨登記」；舊斷言要求自動開詳情，新斷言改由顧客點開詳情（已在購物車、不累加的斷言不變）
+          const L = await until(async () => { const x = await listView(A.page); return x.shown && x.rows.length ? x : null; }, 10000) || await listView(A.page);
+          if (L.shown) await A.page.evaluate(() => closeDemandSheet());
+          const d = await openDetail(A.page, P.claw);
           const c = await cartOf(A.page);
           await shot(A.page, 'b3_already_in_cart.png');
-          ok(!afterReload.d.open && afterReload.c[P.claw] === 5 && d.open && /購物車已有 5 份/.test(d.note) && /不會再自動累加/.test(d.note) && d.label === '加入購物車' && d.qty === 1 && c[P.claw] === 5,
-            'B3 [BR] 重新整理不重複開啟或加入；再次開啟通知 → 提示已在購物車、不再累加（購物車仍 5）', 'N', JSON.stringify({ afterReload: { open: afterReload.d.open, c: afterReload.c }, d, c }));
+          ok(!afterReload.d.open && !afterReload.l.shown && afterReload.c[P.claw] === 5 && L.shown && L.rows[0] && L.rows[0].pid === P.claw
+            && d.open && /購物車已有 5 份/.test(d.note) && /不會再自動累加/.test(d.note) && d.label === '加入購物車' && d.qty === 1 && c[P.claw] === 5,
+            'B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情提示已在購物車、不再累加（購物車仍 5）', 'N', JSON.stringify({ afterReload: { open: afterReload.d.open, list: afterReload.l.shown, c: afterReload.c }, L: L.rows.map((r) => r.pid), d, c }));
         });
         // ── 2. 購物車已有 2／5／6 份 ──
         await reg(U(22), P.claw, 5);
@@ -490,24 +504,28 @@ const seed = (db) => {
         await step('B6', 'N', async () => {
           await D.page.evaluate(() => openMyDemandsSheet()); await sleep(1200);
           await D.page.click('#dmBundleBtn'); await sleep(1200);
-          const v0 = await D.page.evaluate(() => ({ ctx: (document.getElementById('dbCtx') || {}).innerText || '', opts: Array.from(document.querySelectorAll('.db-ctx-btn')).map((b) => b.textContent.trim()),
+          // R54.4 RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX 規格變更：舊斷言要求列出「取餐方式×日期」組合（.db-ctx-btn），新規格不需先選外帶／外送，
+          //   只在實際供應日期不同時依日期分組（.db-date-btn，值為實際日期）。未選日期前不能送出、不代選的斷言不變。
+          const v0 = await D.page.evaluate(() => ({ ctx: (document.getElementById('dbCtx') || {}).innerText || '', opts: Array.from(document.querySelectorAll('.db-date-btn')).map((b) => b.getAttribute('data-date')), modeOpts: document.querySelectorAll('.db-ctx-btn[data-mode]').length,
             submitDisabled: !!(document.getElementById('dbSubmit') || {}).disabled, rows: Array.from(document.querySelectorAll('.db-row')).map((r) => ({ pid: Number(r.dataset.pid), chk: r.querySelector('input').checked, dis: r.querySelector('input').disabled, txt: r.innerText })) }));
           await shot(D.page, 'b6_bundle_choose_context.png');
-          ok(v0.opts.length >= 2 && v0.submitDisabled && v0.rows.every((r) => !r.chk) && /請先選擇/.test(v0.ctx),
-            'B6 [BR] 一起加入：購物車為空且商品的取餐方式／日期不同 → 列出可選組合，引導顧客選擇、不任意代選（未選前不能送出）', 'N', JSON.stringify(v0));
+          ok(v0.opts.length === 2 && v0.opts.includes(today) && v0.opts.includes(tomorrow) && v0.modeOpts === 0 && v0.submitDisabled && v0.rows.every((r) => !r.chk) && /請選擇/.test(v0.ctx),
+            'B6 [BR] 一起加入：購物車為空且商品的實際供應日期不同 → 依實際日期分組，引導顧客選擇、不任意代選（未選前不能送出）；不需先選外帶／外送', 'N', JSON.stringify(v0));
         });
         await step('B7', 'N', async () => {
-          await D.page.click('.db-ctx-btn[data-mode="takeout"][data-day="today"]'); await sleep(500);
+          if (await D.page.$(`.db-date-btn[data-date="${today}"]`)) { await D.page.click(`.db-date-btn[data-date="${today}"]`); await sleep(500); } // R54.4 RLDL：改選實際日期（今日），不選取餐方式（沒有日期分組時以畫面結果判定）
           const v = await D.page.evaluate(() => Array.from(document.querySelectorAll('.db-row')).map((r) => ({ pid: Number(r.dataset.pid), chk: r.querySelector('input').checked, dis: r.querySelector('input').disabled, txt: r.innerText.replace(/\s+/g, ' ') })));
           const by = (pid) => v.find((r) => r.pid === pid) || {};
           await shot(D.page, 'b7_bundle_rows.png');
           ok(by(P.claw).chk && /本次可加入 2 份/.test(by(P.claw).txt) && by(P.shank).chk && by(P.wing).chk && /本次可加入 3 份/.test(by(P.wing).txt) && /其餘 2 份需求保留/.test(by(P.wing).txt)
-            && by(P.ear).dis && /需預約下個營業日/.test(by(P.ear).txt) && by(P.dlv).dis && /不支援外帶自取/.test(by(P.dlv).txt) && by(P.paused).dis && /暫停販售/.test(by(P.paused).txt)
-            && v.every((r) => /未完成 \d+ 份/.test(r.txt)),
-          'B7 [BR] 選擇「外帶自取・今日」：清單顯示名稱、未完成份數、本次可加入份數、勾選與原因；不同日期、不支援方式、停售、額度不足都不強行加入', 'N', JSON.stringify(v.map((r) => [r.pid, r.chk, r.dis, r.txt.slice(0, 80)])));
+            && by(P.ear).dis && /與 今日 .*不同/.test(by(P.ear).txt) && !by(P.dlv).dis && !by(P.dlv).chk && /僅外送/.test(by(P.dlv).txt) && by(P.paused).dis && /暫停販售/.test(by(P.paused).txt)
+            && v.every((r) => /尚待購買 \d+ 份/.test(r.txt)),
+          // R54.4 RLDL 規格變更：舊斷言「選擇外帶自取・今日」後只外送商品 disabled「不支援外帶自取」、列上顯示「未完成 N 份」；
+          //   新斷言：選擇日期（今日）後只外送商品標示「僅外送」、可勾選但不預設勾選（不默默限制取餐方式）；列上顯示「尚待購買 N 份」；其餘斷言不變
+          'B7 [BR] 選擇供應日期「今日」：清單顯示名稱、尚待購買份數、本次可加入份數、勾選與原因；不同日期、停售、額度不足都不強行加入；僅外送商品標示且不預設勾選', 'N', JSON.stringify(v.map((r) => [r.pid, r.chk, r.dis, r.txt.slice(0, 80)])));
         });
         await step('B8', 'N', async () => {
-          await D.page.click('#dbSubmit'); await D.page.click('#dbSubmit').catch(() => {}); await sleep(900);
+          await D.page.click('#dbSubmit', { timeout: 5000 }).catch(() => {}); await D.page.click('#dbSubmit', { timeout: 2000 }).catch(() => {}); await sleep(900); // R54.4 RLDL：送出鈕停用時以畫面結果判定（不以例外中止）
           // R54.4／MBV2-HF1-C6.2 PAYMENT_RETURN_CART_FLOW_ANALYTICS_FIX 規格變更：至少一項加入成功 → 關閉登記視窗、立即開啟購物車，
           // 結果改顯示在購物車頂端（#c62BundleResult）。舊斷言讀取登記視窗內的 #dbResult 並要求送出鈕停用；新斷言讀取購物車內結果，
           // 並要求登記視窗已關閉、購物車已開啟（其餘份數、商品卡、加購事件斷言不變）。
@@ -541,9 +559,13 @@ const seed = (db) => {
         // ── 6. 轉傳連結：另一位會員開啟同一通知，不帶入原收件人的登記 ──
         const F = await openPage(U(25), { url: linkUrl(P.claw), wait: 500 });
         await step('B11', 'G', async () => {
-          const d = await until(async () => { const x = await det(F.page); return x.open ? x : null; }, 10000) || await det(F.page);
-          await sleep(1500); const d2 = await det(F.page);
-          ok(d.open && !/補貨登記/.test(d2.note) && d2.qty === 1 && d2.label === '加入購物車', 'B11 [BR] 轉傳的通知連結：開啟者（另一位會員）看不到原收件人的登記，從 1 份開始', 'G', JSON.stringify(d2));
+          // R54.4 RLDL 規格變更：舊斷言等待連結自動開啟詳情（d.open）；新規格開啟清單。新斷言：清單只顯示開啟者本人的資料（看不到原收件人的登記），
+          //   顧客點開詳情仍從 1 份開始（不帶入原收件人的份數）——隔離斷言不變
+          const L = await until(async () => { const x = await listView(F.page); return x.shown && x.view === 'list' ? x : null; }, 10000) || await listView(F.page);
+          await sleep(1500); const L2 = await listView(F.page);
+          if (L2.shown) await F.page.evaluate(() => closeDemandSheet());
+          const d2 = await openDetail(F.page, P.claw);
+          ok(L.shown && !L2.rows.some((r) => r.pid === P.claw || r.pid === P.tofu) && d2.open && !/補貨登記/.test(d2.note) && d2.qty === 1 && d2.label === '加入購物車', 'B11 [BR] 轉傳的通知連結：開啟者（另一位會員）看不到原收件人的登記，從 1 份開始', 'G', JSON.stringify({ L2: L2.rows, d2 }));
         });
         // ── 7. 換帳號：詳情開啟中切換會員 → 立即移除前一位會員的份數 ──
         const G = await openPage(U(21));

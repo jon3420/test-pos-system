@@ -1,0 +1,3253 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 選定供應日期保留與通知開啟生命週期補修",
+ "baseline": {
+  "file": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_LINK_DEMAND_LIST_DEFER_FULFILLMENT_FIX_APP_ROOT.zip",
+  "sha256": "20a7eef4c03450233d432e46bd10bcb9cdfbecf2c4eb1d0e9a02bedfb4747506",
+  "bytes": 21027058,
+  "files": 1217,
+  "zip_entries": 1287,
+  "manifest_entries": 1214,
+  "manifest_verified": true,
+  "source": "工作區留存的上一輪交付檔（本次訊息未附 ZIP）"
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "Chrome（Playwright；手機尺寸模擬，非真機）",
+  "clock": "新驗收與升級回退 C4_CLOCK_OFFSET_MS=0；D=2026-11-25",
+  "cpu": 2
+ },
+ "external_calls": {
+  "line_real": 0,
+  "linepay_real": 0,
+  "sandbox": 0
+ },
+ "product_changed": [
+  "public/line-order.html"
+ ],
+ "final_product_sha256": "2d041a2b1b1fab3a89f2247b97a07903b6980a5394b7fd31d1d24561332b0c41",
+ "browser_storage_added": {
+  "key": "line_order_cart_<store_id>.date_intent",
+  "shape": {
+   "date": "YYYY-MM-DD",
+   "modes": [
+    "takeout|delivery"
+   ],
+   "src": "bundle"
+  },
+  "optional": true,
+  "cleared_on": [
+   "cart emptied",
+   "order success",
+   "manual date change",
+   "改選其他日期"
+  ],
+  "old_version": "ignored; dropped on old-version save"
+ },
+ "new_acceptance": {
+  "fix": {
+   "root": "/home/claude/r2/wt",
+   "d0": "2026-11-25",
+   "pass": 27,
+   "fail": 0,
+   "shots": "/home/claude/r2/final/shots_fix",
+   "results": [
+    {
+     "ok": true,
+     "name": "A1 [BR] 原模式外帶、選外送可用的較早日期 D＋1（2026-11-26）：加入後購物車保留 D＋1（不改成 D＋2、不偷改成外送），並提示此日期可用外送、提供調整入口 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A1b [BR] 按「改為外送」：取餐方式改為外送、日期維持 D＋1、時段可選，提示消失；保存資料同步 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7b [BR] 切換取餐方式、同日期不可用（外帶 D＋1 公休）：保留 D＋1 並提示調整，不默默換成 D＋2；未調整前沒有可送出的日期 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7c [BR] 按「改選日期」：由顧客明確改用外帶可用日期（D＋2），提示消失、日期意圖清除 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A2 [BR] 原模式外送、選較晚日期 D＋2（2026-11-27）：加入後購物車保留 D＋2（不改成 D＋1），外送該日可用、時段可選 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A5 [BR] 關閉再開購物車、繼續選購（再加一般品）後返回、前往結帳：日期一律 D＋2、方式外送 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A6 [BR] 重新整理還原購物車：日期仍 D＋2、方式外送、商品與份數正確（不無提示改日） [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7a [BR] 切換取餐方式、同日期可用（外帶 D＋2）：日期保留 D＋2，時段重新載入 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A9 [BR][API] 店家把所選日期設為店休：重新整理後提示重新確認日期並提供入口、不默默改成其他日期；後端拒絕以失效日期送單 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A3 [BR][API][DB] 選定日期與原模式相容（外帶 D＋2）：正常加入；實際畫面結帳送出後，成立訂單的方式、日期、時段、商品與份數與顧客最後確認內容一致；訂單成立後沒有殘留日期意圖 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A4 [BR] 只有一個供應日期（今日）：不出現日期選擇、直接加入；購物車日期為今日、方式不變 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A8 [BR] 已有商品、已選日期（D＋3）的購物車：一起加入需預約的登記商品後，購物車日期仍是 D＋3、既有商品與方式不變 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A10 [BR] 切到外帶的時段回應被延遲、顧客又切回外送：晚到的外帶回應不覆蓋，最後仍是外送（今日） [G]"
+    },
+    {
+     "ok": true,
+     "name": "A11 [BR] 額度依實際供應日期：今日供應的限量品以今日額度驗證（只加入 3、其餘 2 保留），購物車日期為今日；加購事件只記 3 份（不以預購額度加入再只改日期） [N]"
+    },
+    {
+     "ok": true,
+     "name": "B1 [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（成功）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2a [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（失敗（502））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2b [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（非 JSON）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2c [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（逾時（不回應））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B3 [BR][DB] 沒有取消操作：有效通知直接開啟清單（本次通知置頂），記錄 1 次開啟 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B4 [BR] 清單已開啟、本人登記仍在等待時關閉：晚到回應不重新開啟（原 A8 防護維持） [G]"
+    },
+    {
+     "ok": true,
+     "name": "B5 [BR] 舊通知失效後，顧客主動按頁首「我的補貨登記」：清單正常開啟並顯示本人登記 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B6 [BR] 顧客自行開啟的清單仍開著、舊通知回應晚到：不覆蓋目前畫面、不記錄舊通知開啟，也不清除較新的登入接續紀錄 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B7 [BR][DB] 等待商品對照期間開購物車／商品詳情／切換會員：舊流程不搶畫面；不在身分切換後替新會員開啟或記錄舊通知 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B8 [BR][DB] 未登入點通知 → LINE 登入返回：開啟本人清單並記錄 1 次；重新整理不重複 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B9 [BR] Recovery 還原優先：通知不開啟清單 [G]"
+    },
+    {
+     "ok": true,
+     "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：https://static.line-scdn.net） [G]"
+    },
+    {
+     "ok": true,
+     "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次"
+    }
+   ]
+  },
+  "base": {
+   "root": "/home/claude/r2/base",
+   "d0": "2026-11-25",
+   "pass": 12,
+   "fail": 15,
+   "shots": "/home/claude/r2/final/shots_base",
+   "results": [
+    {
+     "ok": false,
+     "name": "A1 [BR] 原模式外帶、選外送可用的較早日期 D＋1（2026-11-26）：加入後購物車保留 D＋1（不改成 D＋2、不偷改成外送），並提示此日期可用外送、提供調整入口 [N]",
+     "detail": "{\"dates\":[\"2026-11-26\",\"2026-11-27\"],\"s\":{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"dateText\":\"後天 11/27(五)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":2},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-27\",\"mode\":\"takeout\",\"intent\":null,\"cart\":{\"961\":2}},\"box\":\"\",\"boxBtns\":[]}}"
+    },
+    {
+     "ok": false,
+     "name": "A1b [BR] 按「改為外送」：取餐方式改為外送、日期維持 D＋1、時段可選，提示消失；保存資料同步 [N]",
+     "detail": "{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"dateText\":\"後天 11/27(五)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":2},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-27\",\"mode\":\"takeout\",\"intent\":null,\"cart\":{\"961\":2}},\"box\":\"\",\"boxBtns\":[]}"
+    },
+    {
+     "ok": false,
+     "name": "A7b [BR] 切換取餐方式、同日期不可用（外帶 D＋1 公休）：保留 D＋1 並提示調整，不默默換成 D＋2；未調整前沒有可送出的日期 [N]",
+     "detail": "{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"dateText\":\"後天 11/27(五)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":2},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-27\",\"mode\":\"takeout\",\"intent\":null,\"cart\":{\"961\":2}},\"box\":\"\",\"boxBtns\":[]}"
+    },
+    {
+     "ok": false,
+     "name": "A7c [BR] 按「改選日期」：由顧客明確改用外帶可用日期（D＋2），提示消失、日期意圖清除 [N]",
+     "detail": "{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"dateText\":\"後天 11/27(五)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":2},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-27\",\"mode\":\"takeout\",\"intent\":null,\"cart\":{\"961\":2}},\"box\":\"\",\"boxBtns\":[]}"
+    },
+    {
+     "ok": false,
+     "name": "A2 [BR] 原模式外送、選較晚日期 D＋2（2026-11-27）：加入後購物車保留 D＋2（不改成 D＋1），外送該日可用、時段可選 [N]",
+     "detail": "{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"dateText\":\"明天 11/26(四)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":1},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-26\",\"mode\":\"delivery\",\"intent\":null,\"cart\":{\"961\":1}},\"box\":\"\",\"boxBtns\":[]}"
+    },
+    {
+     "ok": false,
+     "name": "A5 [BR] 關閉再開購物車、繼續選購（再加一般品）後返回、前往結帳：日期一律 D＋2、方式外送 [N]",
+     "detail": "{\"r1\":[\"2026-11-26\",\"delivery\"],\"r2\":[\"2026-11-26\",\"delivery\",{\"961\":1,\"965\":1}],\"r3\":[\"2026-11-26\",\"checkout\"]}"
+    },
+    {
+     "ok": false,
+     "name": "A6 [BR] 重新整理還原購物車：日期仍 D＋2、方式外送、商品與份數正確（不無提示改日） [N]",
+     "detail": "{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"dateText\":\"明天 11/26(四)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":1,\"965\":1},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-26\",\"mode\":\"delivery\",\"intent\":null,\"cart\":{\"961\":1,\"965\":1}},\"box\":\"\",\"boxBtns\":[]}"
+    },
+    {
+     "ok": true,
+     "name": "A7a [BR] 切換取餐方式、同日期可用（外帶 D＋2）：日期保留 D＋2，時段重新載入 [G]"
+    },
+    {
+     "ok": false,
+     "name": "A9 [BR][API] 店家把所選日期設為店休：重新整理後提示重新確認日期並提供入口、不默默改成其他日期；後端拒絕以失效日期送單 [N]",
+     "detail": "{\"put\":200,\"r6\":{\"mode\":\"takeout\",\"date\":\"2026-11-28\",\"dateText\":\"3天後 11/28(六)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"961\":1,\"965\":1},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-28\",\"mode\":\"takeout\",\"intent\":null,\"cart\":{\"961\":1,\"965\":1}},\"box\":\"\",\"boxBtns\":[]},\"api\":403}"
+    },
+    {
+     "ok": true,
+     "name": "A3 [BR][API][DB] 選定日期與原模式相容（外帶 D＋2）：正常加入；實際畫面結帳送出後，成立訂單的方式、日期、時段、商品與份數與顧客最後確認內容一致；訂單成立後沒有殘留日期意圖 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A4 [BR] 只有一個供應日期（今日）：不出現日期選擇、直接加入；購物車日期為今日、方式不變 [G]"
+    },
+    {
+     "ok": false,
+     "name": "A8 [BR] 已有商品、已選日期（D＋3）的購物車：一起加入需預約的登記商品後，購物車日期仍是 D＋3、既有商品與方式不變 [N]",
+     "detail": "{\"s0\":[\"2026-11-28\",\"delivery\"],\"ctx\":\"依購物車：外送・11/28（週六）。購物車已有商品，只會加入可使用相同取餐方式與供應日期的商品（不改變購物車目前的選擇，結帳時仍可確認）。\",\"s\":{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"dateText\":\"明天 11/26(四)\",\"time\":\"19:00\",\"times\":48,\"cart\":{\"965\":1,\"966\":1},\"cartOpen\":true,\"stage\":\"cart\",\"stored\":{\"date\":\"2026-11-26\",\"mode\":\"delivery\",\"intent\":null,\"cart\":{\"965\":1,\"966\":1}},\"box\":\"\",\"boxBtns\":[]}}"
+    },
+    {
+     "ok": true,
+     "name": "A10 [BR] 切到外帶的時段回應被延遲、顧客又切回外送：晚到的外帶回應不覆蓋，最後仍是外送（今日） [G]"
+    },
+    {
+     "ok": false,
+     "name": "A11 [BR] 額度依實際供應日期：今日供應的限量品以今日額度驗證（只加入 3、其餘 2 保留），購物車日期為今日；加購事件只記 3 份（不以預購額度加入再只改日期） [N]",
+     "detail": "{\"q\":\"測試限量品 尚待購買 5 份 本次可加入 5 份\",\"s\":[\"2026-11-25\",{\"964\":5}],\"ev\":[5]}"
+    },
+    {
+     "ok": false,
+     "name": "B1 [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（成功）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]",
+     "detail": "{\"v0\":[true,false],\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[963],\"pin\":true,\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false},\"clicks\":[0,1],\"track\":1,\"views\":0}"
+    },
+    {
+     "ok": false,
+     "name": "B2a [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（失敗（502））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]",
+     "detail": "{\"v0\":[true,false],\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[963],\"pin\":false,\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false},\"clicks\":[1,1],\"track\":0,\"views\":0}"
+    },
+    {
+     "ok": false,
+     "name": "B2b [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（非 JSON）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]",
+     "detail": "{\"v0\":[true,false],\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[963],\"pin\":false,\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false},\"clicks\":[1,1],\"track\":0,\"views\":0}"
+    },
+    {
+     "ok": false,
+     "name": "B2c [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（逾時（不回應））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]",
+     "detail": "{\"v0\":[true,false],\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[963],\"pin\":false,\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false},\"clicks\":[1,1],\"track\":0,\"views\":0}"
+    },
+    {
+     "ok": true,
+     "name": "B3 [BR][DB] 沒有取消操作：有效通知直接開啟清單（本次通知置頂），記錄 1 次開啟 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B4 [BR] 清單已開啟、本人登記仍在等待時關閉：晚到回應不重新開啟（原 A8 防護維持） [G]"
+    },
+    {
+     "ok": true,
+     "name": "B5 [BR] 舊通知失效後，顧客主動按頁首「我的補貨登記」：清單正常開啟並顯示本人登記 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B6 [BR] 顧客自行開啟的清單仍開著、舊通知回應晚到：不覆蓋目前畫面、不記錄舊通知開啟，也不清除較新的登入接續紀錄 [G]"
+    },
+    {
+     "ok": false,
+     "name": "B7 [BR][DB] 等待商品對照期間開購物車／商品詳情／切換會員：舊流程不搶畫面；不在身分切換後替新會員開啟或記錄舊通知 [N]",
+     "detail": "{\"cart\":{\"shown\":false,\"cartOpen\":true,\"detail\":false,\"clicks\":0,\"track\":0},\"detail\":{\"shown\":false,\"cartOpen\":false,\"detail\":true,\"clicks\":0,\"track\":0},\"identity\":{\"shown\":true,\"cartOpen\":false,\"detail\":false,\"clicks\":1,\"track\":1}}"
+    },
+    {
+     "ok": true,
+     "name": "B8 [BR][DB] 未登入點通知 → LINE 登入返回：開啟本人清單並記錄 1 次；重新整理不重複 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B9 [BR] Recovery 還原優先：通知不開啟清單 [G]"
+    },
+    {
+     "ok": true,
+     "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：https://static.line-scdn.net） [G]"
+    },
+    {
+     "ok": true,
+     "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次"
+    }
+   ]
+  },
+  "candidate_fresh_unzip": {
+   "root": "/home/claude/r2/cand_verify",
+   "d0": "2026-11-25",
+   "pass": 27,
+   "fail": 0,
+   "shots": "/tmp/r548_cand",
+   "results": [
+    {
+     "ok": true,
+     "name": "A1 [BR] 原模式外帶、選外送可用的較早日期 D＋1（2026-11-26）：加入後購物車保留 D＋1（不改成 D＋2、不偷改成外送），並提示此日期可用外送、提供調整入口 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A1b [BR] 按「改為外送」：取餐方式改為外送、日期維持 D＋1、時段可選，提示消失；保存資料同步 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7b [BR] 切換取餐方式、同日期不可用（外帶 D＋1 公休）：保留 D＋1 並提示調整，不默默換成 D＋2；未調整前沒有可送出的日期 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7c [BR] 按「改選日期」：由顧客明確改用外帶可用日期（D＋2），提示消失、日期意圖清除 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A2 [BR] 原模式外送、選較晚日期 D＋2（2026-11-27）：加入後購物車保留 D＋2（不改成 D＋1），外送該日可用、時段可選 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A5 [BR] 關閉再開購物車、繼續選購（再加一般品）後返回、前往結帳：日期一律 D＋2、方式外送 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A6 [BR] 重新整理還原購物車：日期仍 D＋2、方式外送、商品與份數正確（不無提示改日） [N]"
+    },
+    {
+     "ok": true,
+     "name": "A7a [BR] 切換取餐方式、同日期可用（外帶 D＋2）：日期保留 D＋2，時段重新載入 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A9 [BR][API] 店家把所選日期設為店休：重新整理後提示重新確認日期並提供入口、不默默改成其他日期；後端拒絕以失效日期送單 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A3 [BR][API][DB] 選定日期與原模式相容（外帶 D＋2）：正常加入；實際畫面結帳送出後，成立訂單的方式、日期、時段、商品與份數與顧客最後確認內容一致；訂單成立後沒有殘留日期意圖 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A4 [BR] 只有一個供應日期（今日）：不出現日期選擇、直接加入；購物車日期為今日、方式不變 [G]"
+    },
+    {
+     "ok": true,
+     "name": "A8 [BR] 已有商品、已選日期（D＋3）的購物車：一起加入需預約的登記商品後，購物車日期仍是 D＋3、既有商品與方式不變 [N]"
+    },
+    {
+     "ok": true,
+     "name": "A10 [BR] 切到外帶的時段回應被延遲、顧客又切回外送：晚到的外帶回應不覆蓋，最後仍是外送（今日） [G]"
+    },
+    {
+     "ok": true,
+     "name": "A11 [BR] 額度依實際供應日期：今日供應的限量品以今日額度驗證（只加入 3、其餘 2 保留），購物車日期為今日；加購事件只記 3 份（不以預購額度加入再只改日期） [N]"
+    },
+    {
+     "ok": true,
+     "name": "B1 [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（成功）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2a [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（失敗（502））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2b [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（非 JSON）：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B2c [BR][DB] 商品對照回應暫停→顧客自行開清單→關閉→舊回應（逾時（不回應））：不再開啟清單、不顯示舊通知入口、不記錄通知開啟；沒有瀏覽、加購或下單事件 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B3 [BR][DB] 沒有取消操作：有效通知直接開啟清單（本次通知置頂），記錄 1 次開啟 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B4 [BR] 清單已開啟、本人登記仍在等待時關閉：晚到回應不重新開啟（原 A8 防護維持） [G]"
+    },
+    {
+     "ok": true,
+     "name": "B5 [BR] 舊通知失效後，顧客主動按頁首「我的補貨登記」：清單正常開啟並顯示本人登記 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B6 [BR] 顧客自行開啟的清單仍開著、舊通知回應晚到：不覆蓋目前畫面、不記錄舊通知開啟，也不清除較新的登入接續紀錄 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B7 [BR][DB] 等待商品對照期間開購物車／商品詳情／切換會員：舊流程不搶畫面；不在身分切換後替新會員開啟或記錄舊通知 [N]"
+    },
+    {
+     "ok": true,
+     "name": "B8 [BR][DB] 未登入點通知 → LINE 登入返回：開啟本人清單並記錄 1 次；重新整理不重複 [G]"
+    },
+    {
+     "ok": true,
+     "name": "B9 [BR] Recovery 還原優先：通知不開啟清單 [G]"
+    },
+    {
+     "ok": true,
+     "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：https://static.line-scdn.net） [G]"
+    },
+    {
+     "ok": true,
+     "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次"
+    }
+   ]
+  },
+  "classes": [
+   {
+    "id": "A1",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A1b",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A7b",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A7c",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A2",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A5",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A6",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A7a",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "A9",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A3",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "A4",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "A8",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "A10",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "A11",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B1",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B2a",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B2b",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B2c",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B3",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "B4",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "B5",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "B6",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "B7",
+    "class": "N",
+    "fix": true,
+    "base": false
+   },
+   {
+    "id": "B8",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "B9",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "BZ",
+    "class": "G",
+    "fix": true,
+    "base": true
+   },
+   {
+    "id": "Z1",
+    "class": "G",
+    "fix": true,
+    "base": true
+   }
+  ]
+ },
+ "previous_acceptance_26": {
+  "base": 26,
+  "fix": 26,
+  "candidate": 26,
+  "fails": 0
+ },
+ "upgrade_rollback": {
+  "this_round": {
+   "fix": "5/0",
+   "candidate": "5/0",
+   "log_tail": "══════════ R54.4／MBV2-HF1-C6.2 選定日期保留 升級／回退／再升級（同一資料庫、同一瀏覽器來源）══════════\n本輪：/home/claude/r2/wt\n基準：/home/claude/r2/base\nD=2026-11-25，外帶公休＝D＋1\n  ✅ U0 [BOOT][BR] 基準：舊格式購物車（沒有 date_intent）還原為外帶 D＋2  — {\"s0\":{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"cart\":{\"892\":1},\"box\":false},\"st0\":{\"version\":1,\"store_id\":\"store_001\",\"session_id\":\"s_1795603162441_sqa7o0gu\",\"visitor_id\":\"v_1795603162441_6y18kkwd\",\"cart_created_at\":1795603165550,\"cart_updated_at\":1795603168837,\"cart\":{\"892\":1},\"order_mode\":\"takeout\",\"customer\":{\"name\":\"\",\"phone\":\"\",\"delivery_address\":\"\",\"delivery_address_note\":\"\",\"delivery_lat\":null,\"delivery_lng\":null,\"delivery_distance_km\":null,\"delivery_fee\":null},\"coupon_code\":\"\",\"pickup_date\":\"2026-11-27\",\"pickup_time\":\"\",\"payment_method\":\"cash\",\"order_note\":\"\"}}\n  ✅ U1 [BOOT][BR] 升級本輪：結構不變；舊格式購物車照常還原（D＋2）；含 date_intent 的購物車重新載入後保留 D＋1 並提示，改為外送後日期 D＋1 且保存同步  — {\"schema\":true,\"s1\":{\"mode\":\"takeout\",\"date\":\"2026-11-27\",\"cart\":{\"892\":1},\"box\":false},\"s1b\":{\"mode\":\"takeout\",\"date\":\"\",\"cart\":{\"891\":2},\"box\":true},\"s1c\":{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"cart\":{\"891\":2},\"box\":false},\"intent\":{\"date\":\"2026-11-26\",\"modes\":[\"delivery\"],\"src\":\"bundle\"}}\n  ✅ U2 [BOOT][BR] 回退基準：購物車商品與方式保留；舊版不認得 date_intent，重新保存後欄位消失（本例外送 D＋1 恰為舊版的下一個可用日，因此日期相同；外帶情境會回到基準缺口）  — {\"schema\":true,\"s2\":{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"cart\":{\"891\":2},\"box\":false},\"st2keys\":[\"version\",\"store_id\",\"session_id\",\"visitor_id\",\"cart_created_at\",\"cart_updated_at\",\"cart\",\"order_mode\",\"customer\",\"coupon_code\",\"pickup_date\",\"pickup_time\",\"payment_method\",\"order_note\"]}\n  ✅ U3 [BOOT][BR] 再升級：結構與最初相同；回退期間被舊版改寫的購物車不會憑空恢復意圖（限制）；清空購物車後的新購物車不帶舊日期意圖；沒有頁面錯誤  — {\"schema\":true,\"s3\":{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"cart\":{\"891\":2},\"box\":false},\"s3c\":{\"mode\":\"delivery\",\"date\":\"2026-11-26\",\"cart\":{\"892\":1},\"box\":false},\"errs\":[]}\n  ✅ Z [G] 真實 LINE 呼叫 0（LINE Pay 未啟用）  — 0\n\n結果：5 通過、0 失敗\n"
+  },
+  "previous_round_script": {
+   "base": "5/0",
+   "fix": "5/0"
+  }
+ },
+ "empty_db_boot": {
+  "objects": 246,
+  "schema": "a8fe3e31656f91ff",
+  "base": true,
+  "fix": true,
+  "candidate": true
+ },
+ "regression": [
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix.js",
+   "cand": [
+    16,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    16,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+   "cand": [
+    50,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    50,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "cand": [
+    37,
+    6
+   ],
+   "cand_exit": 1,
+   "base": [
+    44,
+    0
+   ],
+   "base_exit": 0,
+   "same": false,
+   "cand_fails": [
+    "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+    "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+    "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+    "❌ B7 [N]（例外）",
+    "❌ B10 [N]（例外）",
+    "❌ B11 [G]（例外）"
+   ],
+   "base_fails": [],
+   "note": "時鐘相依（既有）：第一次成對執行兩版都 44／0；候選版重跑時已過時段，兩版同時段都是 37／6（B4～B7、B10、B11 相同）；以 C4_CLOCK_OFFSET_MS=0 成對重跑兩版都 44／0"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "cand": [
+    44,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    44,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+   "cand": [
+    22,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    22,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+   "cand": [
+    31,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    31,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+   "cand": [
+    11,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    11,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 2,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 2,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+   "cand": [
+    24,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    24,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C6_OLD_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C6_OLD_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery.js",
+   "cand": [
+    29,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    29,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release.js",
+   "cand": [
+    29,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    29,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61P_BASE_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+   "cand": [
+    40,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    40,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+   "cand": [
+    28,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    28,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-1-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+   "cand": [
+    61,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    61,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "cand": [
+    33,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    33,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+   "cand": [
+    25,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    25,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C53_NEW_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+   "cand": [
+    27,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    27,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-popup-payment-status-refresh.js",
+   "cand": [
+    19,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    19,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-timing-fix.js",
+   "cand": [
+    11,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    11,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-time-merge.js",
+   "cand": [
+    22,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    22,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+   "cand": [
+    18,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    18,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+   "cand": [
+    29,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    29,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C542G_OLD_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C542G_OLD_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C542_OLD_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C542_OLD_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+   "cand": [
+    0,
+    1
+   ],
+   "cand_exit": 1,
+   "base": [
+    0,
+    1
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ 需要 C54_OLD_ROOT"
+   ],
+   "base_fails": [
+    "❌ 需要 C54_OLD_ROOT"
+   ],
+   "note": "未執行：需要歷史版本目錄（兩版同樣以結束碼停止）"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+   "cand": [
+    38,
+    4
+   ],
+   "cand_exit": 1,
+   "base": [
+    38,
+    4
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+    "❌ B2 重新整理不增加點擊",
+    "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+    "❌ B4 購物車還原、開啟登記清單不計為加購"
+   ],
+   "base_fails": [
+    "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+    "❌ B2 重新整理不增加點擊",
+    "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+    "❌ B4 購物車還原、開啟登記清單不計為加購"
+   ],
+   "note": "時鐘相依（既有，見上一輪 8.3）：兩版同時段結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "cand": [
+    93,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    93,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+   "cand": [
+    328,
+    4
+   ],
+   "cand_exit": 1,
+   "base": [
+    328,
+    4
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ],
+   "base_fails": [
+    "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ],
+   "note": "時段相依（既有）：兩版同時段結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+   "cand": [
+    54,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    54,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+   "cand": [
+    32,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    32,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+   "cand": [
+    30,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    30,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume.js",
+   "cand": [
+    40,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    40,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+   "cand": [
+    80,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    80,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-3-async-consistency.js",
+   "cand": [
+    34,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    34,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-4-mutation-response.js",
+   "cand": [
+    20,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    20,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+   "cand": [
+    55,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    55,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+   "cand": [
+    42,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    42,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-linepush-compat.js",
+   "cand": [
+    12,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    12,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+   "cand": [
+    94,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    94,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-migration.js",
+   "cand": [
+    121,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    121,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-large-upload.js",
+   "cand": [
+    25,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    25,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-system-regression.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 0,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同（不輸出計數，結束碼 0）"
+  },
+  {
+   "suite": "run-r54-4-mbv2-ui.js",
+   "cand": [
+    19,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    19,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-r48-popup-order-ui-browser.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 1,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版相同：R_FATAL（既有）"
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "cand": [
+    24,
+    13
+   ],
+   "cand_exit": 1,
+   "base": [
+    25,
+    12
+   ],
+   "base_exit": 1,
+   "same": false,
+   "cand_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/data/line-shipping…）",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head> 前",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐位元組相同",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode",
+    "[FAIL] S36_NO_DB_FILES tree 內沒有任何 DB/SQLite 檔"
+   ],
+   "base_fails": [
+    "[FAIL] S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "[FAIL] S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "[FAIL] S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/data/line-shipping…）",
+    "[FAIL] S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "[FAIL] S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head> 前",
+    "[FAIL] S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy",
+    "[FAIL] S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1）",
+    "[FAIL] S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "[FAIL] S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐位元組相同",
+    "[FAIL] S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同",
+    "[FAIL] S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky",
+    "[FAIL] S35_NO_POPUP_CURRENTMODE popup 未被納入 currentMode"
+   ],
+   "note": "既有 12 失敗。候選版重跑時多出 S36（回歸期間其他套件寫入工作樹的暫存 data/pos.db，不在套件內）；移除後兩版都是 25／12、失敗項相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-public-checkout.js",
+   "cand": [
+    1447,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    1447,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-frontend.js",
+   "cand": [
+    293,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    293,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-real-browser.js",
+   "cand": [
+    36,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    36,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-state.js",
+   "cand": [
+    94,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    94,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-checkout-integration.js",
+   "cand": [
+    20,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    20,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "cand": [
+    66,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    66,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL:  0"
+   ],
+   "base_fails": [
+    "FAIL:  0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "cand": [
+    80,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    80,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL:  0"
+   ],
+   "base_fails": [
+    "FAIL:  0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-2-fixes.js",
+   "cand": [
+    84,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    84,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL:  0"
+   ],
+   "base_fails": [
+    "FAIL:  0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+   "cand": [
+    75,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    75,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL:  0"
+   ],
+   "base_fails": [
+    "FAIL:  0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+   "cand": [
+    60,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    60,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL:  0"
+   ],
+   "base_fails": [
+    "FAIL:  0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-cart-delivery-live-refresh.js",
+   "cand": [
+    60,
+    0
+   ],
+   "cand_exit": 1,
+   "base": [
+    60,
+    0
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版相同：60 通過後模組載入錯誤（既有）"
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "cand": [
+    55,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    55,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "cand": [
+    22,
+    3
+   ],
+   "cand_exit": 1,
+   "base": [
+    22,
+    3
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天",
+    "FAIL: switchMode() 呼叫 refreshModeCutoffUI()",
+    "FAIL: 後端截止判斷未如預期限定於今天",
+    "FAIL: /timeslots 截止判斷未限定於今天"
+   ],
+   "base_fails": [
+    "[FAIL] switchMode() 呼叫 refreshModeCutoffUI()",
+    "[FAIL] 後端截止判斷未如預期限定於今天",
+    "[FAIL] /timeslots 截止判斷未限定於今天",
+    "FAIL: switchMode() 呼叫 refreshModeCutoffUI()",
+    "FAIL: 後端截止判斷未如預期限定於今天",
+    "FAIL: /timeslots 截止判斷未限定於今天"
+   ],
+   "note": "既有 3 失敗。第一次成對執行時修正版多 1 項（onDateChange 一行式靜態比對）→ 改回原樣後重跑：兩版都 22／3、失敗項相同（見 7.3）"
+  },
+  {
+   "suite": "smoke-hotfix26-f4.js",
+   "cand": [
+    32,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    32,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+   "cand": [
+    111,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    111,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-resume-targeted.js",
+   "cand": [
+    92,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    92,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted.js",
+   "cand": [
+    50,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    50,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+   "cand": [
+    23,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    23,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+   "cand": [
+    40,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    40,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL: 0"
+   ],
+   "base_fails": [
+    "FAIL: 0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+   "cand": [
+    69,
+    3
+   ],
+   "cand_exit": 1,
+   "base": [
+    69,
+    3
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同一套可購買判斷，不自建第二套規則）",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+    "FAIL: 3"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同一套可購買判斷，不自建第二套規則）",
+    "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+    "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+    "FAIL: 3"
+   ],
+   "note": "兩版相同：3 失敗（既有）"
+  },
+  {
+   "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+   "cand": [
+    36,
+    4
+   ],
+   "cand_exit": 1,
+   "base": [
+    36,
+    4
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_click 與 submit_order 是不同階段觸發（submitOrder 只在 #subBtn 內，不在 openCheckoutSt",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_order 是不同階段（submitOrder 不在 openCheckoutStep/_enterCheckoutStage 內）",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "FAIL: 4"
+   ],
+   "base_fails": [
+    "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_click 與 submit_order 是不同階段觸發（submitOrder 只在 #subBtn 內，不在 openCheckoutSt",
+    "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_order 是不同階段（submitOrder 不在 openCheckoutStep/_enterCheckoutStage 內）",
+    "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+    "FAIL: 4"
+   ],
+   "note": "兩版相同：4 失敗（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+   "cand": [
+    null,
+    null
+   ],
+   "cand_exit": 1,
+   "base": [
+    null,
+    null
+   ],
+   "base_exit": 1,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版相同：jsdom 環境錯誤（既有）"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-5-exposure-runtime.js",
+   "cand": [
+    31,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    31,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL: 0"
+   ],
+   "base_fails": [
+    "FAIL: 0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+   "cand": [
+    37,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    37,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [
+    "FAIL: 0"
+   ],
+   "base_fails": [
+    "FAIL: 0"
+   ],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+   "cand": [
+    113,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    113,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "run-h1-4-7-analytics-contract-runtime.js",
+   "cand": [
+    61,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    61,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r1-backend.js",
+   "cand": [
+    32,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    32,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r2-hardening.js",
+   "cand": [
+    40,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    40,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r3-frontend.js",
+   "cand": [
+    97,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    97,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-channel-visitor360.js",
+   "cand": [
+    118,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    118,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-visitor360-ui.js",
+   "cand": [
+    73,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    73,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  },
+  {
+   "suite": "smoke-hotfix31-r4-1-ui-fixes.js",
+   "cand": [
+    80,
+    0
+   ],
+   "cand_exit": 0,
+   "base": [
+    80,
+    0
+   ],
+   "base_exit": 0,
+   "same": true,
+   "cand_fails": [],
+   "base_fails": [],
+   "note": "兩版結果相同"
+  }
+ ],
+ "supplementary_pairs": {
+  "payment_return_cart_flow": {
+   "first_pair": [
+    [
+     44,
+     0
+    ],
+    [
+     44,
+     0
+    ]
+   ],
+   "same_window_18_18": [
+    [
+     37,
+     6
+    ],
+    [
+     37,
+     6
+    ]
+   ],
+   "clock_offset_0": [
+    [
+     44,
+     0
+    ],
+    [
+     44,
+     0
+    ]
+   ]
+  },
+  "static_audit_r48_after_removing_scratch_db": [
+   [
+    25,
+    12
+   ],
+   [
+    25,
+    12
+   ]
+  ],
+  "hotfix26_f2_first_pair": {
+   "base": [
+    22,
+    3
+   ],
+   "fix_before_restore": [
+    21,
+    4
+   ],
+   "fix_final": [
+    22,
+    3
+   ]
+  }
+ },
+ "existing_assertions_changed": [],
+ "unchanged_module_hashes": [
+  {
+   "path": "server.js",
+   "sha256": "992e32eb533d3c765cafc335bea0e780897712f11735bb7037c4def1f3168bc9"
+  },
+  {
+   "path": "package.json",
+   "sha256": "ef78a283fc9373f31c912678dd93efd22b5dc150cf35165743d9e98a1f8934d4"
+  },
+  {
+   "path": "package-lock.json",
+   "sha256": "fb6c9c22f30424809dbc1e41ecae9936a74b5869a727b0dd3a8a15b20c196110"
+  },
+  {
+   "path": "routes/categories.js",
+   "sha256": "d0f41ee67de1c25fcc5320341e275e50b27579f420276045b759d90845cd2617"
+  },
+  {
+   "path": "routes/ingredients.js",
+   "sha256": "9f29fac0ca9f1f6ca6fc0dfe56fa7e04748c38afba963a8b8d3e37b11ab7c0cf"
+  },
+  {
+   "path": "routes/linepay.js",
+   "sha256": "0db7c6eb9bdc7ea3799b57835560b97fc89b8e6d66812468adcdc24ccb8b082f"
+  },
+  {
+   "path": "routes/uploads.js",
+   "sha256": "5f84f8ad4bc5b251c99fad708a98f0f17016832070549389643f8672c2e18c17"
+  },
+  {
+   "path": "routes/cart-recovery-resolve-target.js",
+   "sha256": "f56b8b79c6758ecf427f19738cb0365a58b81246c4f2dcbab4f8e39f37c931e0"
+  },
+  {
+   "path": "routes/orders.js",
+   "sha256": "7a34f94f84ace00b0656145f7533c01255a068b04382ac75d14cf932944965f0"
+  },
+  {
+   "path": "routes/discount-campaigns.js",
+   "sha256": "cd5228e7b3bf4c23af101b7cb6527585566ae2fe6cc48ce3972d456b332eda53"
+  },
+  {
+   "path": "routes/superAdmin.js",
+   "sha256": "dce81782711a05611285064556415fa527f41c1997ba3656670cf6d51ea854fb"
+  },
+  {
+   "path": "routes/line-checkout-handoff.js",
+   "sha256": "ac7f43f3318362b03dac92455ac0c6b64da0984f32b001558262d9775651dbeb"
+  },
+  {
+   "path": "routes/online-orders.js",
+   "sha256": "65d8fb3f83d6a6d59c9720d6f3e6e3ec18a08de1a05d87f21568d157c065ab35"
+  },
+  {
+   "path": "routes/crm.js",
+   "sha256": "5af1be57c660216649f7a6b85922000c61b84f3772c3e64c27d42cfd0890944b"
+  },
+  {
+   "path": "routes/line-orders.js",
+   "sha256": "eb3a3c221e791a4112911058806ea74885f09ac25a2a9fea8dce1f1c43238b9a"
+  },
+  {
+   "path": "routes/admin-geo-diagnostic.js",
+   "sha256": "79d997d2f9fe47e4b2b3a7b085739ec6350ec15f434d9ed2e6378370a5b492ac"
+  },
+  {
+   "path": "routes/shipping.js",
+   "sha256": "515f84866c14d4bd5eb8b94b12f86a91b1f7ccdeda16c3943d6e0fe8cf0d2f81"
+  },
+  {
+   "path": "routes/line-integration.js",
+   "sha256": "af5e2d370e29dd107f20bbf28c5190f7dbda404e7a0e184719d5325e75889e9c"
+  },
+  {
+   "path": "routes/payment-methods.js",
+   "sha256": "19bd85273610ee7fc5ed5d100f626e742f88f6bb01f024862fb0d5490a7daef6"
+  },
+  {
+   "path": "routes/print.js",
+   "sha256": "6538a6f2220bd0b892732219c65290f2d665d93cadca2edbdc120779da9ead05"
+  },
+  {
+   "path": "routes/coupons.js",
+   "sha256": "153257a299fc180252d6e903f79ca5619a370eeffccdd67a61e0c6c73cbeb088"
+  },
+  {
+   "path": "routes/settings.js",
+   "sha256": "9585bab0478e0ff572746630d45f4961eda25be475e15c5e1fc5c5f9dbeecac0"
+  },
+  {
+   "path": "routes/cart-recovery-bootstrap.js",
+   "sha256": "d36afd9d6efc3afc7044a6f74400550c1a12afd5a64ce6a5937d0c1d775ca10e"
+  },
+  {
+   "path": "routes/importExport.js",
+   "sha256": "016986b4183eeb409c0ec5aea36977a334b5c682b48a6b493ca298f6a71a12d1"
+  },
+  {
+   "path": "routes/delivery.js",
+   "sha256": "ae0356b9caf92fae0b3a38e4e5cf13e9ef61a8c1e29b13b0bbbcb036b835d4f6"
+  },
+  {
+   "path": "routes/products.js",
+   "sha256": "0f6f4162ad0963bf0df9317c25de4c70077ef0ac1cea26863620faf6d0824fba"
+  },
+  {
+   "path": "routes/line-shipping.js",
+   "sha256": "3d577df6edca650e721eac654a631ff39e8b72cb176b30b4d766f37faedc4aff"
+  },
+  {
+   "path": "routes/analytics-geo.js",
+   "sha256": "b94bbefc1697b1cd48d235a7ea5ce8872030af7133379ba4824e4d67dddf231a"
+  },
+  {
+   "path": "routes/printJobs.js",
+   "sha256": "7c8097f554a4d594b0c6d3d2a131b8b8ab5389475859caa11d5c80a5904acb6f"
+  },
+  {
+   "path": "routes/ga4-geo.js",
+   "sha256": "cd8a005ae9f9f7a04ad9ab9196a37f9e2984ca456ff8abee2b6b2b5dc96326ef"
+  },
+  {
+   "path": "routes/cart-recovery-dashboard.js",
+   "sha256": "69dddac5bc354510df48035842ab1e5d1b2a64dcd13cb41a22d04e59c9097317"
+  },
+  {
+   "path": "routes/line-webhook.js",
+   "sha256": "cf09d0da5531696366fdb0fd91b975b411adc86dfd82bafec8cbadf4f2f86996"
+  },
+  {
+   "path": "routes/analytics.js",
+   "sha256": "1f3576d39ba4c81eb86002d43d12587ce3dac0dda6ddabd52540755414f7e61d"
+  },
+  {
+   "path": "routes/business-calendar.js",
+   "sha256": "ce6969abcede796bfbf115ca47815b282a75d2d879004f2fcf34e51203526acd"
+  },
+  {
+   "path": "routes/product-analysis-groups.js",
+   "sha256": "c960e4218ce1e85381b762182122d70152cbab99183920fcac7f25b9bc242365"
+  },
+  {
+   "path": "routes/payment-gateways.js",
+   "sha256": "fd4bca03aa184ca4695bcace4f300b7d32fc6d2b2f1f9eb4bd79e883d28b7a32"
+  },
+  {
+   "path": "routes/migration.js",
+   "sha256": "24fc7326b480fbfc2f266bc3749c2e25dc7fbe4dfb2a287b8fa6cd9316a83402"
+  },
+  {
+   "path": "routes/cart-recovery-orchestration.js",
+   "sha256": "30e3dcdebf4846a646fe9614f332c7e9267badf9eae42e2eb4de0778b05a214f"
+  },
+  {
+   "path": "routes/maps.js",
+   "sha256": "0b32633d8abed6140582ab7cb833efab35091b96a69b53f5ed1fe6751d067dd4"
+  },
+  {
+   "path": "routes/kitchen.js",
+   "sha256": "b6e3f7f37759beb992515a1da9b098ead0b983eec0414b028361507beff0d612"
+  },
+  {
+   "path": "routes/dashboard.js",
+   "sha256": "52ab33ab7d8ffb9422ed8e14a24cc766c24fd3902356fd57386c9cbf6a777330"
+  },
+  {
+   "path": "routes/product-demand.js",
+   "sha256": "7d041763b178a3f988152ed8dcafe0a2b1fec8c05416a3e7df5564bf9415997f"
+  },
+  {
+   "path": "routes/inventory.js",
+   "sha256": "2b266a586c4335e0a3d3fe2c19153c47d8bc4f5606b2f61df1ec875216b12cce"
+  },
+  {
+   "path": "routes/discount-categories.js",
+   "sha256": "cc3d7e88c86ced092f72e0416b8608e2a0dba365581a626af451c408df8fef90"
+  },
+  {
+   "path": "routes/sync.js",
+   "sha256": "b09ad30d6cd4fd52fbcf1887f5c7caf3f67164b3e11ae8711c2fd1abc7560e02"
+  },
+  {
+   "path": "routes/cart-recovery.js",
+   "sha256": "49c0be5ec463e46a50e3027abadc6a70ca0b628c68f6d554f9b3023d332ee7d6"
+  },
+  {
+   "path": "routes/platforms.js",
+   "sha256": "d3dac9d16f169fa46de48c44946d9d43270f53ddc4eafc5d30511b3c5019556f"
+  },
+  {
+   "path": "routes/geo-live.js",
+   "sha256": "e70673668ad4e871ea8965c71a39bb14cb55fb1cef9dd3b41b69ac7eca59d5d2"
+  },
+  {
+   "path": "routes/storeLogin.js",
+   "sha256": "cb1b581f0c88eddffb75e478ba7ad52d9a6faff8743914c2c2eee3286d2c043f"
+  },
+  {
+   "path": "routes/migration-v2.js",
+   "sha256": "b56ce33b3065b99a08534659ad576bc01c8975e19085c4dc3d533573174bb133"
+  },
+  {
+   "path": "routes/license.js",
+   "sha256": "e83ff2fa22ff12bc7fac9c679fa5cf3539231f501aefdb4a3a2eaf175a1fe445"
+  },
+  {
+   "path": "routes/line-member.js",
+   "sha256": "a312d478c09cd3191daf4eb03b70814fc3a5e7292de91ef01409650f194923d0"
+  },
+  {
+   "path": "routes/popup-public.js",
+   "sha256": "3ff15ccb349b78a10b141ccfaae060eae49e8c3542eb90dad97b110151b75a6e"
+  },
+  {
+   "path": "routes/popup-pickup.js",
+   "sha256": "a62a6bc34c5887356b03568fa5b2d940b53064ce8a8d3d23568e6fb12ca4200f"
+  },
+  {
+   "path": "routes/customers.js",
+   "sha256": "2048969d24c683e5bb66ef60b594f75590b63cbcf0cc6d5664c2954ba5ecb7bf"
+  },
+  {
+   "path": "routes/cart-recovery-popup-restore.js",
+   "sha256": "ba8b46080fd9bddb26112375f039022d73ffe3edf05842ad3e84fd344d5245ed"
+  },
+  {
+   "path": "routes/line-analytics.js",
+   "sha256": "d1fee0a9dfaa744d101e9bf6ab1529918c52126927a27edf80730318e3c5a402"
+  },
+  {
+   "path": "utils/visitorAudience.js",
+   "sha256": "a7936c93443d2e4099acfab6b481ea08ba3ad1df336055287cc8dce347c745d5"
+  },
+  {
+   "path": "utils/geoMapScope.js",
+   "sha256": "3df442ab88f8af9242c7d51790fe76a9b7c98b26311d416b9914fe9487e38c7c"
+  },
+  {
+   "path": "utils/db.js",
+   "sha256": "56516a178dea128a215bc16c76d4f4aa48b1e69266cc57ec79245bb8f8bf65fd"
+  },
+  {
+   "path": "utils/geoVisitLog.js",
+   "sha256": "a9e893f0171dbce15379af880afea81ade7ba98c802799f4ab9e40d72bf86f04"
+  },
+  {
+   "path": "utils/cartRecoveryConsent.js",
+   "sha256": "10f39465408a086dd2d27fdd653c3ad68a671c7af614d542847f77ba86c991f4"
+  },
+  {
+   "path": "utils/lineProductPricing.js",
+   "sha256": "02f2ce19b61412fbe2e212bd17af4791977a809bb02dfcbfb3987b63847142d5"
+  },
+  {
+   "path": "utils/demandSettlement.js",
+   "sha256": "d54f892edcde1725fe8992b894643b5fc706122590143630e6431d1e720161c5"
+  },
+  {
+   "path": "utils/geoAlertRules.js",
+   "sha256": "bca817543918dbf7db142c0bd633870e59f81e0a1f01084992e64fb0c7bb6203"
+  },
+  {
+   "path": "utils/ga4RealtimeConfig.js",
+   "sha256": "429b11b2773e6f2c5b3fb4638092dc56d2054d8e968eb8f2e43103a909947d03"
+  },
+  {
+   "path": "utils/geoAnalyticsFilters.js",
+   "sha256": "646ef5593c09fdd958e7a041fec4004e70b915824cf4b2455036d7f06a10d1de"
+  },
+  {
+   "path": "utils/popupPaymentRecovery.js",
+   "sha256": "a3ce9998401a65bac353757e560d23c59d8b918276254ff3c4f35ea39a8d6ef7"
+  },
+  {
+   "path": "utils/drilldown.js",
+   "sha256": "0a18755afafb953c6421c0df84f7be8daac2b2f7f8dbd3ae37d63c25fcc5676d"
+  },
+  {
+   "path": "utils/returnUrlValidator.js",
+   "sha256": "0d4a8794ef59b58c0143b439ed68cfc0a58e3e61cb72d64f33a677eb6877e1d7"
+  },
+  {
+   "path": "utils/popupPayment.js",
+   "sha256": "3e833c939c68f04a9c851e2b5a9d3d1bcebdf867c3f8144a5434b0323482e559"
+  },
+  {
+   "path": "utils/geoConstants.js",
+   "sha256": "7356debe2818f8d52511e2e8f216c06804de421b565fc859496f4bcc76d7b04c"
+  },
+  {
+   "path": "utils/linePaymentMethods.js",
+   "sha256": "6c0ac6b217e7319e0270173087f56f768d8e19e93da9b4286b031053df1ed0db"
+  },
+  {
+   "path": "utils/lineApiFetch.js",
+   "sha256": "c37e0362c79d65aca6d7b7bec0e39837929fd69e02bfd9d4ddb618cb2aaa2eea"
+  },
+  {
+   "path": "utils/analyticsIdentity.js",
+   "sha256": "9c5245ba83aeec9777235ed04a7aa8c96cdfb73587c1bd1dca6a1321cae1a1aa"
+  },
+  {
+   "path": "utils/popupCheckout.js",
+   "sha256": "e8d2c3fd24eb18f4ce5cc6506275f607847f0025bc87e61f1c81a6969eb75748"
+  },
+  {
+   "path": "utils/cartGeoAttribution.js",
+   "sha256": "9c7f9f13e42caea10d5659c4737dc0417c04c339ccbf88bada89031e0cdde2ff"
+  },
+  {
+   "path": "utils/deviceParser.js",
+   "sha256": "627108afc31cc220245b670195e7720351b9eab193bde7057aa92d0b9d70f0e5"
+  },
+  {
+   "path": "utils/paymentDisplay.js",
+   "sha256": "c872846c45b729c18f08ca5e5736e8b1cb13e960c7eb78ad01506a92d77004b4"
+  },
+  {
+   "path": "utils/orderStatusFlow.js",
+   "sha256": "6600d69957d5ef5dfeb64debc7eff92664eab50eb3dff502f83f63880e8bb0c8"
+  },
+  {
+   "path": "utils/restockNotify.js",
+   "sha256": "61f0b68fc9b4150485a440b913ac4b090235ff876fdf4455166284b5d343ff48"
+  },
+  {
+   "path": "utils/linePayRecovery.js",
+   "sha256": "59ce5b5d71192b2b211424046839ffaeb9e70035264b2823c45d7c1ec59958cc"
+  },
+  {
+   "path": "utils/restockAuto.js",
+   "sha256": "911975761a2f3fe54ee22fb3e10ddc7bee7756da6c95a59f8867b750622a5cb8"
+  },
+  {
+   "path": "utils/lineCounterAllocation.js",
+   "sha256": "57c1c186c9e178e72cb0e288661894fa5127cd731f917fc1436f7a6521cdd38a"
+  },
+  {
+   "path": "utils/dateTime.js",
+   "sha256": "608ebd9461db6e6936b38f66682fd0a5ebdb5b2fd24c82c01c4ec711da154c6d"
+  },
+  {
+   "path": "utils/lineOrderPricing.js",
+   "sha256": "9d13aaa3b1427aa1ce40b3243d5bd3312268600385b347a9190e0ed09a7e8a27"
+  },
+  {
+   "path": "utils/popupOrderStatus.js",
+   "sha256": "6349689c359eaa0ac4a079a3aa945a3c809c82914f6b3362d10dae20fd0b2db8"
+  },
+  {
+   "path": "utils/popupRegion.js",
+   "sha256": "527644731f8a347db528fe0cacd99ad5e1541e0424978ec862c58402cf67a231"
+  },
+  {
+   "path": "utils/migrationUploadLimit.js",
+   "sha256": "366291c3a8c21d59fd458b8c18d5d3596c0d912855d1fe34ab7e10b994b3e4ef"
+  },
+  {
+   "path": "utils/popupOrderLookup.js",
+   "sha256": "c10abed715758cd6c58e94bdd822c98ddbb0411133dc7a8f86f89f5d830e1a17"
+  },
+  {
+   "path": "utils/linePayClient.js",
+   "sha256": "6c6a033a0ff286613fa7caff0d09f724ece4e94972c6e6eb965f39663512c8c5"
+  },
+  {
+   "path": "utils/lineFriendSync.js",
+   "sha256": "c3abc53184601f271d44bdffeed1bb8abb1454bb2ae4687c3aafc0fbbac4f94b"
+  },
+  {
+   "path": "utils/lineMemberSession.js",
+   "sha256": "be466bbb58c0d7bc12bbd8502f97a9933aa9570118c4278b0cf93c42427209c5"
+  },
+  {
+   "path": "utils/popupPickup.js",
+   "sha256": "f3484ffbf0f6073a819f8557ffc525e220d65eb4a5f5cf5242d023052cb47561"
+  },
+  {
+   "path": "utils/cartRecoveryDelivery.js",
+   "sha256": "1c6be6c3625d3ec958d6d9899133677d2a9abee05799051e12434a29070801f5"
+  },
+  {
+   "path": "utils/unitConvert.js",
+   "sha256": "021eb94c7f256643456469ac9d1b9328af775968bf46f281d5cb1a6b4f88c625"
+  },
+  {
+   "path": "utils/cartRecovery.js",
+   "sha256": "3df85486f9cdb539d0eb5f63e39b1e3540da2d52c994e7822ee9bdb4e70ff29e"
+  },
+  {
+   "path": "utils/linePayService.js",
+   "sha256": "8abc32f7aab16a5671e13a89ab17332328ecaed8ba257959c2bab8e21092943d"
+  },
+  {
+   "path": "utils/channelResolver.js",
+   "sha256": "3c5ea46e47d829347bee49da2fc0d98132004615a103c50cb5286515d7568d23"
+  },
+  {
+   "path": "utils/lineMemberAuth.js",
+   "sha256": "45a0174faf9760a8d7a04815cb79f4d2f96ad08b6676045fbd6b4b77071b0fc6"
+  },
+  {
+   "path": "utils/crmActions.js",
+   "sha256": "7191ab2fa3f01f1aef6923f085ecd9ecac387b9bba67c050a7e117711eb5d39f"
+  },
+  {
+   "path": "utils/orderActionToken.js",
+   "sha256": "dd732dbd6e03bade026f94f16931c26eb46c145c2705832da9f53daa9223c0b8"
+  },
+  {
+   "path": "utils/cartSnapshot.js",
+   "sha256": "b51a0ae3b738bc59089c9a2675f122a1ddce5832040254f94a026b09512646bd"
+  },
+  {
+   "path": "utils/restockTracking.js",
+   "sha256": "08c4933139c347d4a084fa68e93a836a1c2b3de4448a57521946e564c1639040"
+  },
+  {
+   "path": "utils/popupRestore.js",
+   "sha256": "ccfb9dbdf7f38fca93ca9ddba21bf536b83e9edfc32ca426ae02d97e977fca78"
+  },
+  {
+   "path": "utils/identityBackfill.js",
+   "sha256": "734ffb1a7224d6108fec097fa7a5be6fd2d398040c56adbb91765ae69eb5eaf6"
+  },
+  {
+   "path": "utils/linePush.js",
+   "sha256": "d9b9656ebcd1b6f15079a647a4513caa2fd724af2d75ea668907bfede4d9bccc"
+  },
+  {
+   "path": "utils/demandExport.js",
+   "sha256": "8c9c8399dc0bbfba9805390c8ff9fb69ecbd2f6d029142b9648d0f18e4420013"
+  },
+  {
+   "path": "utils/rateLimiter.js",
+   "sha256": "87314cc112276222d195320aea9d6e5150a3f422787b19120c3d8609eb72f47b"
+  },
+  {
+   "path": "utils/migrationV2.js",
+   "sha256": "9f07700ca9addcfba081c1153960553ede12e60bf9c996b9621811c793b09e15"
+  },
+  {
+   "path": "utils/authoritativeAdminPointCatalog.js",
+   "sha256": "53abd6b18023efd26d7f35864c35ed6405cd9c6a28d11840975f6b231b629861"
+  },
+  {
+   "path": "utils/taiwanGeoNormalize.js",
+   "sha256": "34e7537656beb2464930fae995d99fc117ed5cbaac45bf49ea105e8ba15809b0"
+  },
+  {
+   "path": "utils/conversionMetricsV2.js",
+   "sha256": "4e4cb356414a0e7257ced71a13ce8d96650bd644956fe057661128f35ba70180"
+  },
+  {
+   "path": "utils/geoAnalyticsQueries.js",
+   "sha256": "d32bbd915fc250ed4add361287333b8b6b8d8527d43c93d96b9a52bc97fe31f3"
+  },
+  {
+   "path": "utils/popupOrderTime.js",
+   "sha256": "6bf086abd95f7098f836b6162f4fa58ac160da147c57608fdc57f659e8f57875"
+  },
+  {
+   "path": "utils/csvSecurity.js",
+   "sha256": "b10b2297160fc192944a0d9f492db3f685d3b35aeffd5ffacefae5f0b03d0af4"
+  },
+  {
+   "path": "utils/deliveryFeeCalc.js",
+   "sha256": "5fcccbf4418e20bd93d06ad602547ee715f86ce5277b86b74d672cd450db4ce7"
+  },
+  {
+   "path": "utils/lineMemberStats.js",
+   "sha256": "bac506a234b64f92013ba541a3829f13ee70e8137717804764b28fd3d75d1a2e"
+  },
+  {
+   "path": "utils/pickupLocation.js",
+   "sha256": "843cd1afff07fa1c8cd10077186d6c694fbfdf1d393420268a0f0d76a9ba7ad7"
+  },
+  {
+   "path": "utils/lineCheckoutHandoff.js",
+   "sha256": "ee78b975255d2c0a13c63cddb72ec97ba6bdf7e2c9b66fde2e3331ad5701fccc"
+  },
+  {
+   "path": "utils/orderIdentity.js",
+   "sha256": "9c8f1942cd82db58afdd98f967b28a73d081ecd9bc5d8b2425b7e7a38a58bc6d"
+  },
+  {
+   "path": "utils/analyticsV2.js",
+   "sha256": "451cae2844714f51875480050b4f29ad32d4344ea11aaf7b5edc624e42d9fa31"
+  },
+  {
+   "path": "utils/clientIpTrustDiagnostic.js",
+   "sha256": "0656533585edde406ce03a5b20e88c4e0397a6c15f7a9373b05f74546681a407"
+  },
+  {
+   "path": "utils/geoLiveCoordinate.js",
+   "sha256": "c2c786de3c9e1f0d52ed7ff50c837ef43ff413066c1a4e3d489fe9e069770bd1"
+  },
+  {
+   "path": "utils/inventoryHelper.js",
+   "sha256": "457d99932753080c424fad93a2b6e6ca15cc885cb11133ff22d018bae35263db"
+  },
+  {
+   "path": "utils/geoFeatureFlags.js",
+   "sha256": "61962a855217b1670b149c0e73bc591c98728ee32ddddd9e5633bca0dcd58a5b"
+  },
+  {
+   "path": "utils/popupSales.js",
+   "sha256": "8ba05fef4bc46960b464326250cf9ebb67a5e0b2010c2df389032a822a2949cb"
+  },
+  {
+   "path": "utils/dashboardAnalytics.js",
+   "sha256": "33fb1757d004870693325c3c3f178740d1ddab14e0f1fdadb6ca58309702272a"
+  },
+  {
+   "path": "utils/geoSanitizer.js",
+   "sha256": "be3f673bdea7b7656572b0866b212bf1ecce397bd9ea5fbcf8e59214ce7209ab"
+  },
+  {
+   "path": "utils/deliveryFeeSuggestedRules.js",
+   "sha256": "5f1bdc3be68c74afce7b664762de8185cfe333b66fe0c99642398254d31ace97"
+  },
+  {
+   "path": "utils/dashboardDate.js",
+   "sha256": "5c501dc4b277dc315dae4f9fe1b46d0bea7a77cb9edc2cf322361189c2c97b36"
+  },
+  {
+   "path": "utils/visitor360.js",
+   "sha256": "8c3fa1e05128d1c3159dd479dc79e3f0b324b2688085b2b8bf5fc39a98e53026"
+  },
+  {
+   "path": "utils/wssBroadcast.js",
+   "sha256": "c53f6b5c2f19287bc7e41dfddcb0cd3bedb15c87601b2adf5aed1c86717f42c5"
+  },
+  {
+   "path": "utils/productDemand.js",
+   "sha256": "677f7540eb2bd125026d0b26efd31d17f53ab6c64a5252edbbace7913de97e60"
+  },
+  {
+   "path": "utils/geoRecommendationViewModel.js",
+   "sha256": "690910b355af0a0b8eebf6c351c43068a11f3c06870f069fc4f3039973fa75b8"
+  },
+  {
+   "path": "utils/geoResolver.js",
+   "sha256": "e778af57ce188a9ae9d6c899f8035bcc542d8ccd7b9b9a25faf435d138eebb16"
+  },
+  {
+   "path": "utils/analyticsHealth.js",
+   "sha256": "9e4172e0387191de7e2095db9f7c12950007a545ae54eabfd014e6fd13cc39cf"
+  },
+  {
+   "path": "utils/geoEventEngine.js",
+   "sha256": "c617e02051586172da4dc9806d614fd5d1076fa3914a0222b4c3dfc3b4ab6954"
+  },
+  {
+   "path": "utils/analyticsLog.js",
+   "sha256": "0086b83306735cc01ad625098e0c320b141554ed9f578c46b34b7d253c760c79"
+  },
+  {
+   "path": "utils/cartRecoveryOrchestration.js",
+   "sha256": "cfdb96ecac2475a736f304af8ddac0b3cc90ada8318dc797ae2a84fdae621df0"
+  },
+  {
+   "path": "utils/geoProviders/base.js",
+   "sha256": "ac13031661b6f9b360d11b4613df9459bc34dd44d633f40f2e09568127a3ebd2"
+  },
+  {
+   "path": "utils/geoProviders/disabled.js",
+   "sha256": "6c280491878b4cd6cfff3d70fa5261347fc0727311ad4b922311827ef1a37120"
+  },
+  {
+   "path": "utils/geoProviders/ipapi.js",
+   "sha256": "335b44518d303f2abc3efe0caf7867bf0db128c672870a3c15a28a9e2bd2a656"
+  },
+  {
+   "path": "utils/geoProviders/index.js",
+   "sha256": "d26dfc4c345622774f8febdc91356c4e75a33e38ccb0563d611cb830be15a917"
+  },
+  {
+   "path": "utils/ga4Geo/normalize.js",
+   "sha256": "34edcc51695a5e18e20688e3072e24aac37c3fb3461d50778917d6924b9811b3"
+  },
+  {
+   "path": "utils/ga4Geo/parseResponse.js",
+   "sha256": "58ceeb54b6d5c4d456c89dea48bb1c2ea5ac4d00086bf68000b6d8a239fb35eb"
+  },
+  {
+   "path": "utils/ga4Geo/requestBuilders.js",
+   "sha256": "3593e8cba41f71828aa26ccb03fb803f64f10aa63376c95fa0ce61b8afeaf56a"
+  },
+  {
+   "path": "utils/ga4Geo/productionAdapter.js",
+   "sha256": "e45c2027b3768cff16aebcfbe90652df54bd97e8a4629dd3d11767dda56e8945"
+  },
+  {
+   "path": "utils/ga4Geo/mockAdapter.js",
+   "sha256": "c4783d8639de4cb5f0a9e8a02e8ac964c4a91eb3d1a16be5b5bc0c1c6dac9645"
+  },
+  {
+   "path": "utils/ga4Realtime/requestPair.js",
+   "sha256": "ac282d0d78d7b6d797ce5b14c1c58181a1cccefe315abbfad3df8f01525c0d38"
+  },
+  {
+   "path": "utils/ga4Realtime/client.js",
+   "sha256": "fd548e2679500e4cbb41f2100d78f104055fc60f8d57665a95133639c6b3d9ab"
+  },
+  {
+   "path": "utils/ga4Realtime/requestBuilder.js",
+   "sha256": "db2735e7be786e6cd2ebcf0660d8ef6aa409216169ad455d5623c19790d68f95"
+  },
+  {
+   "path": "utils/ga4Realtime/index.js",
+   "sha256": "df608fe262b12341acfd80159a67c347c0ebce943a72b3078de5c044fef608b4"
+  },
+  {
+   "path": "utils/ga4Realtime/errors.js",
+   "sha256": "d02596508c5200cb08becb2df000e84dd6856b8d0aa0d0b9dcd625a87d13aaf6"
+  },
+  {
+   "path": "utils/ga4Realtime/connectionTest.js",
+   "sha256": "b1fb7da019605463e4185658b62cb8bdd7ea8f761c20b9b0dc0a0a7d2ece45ba"
+  },
+  {
+   "path": "middleware/adminGuard.js",
+   "sha256": "69d6ff54c089473c3db45d7a3731e4b884a16dc7c6e98393e8fdbf38016e0918"
+  },
+  {
+   "path": "middleware/storeGuard.js",
+   "sha256": "c61fa9201060014daab8f7f8fab3bdbfe3f6f906ae0e4a0bd4b335f4fec1114d"
+  },
+  {
+   "path": "middleware/licenseGuard.js",
+   "sha256": "29bf331f5fab4c95954cfa4531c97dffa36e65211a318b639d9e4bc6d1e13cbc"
+  },
+  {
+   "path": "middleware/featureGate.js",
+   "sha256": "2693488c52ea0261c9053a0a0420aeb767459678d84b1dad6c1cb809dcf10ac9"
+  },
+  {
+   "path": "services/ga4GeoSyncService.js",
+   "sha256": "5602586d4480cfe06a8375da5b5f300a0870d0aef0b06cb3b16aaa3ce1a6411c"
+  },
+  {
+   "path": "services/printService.js",
+   "sha256": "91656a324e1641226f5a3a90d05883fb784f40b8a6763df9ce9e4282cac5638c"
+  },
+  {
+   "path": "public/system-admin.html",
+   "sha256": "4e21be11ac0a33a9813f295dcf136cc6105d545da0a7df8523a9d857c186ed12"
+  },
+  {
+   "path": "public/index.html",
+   "sha256": "1aa11707db217cd1cbbe27105aee6f4b74796b877f6e072fe98d2009f7ed34f4"
+  },
+  {
+   "path": "public/ai-marketing.html",
+   "sha256": "d2dc5859c896a5e7489d410dd588ea68fe1b580a3bc41a69d63ae7d850f552bd"
+  },
+  {
+   "path": "public/license.js",
+   "sha256": "c7637dfbeac9c09c0464dda7195d9dd21faec480aa3aa6fad141da23c1a80aa8"
+  },
+  {
+   "path": "public/line-shipping.html",
+   "sha256": "b2309cc99aa1bf2b6c9d7f084a25ec67186f1695decf3675ceb3402f1132a416"
+  },
+  {
+   "path": "public/ai-marketing/knowledge.html",
+   "sha256": "f85f500e7c7ca405e0411f9d2ff07aa88320a807a4505687219021d93cddba5e"
+  },
+  {
+   "path": "public/ai-marketing/dashboard.html",
+   "sha256": "f2a93f89a5ccdadd4419498a4ad9c1c6d892cf9e1593596d690672e247961e54"
+  },
+  {
+   "path": "public/ai-marketing/coming-soon.html",
+   "sha256": "5e6f39edcd3f0796d22eb3fa97a856118834716b9471239452581b11a814740c"
+  },
+  {
+   "path": "public/ai-marketing/review.html",
+   "sha256": "488202f691f0e5348b77623061213b176d971d333bed517b07b79db90f4994d3"
+  },
+  {
+   "path": "public/ai-marketing/index.html",
+   "sha256": "5b4a9a43a0bf28358dfd374aba50ae1c957984ff17d45f5146a3df7266956fd3"
+  },
+  {
+   "path": "public/ai-marketing/generate.html",
+   "sha256": "d12d7cbe42414cd9f8422165d6f774e28ff65a54474b61110df436cb22aea639"
+  },
+  {
+   "path": "public/ai-marketing/topics.html",
+   "sha256": "ab2fde1ed6a16b4d62b1c1738fe80bebb270ffaeac9bf58a64e2284f85620fe3"
+  },
+  {
+   "path": "public/ai-marketing/analytics.html",
+   "sha256": "b34095649d9745217704adf331a9e4039fb797513c81a0203027f3a76c73476b"
+  },
+  {
+   "path": "public/ai-marketing/settings.html",
+   "sha256": "944787ccb27d3d3e84ad7265f9c7789cfb8f53082f5de1d5f6edd41b67869bcc"
+  },
+  {
+   "path": "public/ai-marketing/prompts.html",
+   "sha256": "9ed6a9e64b9b7dedaa740483a86a58b06c4a4f5a0a0957509156971bc3ef0de6"
+  },
+  {
+   "path": "public/ai-marketing/css/ai-marketing.css",
+   "sha256": "2ad774124b27b68c82c0f988cdcc13473d4e3c2757400681dbd90d0d4d684f28"
+  },
+  {
+   "path": "public/ai-marketing/js/router.js",
+   "sha256": "ee4a5b0607d136c553e1565ca86a8297e1492087ad84b2dbe237a64bcda370e1"
+  },
+  {
+   "path": "public/ai-marketing/js/settings.js",
+   "sha256": "de5679a924205d587fbc7a8e392c3ca6520d9f483609b2eb2cfb1fdfff438e08"
+  },
+  {
+   "path": "public/ai-marketing/js/review.js",
+   "sha256": "4e4ce74922f3a997f3e2d6bf38abcdf02f25b88368e20bdb6780be8b497323ad"
+  },
+  {
+   "path": "public/ai-marketing/js/topics.js",
+   "sha256": "ca51fbef3cf342c4f3a51f0ac14027a7345b529b31c2dbd02853b1fbdcf29ae4"
+  },
+  {
+   "path": "public/ai-marketing/js/comingsoon.js",
+   "sha256": "08b66991612e27948c89d08eccd90c6edd46d6f7142e29bcbd4be0bc69748a90"
+  },
+  {
+   "path": "public/ai-marketing/js/analytics.js",
+   "sha256": "a2dc50ecaf1d0120cad79ddf1f60a952b249e794fd709105ec87279fdfa279bc"
+  },
+  {
+   "path": "public/ai-marketing/js/sidebar.js",
+   "sha256": "f00118239ed068bc4fb8e098b2a5a9dc932b61ed119157f56cfb980fcee5d422"
+  },
+  {
+   "path": "public/ai-marketing/js/shared.js",
+   "sha256": "9bf2a968aa79b1a6c0abd9926beefb8204816433d3586f804cfe37174d81c9be"
+  },
+  {
+   "path": "public/ai-marketing/js/debug.js",
+   "sha256": "bd10f6eb82ed48132efd0a5fd87388835d2c6cba6964ac9459e398a80f0bc388"
+  },
+  {
+   "path": "public/ai-marketing/js/dashboard.js",
+   "sha256": "3f5d853ebd6211f34eb9868e2204935fcbf1cc0808c866b84aa3ac8a9ffe14a2"
+  },
+  {
+   "path": "public/ai-marketing/js/generate.js",
+   "sha256": "edd25d11e65b97095e5e9e7173597eb3e323643fc219195df2dfcc948b401362"
+  },
+  {
+   "path": "public/ai-marketing/js/knowledge.js",
+   "sha256": "fd1af53ddb8592569d8e2108b7a28b3abf204b8e992986a964d66b7ae8f3a224"
+  },
+  {
+   "path": "public/ai-marketing/js/workflow.js",
+   "sha256": "a5cb58c598b08f2897b68146829ef1210c5402ca04b299f09d31391ed1105eab"
+  },
+  {
+   "path": "public/ai-marketing/js/prompts.js",
+   "sha256": "f6552f4903dd4dbea8687acf4358d0f7c5d186d7ea9ae5e622ff46c6fcdac005"
+  },
+  {
+   "path": "public/data/geo/taiwan-districts.geojson",
+   "sha256": "6814631f50fc99c6664829edcb98ba073a100cd74673ef6290d8793d077042d9"
+  },
+  {
+   "path": "public/data/geo/taiwan/manifest.json",
+   "sha256": "bdd969e0cfaf65c2925e1ba099b0248fce1ad74624b1e2f8da484651342d33f1"
+  },
+  {
+   "path": "public/data/geo/taiwan/taoyuan-districts.geojson",
+   "sha256": "474bf8cf10ee4616538a4f729bd809ed7724594b2805e73491846bbe24457e35"
+  },
+  {
+   "path": "public/css/geo-intelligence.css",
+   "sha256": "d2a881e4087a2dcd28bcd701ec61e8a03a9d87252103e38464aa0fd91989e9ed"
+  },
+  {
+   "path": "public/css/migration-v2.css",
+   "sha256": "68f3bea4fbb89048d4e437c5bae3d6f6b645193e42b015661349bc29330cb8bd"
+  },
+  {
+   "path": "public/css/geo-heatmap.css",
+   "sha256": "a97213fec70a29a326fb31a667055aaaff762818b210fcdd66dae7e208aee84e"
+  },
+  {
+   "path": "public/css/geo-ga4-realtime-layer.css",
+   "sha256": "1228cd1ba0afcbabe44c48911191a2624b1631140360a67de984fc9e21a9bec1"
+  },
+  {
+   "path": "public/css/geo-map-settings.css",
+   "sha256": "d98ec9df00d5db9d1a9bd28a22dfe8bc43b233812b4b109fbd65a6541131da9c"
+  },
+  {
+   "path": "public/css/main.css",
+   "sha256": "713818bf1ffc965786ec7d5a799ebbaf39fa9f8040f61f329d91b1915acae6e3"
+  },
+  {
+   "path": "public/css/geo-live-layer.css",
+   "sha256": "fd2e089325ffd36b57cde300b27c0efefa0a9f8b32164113c4b9e9f60de6d7f4"
+  },
+  {
+   "path": "public/css/geo-ga4-settings.css",
+   "sha256": "5a0da473713990fed01d59fc3326a3f3dde448fe73b252b34e721b57ffb77f91"
+  },
+  {
+   "path": "public/css/geo-visitor-layer.css",
+   "sha256": "0d51db64c0f7a5ba33128efa75534bbc0ffd5a1bfe4cad8589d03418c7ddc0d3"
+  },
+  {
+   "path": "public/css/geo-marker-renderer.css",
+   "sha256": "47918f22799617ebec4636b665fe8217b8357cde06620c07dfa203abe2a53b36"
+  },
+  {
+   "path": "public/css/product-detail-modal.css",
+   "sha256": "d4e295b19003da1a397b064eb7be8c627345a3abfc627cf03ec896781ecbf9f5"
+  },
+  {
+   "path": "public/css/geo-ga4-h1.css",
+   "sha256": "cda023845706585591363e5f3cf0c9b07d3348dc6b2926d4dfdf1d201f72f28a"
+  },
+  {
+   "path": "public/css/popup-order.css",
+   "sha256": "5e9dc74ef228680c1ca40a788c10912c50c7352593ecaf59fbe62385772c6711"
+  },
+  {
+   "path": "public/css/vendor/MarkerCluster.css",
+   "sha256": "614dea0a98ff3f4ead74f04918f6b1d1b9ba435c25b5fc23b21a394d1e3e4d87"
+  },
+  {
+   "path": "public/css/vendor/MarkerCluster.Default.css",
+   "sha256": "61258232d98d64dc2a7b1e02130d67421bc5b9bda5994eef70228ff97570c170"
+  },
+  {
+   "path": "public/js/phone-utils.js",
+   "sha256": "3cd280b0d9a166ead3f17ec4f5999cb03a52f824294552bcfa557cdb26109616"
+  },
+  {
+   "path": "public/js/geo-range-resolver.js",
+   "sha256": "ae6851d4febe422aef3f93fec60b8103c408e02deabcdc7063b89793af213eca"
+  },
+  {
+   "path": "public/js/delivery-free-progress.js",
+   "sha256": "3284336b5cc88178238e32631819b27413aadab7fc15dc0f513b6d83c831d53c"
+  },
+  {
+   "path": "public/js/geo-range-control.js",
+   "sha256": "8395bef4f11266c2f0fa32c2a6a6e01ce8497dce5c2b076c9ea51b677c6cf81d"
+  },
+  {
+   "path": "public/js/geo-ga4-h1-panel.js",
+   "sha256": "44fbb670b204a7e2cbe888b75ee8ed0c0a93c912dfa44907a97ccb5e9b9f1ed6"
+  },
+  {
+   "path": "public/js/geo-heatmap.js",
+   "sha256": "c8898a3c469890b7d3e036937cb01f747cece4dafc22e8eac070abce2556f67d"
+  },
+  {
+   "path": "public/js/geo-live-coordinate.js",
+   "sha256": "331c10f7bd8e9c7e94de7d2bf452fcb0daab7eaef78f2cc733cd2bbe8b26ffac"
+  },
+  {
+   "path": "public/js/app.js",
+   "sha256": "9e87858b2be472c55e5304932c9ccae8c243cf6cacf922bf00d7b059f3b5a89d"
+  },
+  {
+   "path": "public/js/analytics-attribution.js",
+   "sha256": "462e368838c7d97eb68c56403c138a2c87ca43a988e900c5f7b3054d2544ce64"
+  },
+  {
+   "path": "public/js/geo-live-layer.js",
+   "sha256": "b2b5b547e40f07c33360c1b2c48d2041a96910ab842058eedcc61adc9b2569d1"
+  },
+  {
+   "path": "public/js/coupons.js",
+   "sha256": "48c4aefc7bfb6bbde8d321ab4a39338bbd048ed62c74ebf9cdb4d61cf9694b24"
+  },
+  {
+   "path": "public/js/geo-heatmap-ui.js",
+   "sha256": "7ff36f7ae354e5499341b8ebe52f18571f24001167718457f0bfdcbbb92a9a2c"
+  },
+  {
+   "path": "public/js/analytics-v2.js",
+   "sha256": "311fa829897d0289d9e299ee298abe4641d4a917c798edaeb1a824a62aa381e8"
+  },
+  {
+   "path": "public/js/geo-ga4-dashboard-layer.js",
+   "sha256": "948787cf33f014e229fed2d54466ca497cc4187d0279736a5b516d372d8fae82"
+  },
+  {
+   "path": "public/js/geo-marker-renderer.js",
+   "sha256": "4268a52a7340b2b9f54c0533280682a94877f7cf2eed7eb641ca9c1c90581e68"
+  },
+  {
+   "path": "public/js/product-detail-modal.js",
+   "sha256": "d36410fb7d6b35bf295ce0e8eb59a64cabe09073eaee79a2c885c92c7463a791"
+  },
+  {
+   "path": "public/js/analytics-platforms.js",
+   "sha256": "1609778e2ebf77da7572850818cffa430cdb9cfd579ee1b420ae8f3ced501207"
+  },
+  {
+   "path": "public/js/line-member-gate.js",
+   "sha256": "eff9b8fa50050f6c8744f8e17f4ee99c46ce5dd63efd161b42d76448c59804ec"
+  },
+  {
+   "path": "public/js/geo-visitor-layer.js",
+   "sha256": "336947f9bd51e79aef6fd800902b40af0a0f636b44356857ff6fcb47aa5f929d"
+  },
+  {
+   "path": "public/js/geo-ga4-settings.js",
+   "sha256": "139f28635aabcebb1d21713e6e582225299b8bf0a7dd040f4740ea252e4ed510"
+  },
+  {
+   "path": "public/js/geo-intelligence-map.js",
+   "sha256": "9997c0b84a867e27b11a1a499b06de0b83f78403dd9feba401a6edbc49f1970d"
+  },
+  {
+   "path": "public/js/qrcode.min.js",
+   "sha256": "87bc33a2b39b503589da2e0cfde6d1e3d51aba7d09859f1366ffae0abcdc3067"
+  },
+  {
+   "path": "public/js/geo-ga4-realtime-layer.js",
+   "sha256": "56f6a25c768d7b9492435a3102f4d5519f983256c0279c4d3104b63da814b019"
+  },
+  {
+   "path": "public/js/migration-v2.js",
+   "sha256": "ca9e5b52871e92fd5c5f4ae67370f7d0d2f74f35b923f7ff0bcfbb2ca072d138"
+  },
+  {
+   "path": "public/js/date-time-format.js",
+   "sha256": "f4b65ea0e76f8a4cd03e80f2b990abe33efe31a55436433dc7b6a1cd14826eb2"
+  },
+  {
+   "path": "public/js/geo-map-settings.js",
+   "sha256": "f7ab62d8c163d015b342a29dae7098e27cd7e32a36a6ca999e32e19134510d1b"
+  },
+  {
+   "path": "public/js/geo-intelligence.js",
+   "sha256": "0266dc4d4da01ef147df0436c9ce3f1636f1c33d4f14587dd2ab65374a5cff96"
+  },
+  {
+   "path": "public/js/vendor/leaflet.markercluster.js",
+   "sha256": "5dd1ecd9f1d13fef43b6b69dfdc041a8cb63028b88e5a90afeacb687582f3449"
+  },
+  {
+   "path": "public/js/vendor/leaflet-heat.js",
+   "sha256": "a89148e0b6fa3cc26824925296928aca0fd3756327dc266e2d8d0a30d61d437d"
+  }
+ ],
+ "not_run": [
+  "真機（LINE 內建瀏覽器）",
+  "真實 LINE 登入／LIFF",
+  "真實 LINE Pay／Sandbox",
+  "需要歷史版本目錄的升級腳本 14 個",
+  "外送情境的實際畫面送單（需地址定位與運費）"
+ ]
+}
