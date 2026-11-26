@@ -154,6 +154,9 @@ const sessVal = (tok) => JSON.stringify({ member_session: tok, display_name: '�
             window.__samples.push({ t: Math.round(performance.now() - window.__t0), vis, btn: btn ? btn.textContent : null,
               rowTxt: row ? row.textContent : null, rowH: row ? Math.round(row.getBoundingClientRect().height) : null,
               cardH: card ? Math.round(card.getBoundingClientRect().height) : null, hb: hbVis ? hb.textContent : null,
+              // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：另取樣商品卡位置與數量列在卡片內的位置（P3-4 新斷言用）
+              cardY: card ? Math.round(card.getBoundingClientRect().top + window.scrollY) : null,
+              ftY: card && card.querySelector('.prod-footer') ? Math.round(card.querySelector('.prod-footer').getBoundingClientRect().top - card.getBoundingClientRect().top) : null,
               hbY: hbVis ? Math.round(hb.getBoundingClientRect().top + window.scrollY) : null });
           };
           setInterval(sample, 40);
@@ -220,11 +223,20 @@ const sessVal = (tok) => JSON.stringify({ member_session: tok, display_name: '�
         const preReg = S.filter((s) => s.vis && fr != null && s.t < fr);
         assert(preReg.every((s) => !isReg(s.btn)), 'P3-3 本人資料取得前不顯示任何本人份數', '');
         const dH = visRange(S, 'cardH');
-        assert(dH != null && dH <= 2, 'P3-4 一般入口→已登記入口：商品卡高度不跳動（≤2px）', JSON.stringify({ dH }));
+        // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（需求 3：已登記商品移除底部管理整列與留白、改為照片鈴鐺）
+        //   舊斷言：dH ≤ 2（一般入口→已登記入口，商品卡高度不變；當時兩者都是同高的整列按鈕）。
+        //   新斷言：已登記後整列依規格移除（入口列高度最終為 0，不是只把文字隱藏），卡片高度與數量列位置會在確認本人登記時改變「一次」，
+        //           幅度不超過移除的整列（列高＋上方間距）；商品卡本身的位置不跳動（≤2px），之後不再變動、不重建商品卡。
+        //   （這是規格衝突下的調整：舊斷言要求高度完全不變，與「刪除管理整列及多餘留白」無法同時成立。）
+        const dY = visRange(S, 'cardY'); const dF = visRange(S, 'ftY'); const lastRow = S[S.length - 1].rowH;
+        const vS = S.filter((s) => s.vis && s.ftY != null); let ftChanges = 0; for (let i = 1; i < vS.length; i++) if (Math.abs(vS[i].ftY - vS[i - 1].ftY) > 2) ftChanges++;
+        const maxRow = Math.max(...S.filter((s) => s.vis && s.rowH != null).map((s) => s.rowH));
+        assert(dY != null && dY <= 2 && dF != null && dF <= maxRow + 6 && dH <= maxRow + 6 && ftChanges <= 1 && lastRow === 0,
+          'P3-4 一般入口→已登記入口：管理整列移除（高度 0）；卡片位置不跳動（≤2px），數量列只隨整列移除變動一次且不超過移除的列高', JSON.stringify({ dH, dY, dF, ftChanges, maxRow, lastRow }));
         const hbS = S.filter((s) => s.vis);
         const hbFirst = hbS.find((s) => s.hb != null);
-        assert(hbFirst && hbFirst.t - fv <= 800 && hbS.filter((s) => s.t >= hbFirst.t).every((s) => s.hb != null && s.hbY === hbFirst.hbY) && /📋 我的補貨登記/.test(S[S.length - 1].hb || ''),
-          'P3-5 頁首「📋 我的補貨登記」首屏即有穩定位置，不因等待本人資料而跳動', JSON.stringify({ fv, hbFirst, last: S[S.length - 1] }));
+        assert(hbFirst && hbFirst.t - fv <= 800 && hbS.filter((s) => s.t >= hbFirst.t).every((s) => s.hb != null && s.hbY === hbFirst.hbY) && /🔔 我的補貨登記/.test(S[S.length - 1].hb || ''),
+          'P3-5 頁首「🔔 我的補貨登記」（R54.4 需求 3：圖示由 📋 改為 🔔）首屏即有穩定位置，不因等待本人資料而跳動', JSON.stringify({ fv, hbFirst, last: S[S.length - 1] }));
         assert(cartN === 1 && L.st.errors.length === 0, 'P3-6 本人資料載入中仍可正常加入購物車、無 JavaScript 錯誤', JSON.stringify({ cartN, e: L.st.errors }));
         await L.context.close(); }
       // P4 本人登記 API 失敗：一般入口可用、不顯示本人資料、不誤稱「沒有登記」
@@ -292,8 +304,8 @@ const sessVal = (tok) => JSON.stringify({ member_session: tok, display_name: '�
           submit: (document.getElementById('dmSubmit') || {}).textContent, disc: (document.getElementById('dmDisclaimer') || {}).textContent, txt: document.getElementById('demandPanel').innerText,
           hb: (document.getElementById('myDemandsBtn') || {}).textContent, btn: (document.querySelector('#dr-' + 706 + ' button.demand-btn') || {}).textContent }));
         const disc = ui.disc || '';
-        assert(ui.desc[0] === '留下想買的份數，讓我們安排備貨。目前僅提供補貨登記，不會發送 LINE 通知。' && !ui.consent && ui.submit === '送出補貨登記' && ui.btn === '補貨登記' && ui.hb === '📋 我的補貨登記',
-          'P11-1 通知未啟用：入口「補貨登記」、說明、無通知勾選、「送出補貨登記」、頁首「📋 我的補貨登記」', JSON.stringify(ui));
+        assert(ui.desc[0] === '留下想買的份數，讓我們安排備貨。目前僅提供補貨登記，不會發送 LINE 通知。' && !ui.consent && ui.submit === '送出補貨登記' && ui.btn === '補貨登記' && ui.hb === '🔔 我的補貨登記',
+          'P11-1 通知未啟用：入口「補貨登記」、說明、無通知勾選、「送出補貨登記」、頁首「🔔 我的補貨登記」（R54.4 需求 3：圖示由 📋 改為 🔔）', JSON.stringify(ui));
         assert(/不代表訂單成立/.test(disc) && /不保留商品/.test(disc) && /補貨時間尚未確定/.test(disc) && /實際供應以下單時為準/.test(disc), 'P11-2 保留：登記不代表訂單成立、不保留商品、補貨時間尚未確定、實際供應以下單時為準', disc);
         assert(!/補貨通知我|立即通知|已訂閱|訂閱通知/.test(ui.txt), 'P11-3 通知未啟用時沒有訂閱或「立即通知」承諾', ui.txt.slice(0, 300));
         await L.page.click('#dmSubmit'); await sleep(1200);

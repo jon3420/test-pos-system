@@ -537,10 +537,15 @@ function checkManualExpect(name, st, ss) {
         // 詳情入口
         await L.page.evaluate((id) => openProductDetail(id), PID); await sleep(300);
         const det = await L.page.evaluate(() => ({ add: document.querySelector('.pdm-add-btn')?.disabled, label: document.querySelector('.pdm-add-btn')?.textContent, demand: document.querySelector('.pdm-demand-btn')?.textContent }));
-        assert(det.add === true && det.label === '暫停販售' && det.demand === '已登記 2 份・管理登記', 'U10 商品詳情：加入停用（暫停販售），提供登記管理入口', JSON.stringify(det));
-        await L.page.click('.pdm-demand-btn'); await sleep(400);
+        // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（需求 5：已登記商品詳情移除「已登記 N 份・管理登記」，管理集中在商品卡照片鈴鐺與頁首清單）
+        //   舊斷言：det.demand === '已登記 2 份・管理登記'（詳情提供管理入口），並由詳情的 .pdm-demand-btn 進入管理。
+        //   新斷言：詳情加入停用（暫停販售）且不再有管理按鈕；商品卡有鈴鐺；由鈴鐺進入管理（表單帶入 2 份、可取消）——份數與取消斷言不變。
+        det.bell = await L.page.evaluate((id) => !!document.querySelector(`#pc-${id} .demand-bell`), PID);
+        assert(det.add === true && det.label === '暫停販售' && det.demand === undefined && det.bell, 'U10 商品詳情：加入停用（暫停販售），詳情不再顯示管理按鈕（管理改由商品卡鈴鐺）', JSON.stringify(det));
+        await L.page.evaluate(() => ProductDetailModal.close()); await sleep(300);
+        await L.page.click(`#pc-${PID} .demand-btn`); await sleep(400);
         const mgr = await L.page.evaluate(() => ({ pdm: ProductDetailModal.isOpen(), ov: document.getElementById('demandOverlay').classList.contains('show'), qty: document.getElementById('dmQty')?.textContent, cancel: !!document.getElementById('dmCancel') }));
-        assert(!mgr.pdm && mgr.ov && mgr.qty === '2' && mgr.cancel, 'U11 從詳情進入管理：關閉詳情、表單帶入 2 份並可取消', JSON.stringify(mgr));
+        assert(!mgr.pdm && mgr.ov && mgr.qty === '2' && mgr.cancel, 'U11 從商品卡鈴鐺進入管理：不開詳情、表單帶入 2 份並可取消', JSON.stringify(mgr));
         await L.page.click('#dmCancel'); await sleep(900);
         const afterCancel = await L.page.textContent(`#pc-${PID} .demand-btn`);
         const rows2 = await dbRowsLiveAll(C, 'SELECT status FROM product_demand_requests');

@@ -154,7 +154,7 @@ img{max-width:100%;display:block}
 .prod-price{font-size:16px;font-weight:700;color:var(--g)}
 .prod-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .card-act{display:flex;align-items:center;gap:6px}
-.card-in-cart{font-size:12px;font-weight:700;color:var(--g);background:#f0faf4;border:1px solid #c8ecd6;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.card-in-cart{font-size:14px;font-weight:700;color:#333;min-width:20px;text-align:center;white-space:nowrap} /* R54.4：只顯示數字（與快速點餐的數字同樣式） */
 .add-btn{width:30px;height:30px;border-radius:50%;background:var(--g);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;transition:.1s;-webkit-tap-highlight-color:transparent}
 .add-btn:active{transform:scale(.9)}
 .qty-ctrl{display:flex;align-items:center;gap:6px}
@@ -343,6 +343,13 @@ img{max-width:100%;display:block}
 @media (prefers-reduced-motion:reduce){.demand-ph{animation:none}}
 .demand-btn{width:100%;min-height:30px;padding:5px 6px;border-radius:8px;border:1.5px solid var(--g);background:#fff;color:var(--g);font-size:12px;font-weight:700;line-height:1.25;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 .demand-btn.is-registered{background:#f0faf4;border-style:dashed}
+/* R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：已登記商品 → 照片右上角鈴鐺；底部入口列收合（不佔高度、無留白） */
+.demand-row.is-bell{position:static;margin:0;height:0;min-height:0;padding:0}
+.demand-btn.demand-bell{position:absolute;top:6px;right:6px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--g);border-style:solid;background:rgba(255,255,255,.96);display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,.28)}
+.demand-btn.demand-bell::before{content:"🔔";font-size:17px;line-height:1}
+.demand-btn.demand-bell::after{content:"";position:absolute;inset:-6px;border-radius:50%} /* 點擊範圍外擴到約 48px */
+.demand-vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.prod-card.has-demand-bell .tag-capsule:not(.tag-mode-cap){top:48px}
 .demand-btn:active{transform:scale(.97)}
 .qty-ctrl-blocked .plus,.qty-ctrl .plus[aria-disabled="true"]{background:#cfcfcf;color:#fff;cursor:not-allowed}
 /* 商品詳情的想買登記入口（樣式放在本頁，不修改共用的 product-detail-modal.css） */
@@ -420,7 +427,7 @@ img{max-width:100%;display:block}
     <div class="hdr-btns">
       <button class="hdr-btn" onclick="openQuerySheet()">🔍 查詢訂單</button>
       <button class="hdr-btn" onclick="openMyOrders()">📜 我的訂單</button>
-      <button class="hdr-btn" id="myDemandsBtn" style="display:none" onclick="openMyDemandsSheet()">📋 我的補貨登記</button>
+      <button class="hdr-btn" id="myDemandsBtn" style="display:none" onclick="openMyDemandsSheet()">🔔 我的補貨登記</button>
     </div>
   </div>
   <div class="shop-card">
@@ -705,7 +712,9 @@ const LINE_STORE_ID = new URLSearchParams(window.location.search).get('store_id'
 // C4.5：補貨通知連結診斷（只在記憶體；只有階段與次數，不含網址、權杖、會員 session 或任何識別碼）
 const _restockLinkDiag={ role:_restockLiffPrimary?'liff_primary':'page', liff_init:0, shop_fetch:0, product_ref_fetch:0, product_open:0, url_cleanup:0, fallback:'', stages:[] };
 try{ Object.defineProperty(window,'__RESTOCK_LINK_DIAG__',{ get:()=>JSON.parse(JSON.stringify(_restockLinkDiag)) }); }catch(e){}
-function _rlDiag(stage){ try{ _restockLinkDiag.stages.push(stage); if(_restockLinkDiag.stages.length>30) _restockLinkDiag.stages.shift(); }catch(e){} }
+function _rlDiag(stage){ try{ _restockLinkDiag.stages.push(stage); if(_restockLinkDiag.stages.length>30) _restockLinkDiag.stages.shift(); }catch(e){}
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：真機診斷用——只保存非敏感原因碼（導覽種類、階段、階段序列），不含網址、權杖、會員或追蹤識別
+  try{ if(_restockLinkDiag.role==='page' && (_restockLink || _restockLinkDiag.stages.length)) sessionStorage.setItem('restock_link_diag_'+LINE_STORE_ID, JSON.stringify({ nav:_restockLinkDiag.nav||'', phase:_restockLinkDiag.phase||'', ref_fail:_restockLinkDiag.ref_fail||'', stages:_restockLinkDiag.stages.slice(-15), at:Date.now() })); }catch(e){} }
 let _pageLeaving=false;
 try{ window.addEventListener('pagehide',()=>{ _pageLeaving=true; }); window.addEventListener('beforeunload',()=>{ _pageLeaving=true; }); }catch(e){}
 
@@ -1207,7 +1216,7 @@ async function _initLineMemberGateFromShopData(d){
 //   committed ：還原回應已開始套用（同步檢查通過的那一刻）→ 不再接受取消，避免「取消與套用交錯」。
 // 取消還原 ≠ 登入／好友驗證成功；會員與結帳要求照舊由 Gate 與送單流程把關。
 // ══════════════════════════════════════════════════════════════════════
-const _identityRestore={ pending:false, skipped:false, cancelled:false, closed:false, committed:false, gen:1, timer:null };
+const _identityRestore={ pending:false, skipped:false, cancelled:false, closed:false, committed:false, gen:1, timer:null, ended:false };
 function _pageNeedsIdentityRestore(){
   try{ return !!_recoveryResumeToken || !!(_getCheckoutParamsFromUrl().cartToken); }catch(e){ return false; }
 }
@@ -1256,7 +1265,7 @@ function _skipIdentityRestore(){
   const btn=document.getElementById('restoreSkipBtn'); if(btn) btn.remove();
 }
 function _endIdentityRestoreLock(){
-  _identityRestore.pending=false;
+  _identityRestore.pending=false; _identityRestore.ended=true; // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：補貨通知在還原結束後接續
   if(_identityRestore.timer){ clearTimeout(_identityRestore.timer); _identityRestore.timer=null; }
   const b=document.getElementById('restorePendingBanner'); if(!b) return;
   if(_identityRestore.skipped) setTimeout(()=>{ try{ b.remove(); }catch(e){} },4000); // 保留「已略過」說明片刻
@@ -7823,11 +7832,12 @@ function buildCard(p){
   // fix18-10-hotfix30-A 第十一點：兩種模式皆可買時不顯示模式標籤；只有一種可買時，
   // 照片右下角顯示小膠囊「僅外送」/「僅外帶」，讓客人在還沒選取餐方式前就知道限制。
   const modeOnlyCapsuleHtml = (!isSoldOut && (onlyTakeout || onlyDelivery))
-    ? `<div class="tag-capsule" style="bottom:6px;right:6px;top:auto;background:#607d8b">${onlyTakeout?'僅外帶':'僅外送'}</div>` : '';
+    ? `<div class="tag-capsule tag-mode-cap" style="bottom:6px;right:6px;top:auto;background:#607d8b">${onlyTakeout?'僅外帶':'僅外送'}</div>` : '';
 
   // fix18-10-hotfix30-B5-R5.4-G1.6-GA4-H1.4.6：tabindex/role/onkeydown 讓鍵盤使用者
   // 也能用 Enter／Space 開啟商品詳情（本輪新增需求：鍵盤操作至少支援 Enter/Space）。
-  return `<div class="prod-card" id="pc-${p.id}" tabindex="0" role="button" aria-label="查看${esc(name)}詳情" onclick="onProdCardClick(event,${p.id})" onkeydown="onProdCardKeydown(event,${p.id})"><div class="prod-img-wrap${imgDimmed?' img-dimmed':''}">${imgHtml}<div class="prod-ph" ${img?'style="display:none"':''}>🍽️</div>${ribbonHtml}${capsuleHtml}${modeOnlyCapsuleHtml}</div><div class="prod-body"><div class="prod-name">${esc(name)}</div>${spec?`<div class="prod-spec">${esc(spec)}</div>`:''}<div class="status-row">${statusRowHtml}</div>${stockBadge}<div class="prod-desc">${esc(desc)}</div><div class="prod-footer"><span class="prod-price">$${price}</span>${footer}</div>${_demandEntryHtml(p, v)}</div></div>`;
+  const _bellCls = _demandEntryModel(p, v).kind==='bell' ? ' has-demand-bell' : ''; // R54.4：照片右上角鈴鐺時，右上行銷膠囊下移
+  return `<div class="prod-card${_bellCls}" id="pc-${p.id}" tabindex="0" role="button" aria-label="查看${esc(name)}詳情" onclick="onProdCardClick(event,${p.id})" onkeydown="onProdCardKeydown(event,${p.id})"><div class="prod-img-wrap${imgDimmed?' img-dimmed':''}">${imgHtml}<div class="prod-ph" ${img?'style="display:none"':''}>🍽️</div>${ribbonHtml}${capsuleHtml}${modeOnlyCapsuleHtml}</div><div class="prod-body"><div class="prod-name">${esc(name)}</div>${spec?`<div class="prod-spec">${esc(spec)}</div>`:''}<div class="status-row">${statusRowHtml}</div>${stockBadge}<div class="prod-desc">${esc(desc)}</div><div class="prod-footer"><span class="prod-price">$${price}</span>${footer}</div>${_demandEntryHtml(p, v)}</div></div>`;
 }
 // R54.4／MBV2-HF1-C3：商品卡 footer 單一來源（buildCard／updateProductCard 共用）。
 //   可加購（現在可買或可預約且預購未滿）→ [+] 或 [-] qty [+]
@@ -7839,8 +7849,9 @@ function _cardFooterHtml(p, v){
   const canAdd = (!v.isSoldOut || v.canPreorderNextDay) && !v.preorderFullBlocked;
   // R54.4／MBV2-HF1-C6.2：「先看商品再加購」——商品列表不直接增減購物車：＋開啟商品詳情，只顯示已加入數量
   //（減少／移除在購物車操作）。單一外層元素，供 updateProductCard() 局部替換。
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：數量只顯示數字（購物車內該商品的實際份數），不再顯示「已加入 N 份」文字
   if(getLineOrderAddMode()==='detail_first'){
-    const inCart=qty>0?`<span class="card-in-cart" data-in-cart="${qty}">已加入 ${qty} 份</span>`:'';
+    const inCart=qty>0?`<span class="card-in-cart qnum" data-in-cart="${qty}" aria-label="購物車已有 ${qty} 份">${qty}</span>`:'';
     if(canAdd) return `<div class="card-act">${inCart}<button class="add-btn" id="ab-${p.id}" aria-label="查看並選擇份數" onclick="onCardPlus(${p.id},event)">+</button></div>`;
     if(qty>0) return `<div class="card-act">${inCart}</div>`;
     return '';
@@ -7981,8 +7992,9 @@ function openProductDetail(id, openOpts) {
   const maxReason = _c62MaxReason(id, maxQty); // C6.2：加號停用時顯示的原因
 
   // R54.4／MBV2-HF1-C3：詳情的想買登記入口（與商品卡同一判斷；只在不能加入時出現）
-  // R54.4／MBV2-HF1-C3.1：本人已有登記時，即使商品可購買也提供「管理登記」
-  const demand = (_demandManageAllowed(p.id) || (detailBlocked && _demandEntryAllowed(p, v))) ? _demandButtonModel(p) : null;
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：已登記商品不再在詳情顯示「已登記 N 份・管理登記」（管理集中在商品卡鈴鐺與頁首清單）；
+  //   尚未登記、不能加入且符合登記條件的商品，原有新登記入口保留。
+  const demand = _pdDetailDemand(p, v, detailBlocked);
 
   let _addedOnce = false; // C6.2：同一次開啟只加入一次（連點、「已加入」顯示期間再點不重複加入）
   const _scope = _c62NewDetailScope(p.id); // C6.2 ASYNC_SCOPE：本次詳情開啟的操作範圍（開啟識別、商品、會員版本、店別、取餐／日期）
@@ -7994,6 +8006,8 @@ function openProductDetail(id, openOpts) {
   }, {
     onDemand: function () { openDemandSheet(p.id, 'detail'); },
     onBundle: function () { openDemandBundleSheet('detail'); },
+    // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：按下「一起加入」當下重新計算；已全部補足 → 不開啟、留在詳情並隱藏入口
+    bundleGuard: function () { return _pdBundleGuard(_tok); },
     onOpen: function () { _trackViewItem(p, name, price); },
     onAddToCart: function (prod, qty) {
       if (_addedOnce) return true;
@@ -8018,7 +8032,12 @@ function openProductDetail(id, openOpts) {
     },
   });
   _scope.tok = _tok;
-  _pdDetailCtx = { token: _tok, pid: p.id, ms: _currentMemberSession() };
+  _pdDetailCtx = { token: _tok, pid: p.id, ms: _currentMemberSession(), bundleLabel: _pdm.bundle ? _pdm.bundle.label : null };
+}
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：詳情的補貨登記入口——只提供「尚未登記」商品的新登記（不能加入且符合登記條件時）
+function _pdDetailDemand(p, v, detailBlocked){
+  if(_demandManageAllowed(p.id)) return null;
+  return (detailBlocked && _demandEntryAllowed(p, v || computeProductSaleView(p))) ? _demandButtonModel(p) : null;
 }
 // R54.4／MBV2-HF1-C6.2：詳情「能否加入、最多再加幾份」（與 openProductDetail 相同判斷；晚到的本人資料重算用）
 function _pdDetailAvailability(p){
@@ -8696,22 +8715,27 @@ function _demandButtonModel(p){
   }
   return { label:_demandCopy().btn, registered:false };
 }
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：本人仍有有效登記 → 照片右上角鈴鐺（kind:'bell'，取代底部「已登記 N 份・管理登記」整列）；
+//   尚未登記且符合登記條件 → 保留可見的新登記按鈕（kind:'btn'）。鈴鐺只依後端確認、屬於目前會員的本人資料（_pdMine），與購物車數量無關。
 function _demandEntryModel(p, v){
-  if(_demandManageAllowed(p.id) || _demandEntryAllowed(p, v)) return { kind:'btn', m:_demandButtonModel(p) };
+  if(_demandManageAllowed(p.id)) return { kind:'bell', m:_demandButtonModel(p) };
+  if(_demandEntryAllowed(p, v)) return { kind:'btn', m:_demandButtonModel(p) };
   if(_pdEntryPending(p, v)) return { kind:'ph' };
   return { kind:'none' };
 }
 function _demandEntryInnerFromModel(p, e){
   if(e.kind==='ph') return `<span class="demand-ph" aria-hidden="true"></span>`;
+  // 鈴鐺：圖示以 CSS 呈現；按鈕文字（登記份數與「管理登記」）只作為無障礙名稱，不佔版面
+  if(e.kind==='bell') return `<button type="button" class="demand-btn is-registered demand-bell" data-demand-pid="${p.id}" title="我的補貨登記" onclick="onDemandBtnClick(event,${p.id})" onkeydown="event.stopPropagation()"><span class="demand-vh">${esc(e.m.label)}</span></button>`;
   if(e.kind!=='btn') return '';
   const m=e.m;
   return `<button type="button" class="demand-btn${m.registered?' is-registered':''}" data-demand-pid="${p.id}" onclick="onDemandBtnClick(event,${p.id})" onkeydown="event.stopPropagation()">${esc(m.label)}</button>`;
 }
-function _demandEntryKey(e){ return e.kind==='btn' ? 'b:'+(e.m.registered?'r:':'g:')+e.m.label : e.kind; }
+function _demandEntryKey(e){ return e.kind==='btn' ? 'b:'+(e.m.registered?'r:':'g:')+e.m.label : e.kind==='bell' ? 'bell:'+e.m.label : e.kind; }
 function _demandEntryInner(p, v){ return _demandEntryInnerFromModel(p, _demandEntryModel(p, v)); }
 function _demandEntryHtml(p, v){
   const e=_demandEntryModel(p, v);
-  return `<div class="demand-row" id="dr-${p.id}" data-k="${esc(_demandEntryKey(e))}"${e.kind==='ph'?' aria-busy="true"':''}>${_demandEntryInnerFromModel(p, e)}</div>`;
+  return `<div class="demand-row${e.kind==='bell'?' is-bell':''}" id="dr-${p.id}" data-k="${esc(_demandEntryKey(e))}"${e.kind==='ph'?' aria-busy="true"':''}>${_demandEntryInnerFromModel(p, e)}</div>`;
 }
 // 局部更新：內容相同就不動（保留焦點），不同才替換入口列內容
 function _refreshDemandRow(p, v){
@@ -8721,6 +8745,8 @@ function _refreshDemandRow(p, v){
   if(row.getAttribute('data-k')===k) return;
   row.setAttribute('data-k', k);
   if(e.kind==='ph') row.setAttribute('aria-busy','true'); else row.removeAttribute('aria-busy');
+  row.classList.toggle('is-bell', e.kind==='bell');
+  try{ const card=row.closest('.prod-card'); if(card) card.classList.toggle('has-demand-bell', e.kind==='bell'); }catch(err){}
   row.innerHTML=_demandEntryInnerFromModel(p, e);
 }
 function _refreshAllDemandRows(){
@@ -8771,6 +8797,9 @@ async function _initProductDemand(gatePromise){
   if(_pdPendingGet() && !_pdResumeDone) _startPendingWatch();
   _pdWireIdentityWatch();
 }
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：顧客在「讀取逾時」後按重新載入——不沿用卡住的那一次查詢，重新查詢一次
+//（卡住的舊查詢之後才回應時，依既有世代檢查視為過期，不覆蓋新的結果）
+function _pdForceReloadMine(){ _pdMineGen++; return _pdReloadMine(); }
 async function _pdReloadMine(){
   // 同一 session、同一世代、尚未完成的查詢：共用，不重複送出
   const ms=_currentMemberSession();
@@ -8786,6 +8815,7 @@ async function _pdReloadMineInner(){
   _refreshAllDemandRows();
   _pdAfterMine();
   _pdDetailRefresh(); // C6.2：詳情已開啟時，晚到的本人登記只更新同一次開啟（顧客已調整數量時不改數量）
+  _pdBundleEntriesSyncSoon(); // R54.4：本人資料（含訂單狀態造成的已購買／訂購中）更新後，入口與數字同步
   return r;
 }
 // 本人資料更新後：只重畫「正在等待本人資料」的表單或清單，不打斷正在填寫的表單
@@ -8811,7 +8841,8 @@ function _pdWireIdentityWatch(){
     if(!_pdIdentityOk) return;
     const ms=_currentMemberSession();
     if(ms!==_pdMineSettledFor && !(ms===null && _pdMineState==='none')){
-      if(ms) _pdReloadMine(); else { _pdMineValid(); _pdMineSettledFor=null; _pdMineState='none'; _refreshAllDemandRows(); }
+      // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：換會員時立即作廢上一位會員的鈴鐺／入口（不等新會員資料回來）
+      if(ms){ _pdReloadMine(); _refreshAllDemandRows(); } else { _pdMineValid(); _pdMineSettledFor=null; _pdMineState='none'; _refreshAllDemandRows(); }
       _pdDetailRefresh(); // C6.2：換帳號／登出時，詳情上一位會員的登記份數立即移除
     }
   };
@@ -8925,8 +8956,59 @@ function _pdSettleInfoHtml(m){
   if(!q.settled && !q.reserved) return '';
   return `<p class="dm-desc" id="dmSettleInfo" style="font-size:13px;color:#14532d">原登記 ${q.reg} 份・已購買 ${q.settled} 份${q.reserved?`・訂購中 ${q.reserved} 份`:''}・尚待購買 ${q.toBuy} 份</p>`;
 }
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：「一起加入」候選＝本次仍需補入的份數 > 0 的本人登記
+//   本次仍需補入 = max(0, 尚待購買（沿用後端／_pdQty 的已購買、訂購中扣除） − 購物車已有份數)，即 _pdNeedFor(pid).need。
+//   完整本人登記清單（_pdMineList）不受影響：購物車已放足的登記仍保留在清單、不刪除、不標成完成、不扣份數。
+//   入口數字＝候選「商品種類數」。日期不同或需要選日期的真實需求仍是候選，由一起加入畫面處理。
 function _pdBundleCandidates(excludePid){
-  return _pdMineList().filter(m=>(excludePid==null || String(m.product_id)!==String(excludePid)) && _pdQty(m).toBuy>0);
+  return _pdMineList().filter(m=>{
+    if(excludePid!=null && String(m.product_id)===String(excludePid)) return false;
+    const n=_pdNeedFor(m.product_id);
+    return !!(n && n.need>0);
+  });
+}
+function _pdBundleLabel(n){ return `我的登記商品，一起加入（${n}）`; }
+// 按下任一「一起加入」入口的當下重新計算（畫面可能尚未更新）：已沒有需要補入的商品 → 不開啟一起加入畫面，
+// 更新目前畫面上的入口（隱藏），維持顧客目前畫面。回傳 true＝可以開啟。
+function _pdBundleGuard(detailTok){
+  const ok=_pdMineValid() && _pdBundleCandidates(null).length>0;
+  if(!ok){ _rlDiag('bundle_stale'); _pdBundleEntriesSync(); if(detailTok!=null) _pdBundleSyncDetail(true); }
+  return ok;
+}
+// 購物車加減、清空、還原、本人資料更新後：同步目前畫面上的「一起加入」入口與數字（只動入口，不重建畫面、不改數量）
+let _pdBundleSyncQueued=false;
+function _pdBundleEntriesSyncSoon(){ if(_pdBundleSyncQueued) return; _pdBundleSyncQueued=true; setTimeout(()=>{ _pdBundleSyncQueued=false; _pdBundleEntriesSync(); },0); }
+function _pdBundleEntriesSync(){
+  try{
+    const st=_demandSheetState;
+    if(st && st.view==='list' && document.getElementById('demandOverlay')?.classList.contains('show')) _pdBundleSyncListBtn();
+    _pdBundleSyncDetail(false);
+  }catch(e){}
+}
+function _pdBundleSyncListBtn(){
+  const list=document.getElementById('dmList'); if(!list) return; // 清單尚未以有效資料顯示：等清單本身重畫
+  const n=_pdBundleCandidates(null).length;
+  let b=document.getElementById('dmBundleBtn');
+  if(!n){ if(b) b.remove(); return; }
+  if(!b){
+    b=document.createElement('button'); b.type='button'; b.className='dm-submit'; b.id='dmBundleBtn'; b.style.margin='6px 0 4px';
+    b.onclick=_pdListBundleClick; list.parentNode.insertBefore(b, list);
+  }
+  const t='🛒 '+_pdBundleLabel(n); if(b.textContent!==t) b.textContent=t;
+}
+function _pdListBundleClick(){ if(!_pdBundleGuard(null)) return; openDemandBundleSheet('my_list'); }
+// 詳情：只更新同一次開啟的詳情（已加入後不再更新）；排除當前商品的既有設計維持
+function _pdBundleSyncDetail(force){
+  const c=_pdDetailCtx; if(!c) return;
+  const cur=(window.ProductDetailModal && ProductDetailModal.current) ? ProductDetailModal.current() : null;
+  if(!cur || cur.token!==c.token || cur.added) return;
+  const n=_pdMineValid() ? _pdBundleCandidates(c.pid).length : 0;
+  const want=n ? { label:_pdBundleLabel(n) } : null;
+  const have=c.bundleLabel===undefined ? undefined : c.bundleLabel;
+  const wl=want ? want.label : null;
+  if(!force && have!==undefined && have===wl) return;
+  c.bundleLabel=wl;
+  ProductDetailModal.update(c.token, { bundle:want });
 }
 function _pdDetailModel(p, detailBlocked, maxQty){
   const out={ demandNote:null, startQty:null, qtyInLabel:false, bundle:null };
@@ -8952,7 +9034,7 @@ function _pdDetailModel(p, detailBlocked, maxQty){
     out.demandNote=lines;
   }
   const others=_pdBundleCandidates(p.id);
-  if(others.length) out.bundle={ label:`我的登記商品，一起加入（${others.length}）` };
+  if(others.length) out.bundle={ label:_pdBundleLabel(others.length) };
   return out;
 }
 // 晚到的本人登記（或換帳號）只更新同一次開啟的詳情；顧客已調整數量或已加入時不改數量
@@ -8963,7 +9045,9 @@ function _pdDetailRefresh(){
   const p=(allProducts||[]).find(x=>String(x.id)===String(c.pid)); if(!p) return;
   const av=_pdDetailAvailability(p);
   const m=_pdDetailModel(p, av.detailBlocked, av.maxQty);
-  ProductDetailModal.update(c.token, { demandNote:m.demandNote, qtyInLabel:m.qtyInLabel, bundle:m.bundle, maxQty:av.maxQty, startQty:m.startQty || 1 });
+  ProductDetailModal.update(c.token, { demandNote:m.demandNote, qtyInLabel:m.qtyInLabel, bundle:m.bundle, maxQty:av.maxQty, startQty:m.startQty || 1,
+    demand:_pdDetailDemand(p, null, av.detailBlocked) }); // R54.4：晚到的本人資料確認已登記 → 移除新登記入口（管理改由鈴鐺）
+  c.bundleLabel=m.bundle ? m.bundle.label : null;
   c.ms=_currentMemberSession();
 }
 // 一次驗證、一次加入 n 份（共用 checkCartIncrement；不足則整次不加入）。opts.batch：由呼叫端統一更新畫面
@@ -9137,7 +9221,9 @@ function openDemandBundleSheet(source){
   }
 }
 function _pdBundleItems(){
-  return _pdBundleCandidates(null).concat(_pdMineList().filter(m=>_pdQty(m).toBuy<=0 && (_pdQty(m).reserved>0 || Number(cart[m.product_id]?.qty||0)>0)));
+  // R54.4：候選（仍需補入）在前；其餘「尚待購買已在購物車／訂購中」的登記照舊列出並說明原因（不可勾選）
+  const cand=_pdBundleCandidates(null); const ids=new Set(cand.map(m=>String(m.product_id)));
+  return cand.concat(_pdMineList().filter(m=>!ids.has(String(m.product_id)) && (_pdQty(m).toBuy>0 || _pdQty(m).reserved>0 || Number(cart[m.product_id]?.qty||0)>0)));
 }
 // 勾選商品在選定日期的共同方式（只提示，不切換）
 function _pdBundleModeNote(model, st){
@@ -9166,7 +9252,7 @@ function _renderDemandBundle(msg, isErr){
   if(!loggedIn) body=`<p class="dm-desc">${_demandAuthExpired?'LINE 會員登入已過期，請重新登入。':'請先以 LINE 會員登入，才能讀取你的補貨登記。'}</p><button type="button" class="dm-login" id="dmLoginBtn">${_demandAuthExpired?'重新以 LINE 登入':'以 LINE 登入'}</button>`;
   else if(!valid && _pdMineState==='error') body=`<p class="dm-desc" id="dbError">暫時無法取得你的補貨登記，請稍後再試。</p><button type="button" class="dm-login" id="dbRetry">重新載入</button>`;
   else if(!valid) body=`<p class="dm-desc" id="dbLoading">正在確認你的補貨登記…</p>`;
-  else if(!items.length) body=`<p class="dm-desc" id="dbEmpty">目前沒有需要加入購物車的登記商品。</p>`;
+  else if(!items.length || (!_pdBundleCandidates(null).length && !(st.result && st.result.failed.length))) body=`<p class="dm-desc" id="dbEmpty">${items.length?'你的登記商品都已在購物車或訂購中，目前不需要再加入。':'目前沒有需要加入購物車的登記商品。'}</p>`;
   else {
     model=_pdBundleModel(st, items);
     const { rows, dates, sel, cc, sw } = model;
@@ -9290,6 +9376,8 @@ function _ensureDemandOverlay(){
 // 使用者明確關閉（✕ 或點遮罩）→ 一併消耗待恢復紀錄
 function closeDemandSheet(){
   _restockIntentCancel('closed'); // 顧客主動關閉：較早尚未完成的通知自動開啟失效
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：由通知開啟、尚未以有效資料顯示就被關閉 → 記為「已取消」（重新整理不再自動開啟）
+  try{ const s0=_demandSheetState; if(s0 && s0.view==='list' && s0.restock && !s0.restock.shown) _restockMarkState(s0.restock.link, 'cancelled'); }catch(e){}
   const ov=document.getElementById('demandOverlay');
   if(ov) ov.classList.remove('show');
   _demandSheetState=null;
@@ -9435,7 +9523,9 @@ async function openMyDemandsSheet(opts){
   _demandSheetState=st;
   _ensureDemandOverlay().classList.add('show');
   _renderMyDemandsList();
-  if(_currentMemberSession() && _pdIdentityOk){ if(!_pdMineValid()) _pdMineState='loading'; _renderMyDemandsList(); await Promise.all([_pdReloadMine(), _pdLoadHistory()]); }
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：由通知開啟時，本人資料遲遲沒有回應 → 改顯示「讀取逾時」與重新載入（不無聲停在載入中；不算開啟成功）
+  if(st.restock){ setTimeout(()=>{ if(_demandSheetState===st && document.getElementById('demandOverlay')?.classList.contains('show') && _currentMemberSession() && !_pdMineValid() && _pdMineState==='loading'){ st.timedOut=true; _restockLinkDiag.list_timeout=(_restockLinkDiag.list_timeout||0)+1; _rlDiag('list_timeout'); _renderMyDemandsList(); } }, RESTOCK_LIST_TIMEOUT_MS); }
+  if(_currentMemberSession() && _pdIdentityOk){ if(!_pdMineValid()) _pdMineState='loading'; _renderMyDemandsList(); await Promise.all([(opts && opts.forceReload) ? _pdForceReloadMine() : _pdReloadMine(), _pdLoadHistory()]); }
   if(_demandSheetState===st && document.getElementById('demandOverlay')?.classList.contains('show')) _renderMyDemandsList();
 }
 function _renderMyDemandsList(msg, isErr){
@@ -9452,9 +9542,10 @@ function _renderMyDemandsList(msg, isErr){
   let body;
   if(!loggedIn) body=`<p class="dm-desc">${_demandAuthExpired?'LINE 會員登入已過期，請重新登入。':(rs?'請先以 LINE 會員登入，才能查看你的補貨登記。':'請先以 LINE 會員登入。')}</p><button type="button" class="dm-login" id="dmLoginBtn">${_demandAuthExpired?'重新以 LINE 登入':'以 LINE 登入'}</button>`;
   else if(!valid && _pdMineState==='error') body=`<p class="dm-desc" id="dmListError">暫時無法取得你的補貨登記，請稍後再試。</p><button type="button" class="dm-login" id="dmRetryList">重新載入</button>`;
+  else if(!valid && lst && lst.timedOut && _pdMineState==='loading') body=`<p class="dm-desc" id="dmListTimeout">讀取你的補貨登記逾時，網路可能不穩，請重新載入。</p><button type="button" class="dm-login" id="dmRetryList">重新載入</button>`;
   else if(!valid) body=`<p class="dm-desc" id="dmListLoading">載入中…</p>`;
   else if(!items.length) body=`<p class="dm-desc" id="dmListEmpty">目前沒有有效的補貨登記。</p>`;
-  else body=`${_pdBundleCandidates(null).length?`<button type="button" class="dm-submit" id="dmBundleBtn" style="margin:6px 0 4px">🛒 我的登記商品，一起加入（${_pdBundleCandidates(null).length}）</button>`:''}<div id="dmList">${items.map(d=>{ const q=_pdQty(d);
+  else body=`${_pdBundleCandidates(null).length?`<button type="button" class="dm-submit" id="dmBundleBtn" style="margin:6px 0 4px">🛒 ${esc(_pdBundleLabel(_pdBundleCandidates(null).length))}</button>`:''}<div id="dmList">${items.map(d=>{ const q=_pdQty(d);
       // C6.2：原登記／已完成／訂購中／尚待購買
       const nums=(q.settled||q.reserved)?`<br><span class="dm-settle" style="font-size:12px;color:#14532d">已購買 ${q.settled}・訂購中 ${q.reserved}・尚待購買 ${q.toBuy}</span>`:'';
       const isPin=pinned && String(d.product_id)===String(rs.pid);
@@ -9486,11 +9577,12 @@ function _renderMyDemandsList(msg, isErr){
     <p class="dm-note" id="dmDisclaimer">${esc(DEMAND_COPY.disclaimer)}</p>`;
   panel.querySelector('#dmClose').onclick=closeDemandSheet;
   const lb=panel.querySelector('#dmLoginBtn'); if(lb) lb.onclick=_demandLogin;
-  const rb=panel.querySelector('#dmRetryList'); if(rb) rb.onclick=()=>{ openMyDemandsSheet(rs?{ restock:rs }:undefined); };
+  const rb=panel.querySelector('#dmRetryList'); if(rb) rb.onclick=()=>{ const tm=!!(lst && lst.timedOut); openMyDemandsSheet(rs?{ restock:rs, forceReload:tm }:(tm?{ forceReload:true }:undefined)); };
   const cs=panel.querySelector('#dmContinueShop'); if(cs) cs.onclick=closeDemandSheet;
   if(rs && loggedIn && valid) _restockListShown(lst); // 以目前會員的有效資料實際顯示後才記錄開啟
+  else if(rs && !loggedIn && !rs.displayed){ rs.displayed=true; _restockMarkState(rs.link, 'displayed'); _rlDiag('list_login_entry'); } // R54.4：登入入口已呈現（不算開啟成效）
   panel.querySelectorAll('.dm-manage-btn').forEach(b=>{ b.onclick=(e)=>{ e.stopPropagation(); openDemandSheet(b.getAttribute('data-pid'),'my_list'); }; });
-  const bb=panel.querySelector('#dmBundleBtn'); if(bb) bb.onclick=()=>openDemandBundleSheet('my_list'); // C6.2
+  const bb=panel.querySelector('#dmBundleBtn'); if(bb) bb.onclick=_pdListBundleClick; // C6.2；R54.4：按下前重新計算
 }
 // C6.2：本人已完成的登記（歷史）；綁定讀取當時的 session，換帳號即作廢
 let _pdHist=null;
@@ -9734,6 +9826,9 @@ function _restockMemoLiffInit(liff){
 }
 async function _restockLiffPrimaryRedirect(){
   _rlDiag('primary_start');
+  // R54.4 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX：一次導向頁是本次明確點擊的起點——先建立本次 attempt，
+  // 最終頁即使以 LIFF 登入回呼（code＋liffClientId → continue）到達，也承接本次、不被前一次的紀錄擋住。
+  try{ const inner=_parseRestockLinkParams(_restockLiffPrimary.inner); if(inner && !inner.invalid && inner.ref) _restockBeginAttempt(inner); }catch(e){}
   const loadingText=(t)=>{ try{ const el=document.querySelector('#loading p'); if(el) el.textContent=t; }catch(e){} };
   loadingText('正在開啟通知的商品…');
   const withTimeout=(pr,ms,code)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(code)),ms))]);
@@ -9767,7 +9862,7 @@ async function _restockLiffPrimaryRedirect(){
 }
 function _restockStartRefFetch(){
   if(_restockRefPromise || !_restockLink || _restockLink.invalid || !_restockLink.ref) return;
-  if(_pageNeedsIdentityRestore()) return;
+  if(_pageNeedsIdentityRestore() && !_identityRestore.ended) return; // 還原優先：還原流程結束後（_initRestockDeepLink 接續時）才讀取
   _restockLinkDiag.product_ref_fetch++; _rlDiag('product_ref_fetch');
   _restockRefPromise=apiFetch('/api/product-demand/product-ref?ref='+encodeURIComponent(_restockLink.ref),{cache:'no-store'})
     .then(x=>x.json()).then(j=>({ ok:true, json:j })).catch(()=>({ ok:false }));
@@ -9787,11 +9882,62 @@ function _restockIsContinuation(){ return _restockNavKind==='reload' || _restock
 // 同一分頁內，同一次開啟的重新整理／返回／登入返回不再重複開啟商品（去重範圍含通知批次 rt，不同批次的相同商品不互相擋住）
 const RESTOCK_OPENED_KEY='restock_link_opened_'+LINE_STORE_ID;
 function _restockLinkKey(){ return _restockLink ? [_restockLink.rt||'',_restockLink.ref,_restockLink.mode,_restockLink.date].join('|') : ''; }
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：去重紀錄只在「結果確定」時寫入，並記錄是哪一種結果：
+//   st:'shown'     本人清單已以目前會員的有效資料實際顯示（_restockListShown）
+//   st:'displayed' 清單已呈現給尚未登入（或登入過期）的顧客，畫面上是登入入口（不是本人資料；不算開啟成效）
+//   st:'cancelled' 顧客主動關閉本次通知開啟的清單、關閉通知入口，或在等待期間自行開啟清單
+//   等待、延後（顯示通知入口）、讀取失敗或逾時都「不寫入」——之後的必要接續（登入返回、還原完成）照常開啟，重新整理也可重試。
+//   沒有 st 的舊紀錄（上一版寫入）視為 'shown'，與上一版行為相同。
+//   去重只套用在「同一次開啟的延續」：重新整理／返回 → 'shown'、'displayed'、'cancelled' 都不再自動開啟；
+//   登入返回（continue）→ 只有 'shown' 才不再開啟（登入入口、已取消或未完成的操作不會擋住登入後的接續）。
+function _restockKeyOf(link){ return link ? [link.rt||'',link.ref,link.mode||'',link.date||''].join('|') : ''; }
 function _restockAlreadyOpened(){
   if(!_restockIsContinuation()) return false; // 使用者新的一次開啟：一律開啟
-  try{ const o=JSON.parse(sessionStorage.getItem(RESTOCK_OPENED_KEY)||'null'); return !!(o && o.k===_restockLinkKey() && Date.now()-Number(o.at)<30*60*1000); }catch(e){ return false; }
+  try{
+    const o=JSON.parse(sessionStorage.getItem(RESTOCK_OPENED_KEY)||'null');
+    if(!(o && o.k===_restockLinkKey() && Date.now()-Number(o.at)<30*60*1000)) return false;
+    const st=o.st||'shown';
+    if(_restockNavKind==='continue') return st==='shown';
+    return st==='shown' || st==='cancelled' || st==='displayed';
+  }catch(e){ return false; }
 }
-function _restockMarkOpened(){ try{ sessionStorage.setItem(RESTOCK_OPENED_KEY, JSON.stringify({ k:_restockLinkKey(), at:Date.now() })); }catch(e){} }
+// R54.4 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX：每一次「明確開啟」是一個 attempt（本次開啟）。
+//   - 新的一次明確點擊（navigate；LIFF 一次導向頁也算）→ 產生新的 attempt 識別 a，並把同一筆紀錄改寫為
+//     { k, at, st:'pending', a }：前一次的 shown／displayed／cancelled 只屬於前一次，不再擋住本次的必要接續。
+//   - 必要導向、LINE 登入返回、重新整理、返回（continue／reload／back_forward）→ 承接紀錄中的 a（同一次開啟）；
+//     本次的完成（shown）、登入入口（displayed）、取消（cancelled）、登入接續資料與開啟成效 open_key 都以同一個 a 為範圍。
+//   - 'pending'：本次已開始、尚未有結果；重新整理／登入返回都不會被它擋住。
+//   - 舊格式（只有 k／at）與上一輪格式（有 st、沒有 a）照舊讀取：視為「前一次」的結果，只擋同一次開啟的延續。
+//   - a 為隨機 32 字元，只存在本分頁 sessionStorage（鍵含店別）；不含會員憑證、付款憑證或任何個資，30 分鐘後不再承接。
+let _restockAttemptId=null;
+function _restockReadOpened(){ try{ return JSON.parse(sessionStorage.getItem(RESTOCK_OPENED_KEY)||'null'); }catch(e){ return null; } }
+function _restockBeginAttempt(link){
+  const k=_restockKeyOf(link); if(!k) return null;
+  const a=_rtUuid();
+  try{ sessionStorage.setItem(RESTOCK_OPENED_KEY, JSON.stringify({ k, at:Date.now(), st:'pending', a })); }catch(e){}
+  _rlDiag('attempt_new');
+  return a;
+}
+// 同一次開啟的延續：承接紀錄中的 attempt（沒有 a 的舊紀錄 → null，沿用舊規則）
+function _restockInheritAttempt(link){
+  const o=_restockReadOpened(); const k=_restockKeyOf(link);
+  if(o && k && o.k===k && o.a && Date.now()-Number(o.at)<30*60*1000){ _rlDiag('attempt_continue'); return String(o.a); }
+  return null;
+}
+function _restockMarkState(link, st){
+  try{
+    const k=_restockKeyOf(link); if(!k) return;
+    const o=_restockReadOpened();
+    // 紀錄屬於另一次開啟（attempt 不同）→ 不沿用它的狀態
+    const sameAttempt=!!(o && o.k===k && (!_restockAttemptId || !o.a || o.a===_restockAttemptId));
+    // 同一次開啟內的優先順序：已顯示 > 已取消 > 已呈現登入入口 > 等待中（不降級）
+    if(st!=='shown' && sameAttempt){ const cur=o.st||'shown';
+      if(cur==='shown' || (st==='displayed' && cur==='cancelled') || cur===st) return; }
+    const rec={ k, at:Date.now(), st }; const a=_restockAttemptId || (sameAttempt && o.a) || '';
+    if(a) rec.a=a;
+    sessionStorage.setItem(RESTOCK_OPENED_KEY, JSON.stringify(rec));
+  }catch(e){}
+}
 // 會員 Gate 可能帶顧客離開本頁（LINE 登入）時，等 Gate 結束且登入畫面關閉後才開啟商品，
 // 避免「先開商品、登入導向、回來又開一次」。一般首屏不受影響（商品列表早已顯示）。
 function _restockGateMayIntercept(){
@@ -9821,8 +9967,9 @@ function _restockWaitGateOverlay(maxMs){
 // ══════════════════════════════════════════════════════════════════════
 const RESTOCK_LIST_PENDING_KEY='restock_list_pending_'+LINE_STORE_ID;
 const RESTOCK_LIST_PENDING_TTL_MS=10*60*1000;
+const RESTOCK_LIST_TIMEOUT_MS=12000; // 通知開啟清單後，本人資料逾時提示的等待時間
 function _restockListPendingSet(link){
-  try{ if(link && link.ref) sessionStorage.setItem(RESTOCK_LIST_PENDING_KEY, JSON.stringify({ ref:link.ref, mode:link.mode||'', date:link.date||'', rt:link.rt||'', at:Date.now() })); }catch(e){}
+  try{ if(link && link.ref){ const v={ ref:link.ref, mode:link.mode||'', date:link.date||'', rt:link.rt||'', at:Date.now() }; if(_restockAttemptId) v.a=_restockAttemptId; sessionStorage.setItem(RESTOCK_LIST_PENDING_KEY, JSON.stringify(v)); } }catch(e){} // R54.4：登入接續承接本次 attempt
 }
 function _restockListPendingGet(){
   try{
@@ -9833,15 +9980,42 @@ function _restockListPendingGet(){
   }catch(e){ return null; }
 }
 function _restockListPendingConsume(){ try{ sessionStorage.removeItem(RESTOCK_LIST_PENDING_KEY); }catch(e){} }
-// 其他畫面（購物車、商品詳情、其他登記視窗、結帳）已開啟時不搶畫面：改顯示提示與入口
+// 顧客自己正在操作的畫面（購物車、商品詳情、其他登記視窗、結帳）已開啟時不搶畫面：改顯示提示與入口
+// R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：登入／好友 Gate 與還原結果提示屬於「必要流程」，不在這裡判斷——
+//   由 _restockSystemOverlay() 等它關閉後接續開啟（不再把通知降級成入口並記為已開啟）。
 function _restockScreenBusy(){
   try{
     if(document.getElementById('demandOverlay')?.classList.contains('show')) return true;
     if(document.getElementById('cartSheet')?.classList.contains('show')) return true;
     if(document.querySelector('.pdm-overlay.pdm-open')) return true;
-    if(document.getElementById('lineMemberGate')) return true;
   }catch(e){}
   return false;
+}
+// 必要流程的畫面：LINE 會員／好友 Gate、購物車還原結果提示
+function _restockSystemOverlay(){
+  try{ return !!(document.getElementById('lineMemberGate') || document.getElementById('recoveryNoticeOverlay')); }catch(e){ return false; }
+}
+// 等待必要流程畫面關閉（顧客按登入離開本頁 → false；本次開啟已失效 → false）
+function _restockWaitSystemOverlay(alive){
+  return new Promise((resolve)=>{
+    const tick=()=>{
+      if(_pageLeaving || !alive()) return resolve(false);
+      if(!_restockSystemOverlay()) return resolve(true);
+      setTimeout(tick,200);
+    };
+    tick();
+  });
+}
+// 身分／購物車還原（Recovery／Handoff）進行中：等還原流程結束（_endIdentityRestoreLock）後接續
+function _restockWaitIdentityRestore(alive){
+  return new Promise((resolve)=>{
+    const tick=()=>{
+      if(_pageLeaving || !alive()) return resolve(false);
+      if(!_identityRestore.pending) return resolve(true);
+      setTimeout(tick,200);
+    };
+    tick();
+  });
 }
 function _restockNoticeWithList(text, ctx){
   _restockNotice(text);
@@ -9851,6 +10025,8 @@ function _restockNoticeWithList(text, ctx){
     b.style.cssText='border:1.5px solid #06C755;background:#fff;color:#06C755;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap';
     b.onclick=()=>{ try{ el.remove(); }catch(e){} openMyDemandsSheet({ restock:ctx }); };
     el.insertBefore(b, el.lastElementChild);
+    // 顧客關閉通知入口＝取消本次通知開啟（重新整理不再自動開啟；顧客再點通知仍會開啟）
+    const x=el.lastElementChild; if(x) x.onclick=()=>{ try{ el.remove(); }catch(e){} _restockMarkState(ctx && ctx.link, 'cancelled'); _rlDiag('notice_dismissed'); };
   }catch(e){}
 }
 let _restockListCtx=null;
@@ -9870,6 +10046,8 @@ function _restockIntentCancel(reason){
   it.cancelled=true; it.reason=reason||'cancel';
   _restockLinkDiag.intent_cancelled=(_restockLinkDiag.intent_cancelled||0)+1; _rlDiag('intent_cancelled');
   const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
+  // 顧客主動關閉／自行開啟清單：記為「已取消」（重新整理、返回不再自動開啟）；身分改變不記錄（不替另一位會員做決定）
+  if(it.link && (reason==='closed' || reason==='manual_open')) _restockMarkState(it.link, 'cancelled');
 }
 function _restockIntentAlive(it){
   if(!it || it.cancelled || it.done || it!==_restockOpenIntent || _pageLeaving) return false;
@@ -9878,28 +10056,56 @@ function _restockIntentAlive(it){
   if(!it.ms0 && ms) it.ms0=ms; // 首次辨識（未登入 → 登入）屬於同一次開啟
   return true;
 }
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：通知開啟的階段（it.phase，只在記憶體；診斷用非敏感原因碼）
+//   wait_restore → 身分／購物車還原進行中（還原優先；結束後接續，不再永久略過）
+//   wait_gate    → 會員 Gate 初始化／背景辨識（有界等待）
+//   wait_ref     → 讀取本次通知商品對照（有界等待；失敗／逾時照常開清單並說明）
+//   wait_overlay → 登入／好友 Gate、還原結果提示仍在畫面上：等它關閉後接續（顧客按登入離開本頁 → 返回後的最終頁接續）
+//   deferred     → 顧客正在操作購物車／商品詳情／其他登記畫面：不搶畫面，顯示通知入口（不記為已開啟）
+//   showing      → 已開啟清單；以目前會員的有效資料實際顯示時才記錄「已顯示」與開啟成效（_restockListShown）
+//   cancelled    → 顧客關閉／自行開啟清單／身分改變：舊回應不再開啟
+// ══════════════════════════════════════════════════════════════════════
 async function _initRestockDeepLink(gatePromise){
-  if(_restockDeepLinkDone) return;
+  if(_restockDeepLinkDone) return; // 同一頁的重複初始化不重複開啟
   let resumed=false;
   // 登入返回（同一次開啟的延續）且網址已在登入前整理：以登入前記下的本次入口接續
+  let pendAttempt=null;
   if(!_restockLink && _restockNavKind==='continue'){
     const pend=_restockListPendingGet();
-    if(pend){ _restockLink={ ref:pend.ref, mode:pend.mode||'', date:pend.date||'', rt:pend.rt||'' }; resumed=true; _rlDiag('list_resume'); }
+    if(pend){ _restockLink={ ref:pend.ref, mode:pend.mode||'', date:pend.date||'', rt:pend.rt||'' }; resumed=true; pendAttempt=pend.a||null; _rlDiag('list_resume'); }
   }
   if(!_restockLink) return;
   _restockDeepLinkDone=true;
-  if(_pageNeedsIdentityRestore()) return; // Recovery／Handoff 還原優先，不同時開啟清單
+  try{ _restockLinkDiag.nav=_restockNavKind; }catch(e){}
   if(_restockLink.invalid || !_restockLink.ref){ _restockNotice('通知連結無效，你可以從頁首「我的補貨登記」或商品列表查看。'); return; }
   if(!resumed && _restockAlreadyOpened()){ _rlDiag('already_opened'); return; }
   const link=_restockLink;
-  const it={ gen:++_restockOpenGenSeq, ms0:_currentMemberSession()||null, cancelled:false, done:false };
+  // R54.4 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX：確定本次開啟（attempt）的範圍
+  if(resumed) _restockAttemptId=pendAttempt || _restockInheritAttempt(link);
+  else if(_restockIsContinuation()){
+    _restockAttemptId=_restockInheritAttempt(link);
+    // 延續頁卻找不到本通知的任何紀錄（例如分頁狀態已清除）：視為本次開啟的開始
+    if(!_restockAttemptId){ const o=_restockReadOpened(); if(!(o && o.k===_restockKeyOf(link))) _restockAttemptId=_restockBeginAttempt(link); }
+  }
+  else _restockAttemptId=_restockBeginAttempt(link);
+  try{ _restockLinkDiag.attempt=_restockAttemptId ? 'scoped' : 'legacy'; }catch(e){}
+  const it={ gen:++_restockOpenGenSeq, ms0:_currentMemberSession()||null, cancelled:false, done:false, phase:'start', link };
   _restockOpenIntent=it;
-  _restockNotice('正在開啟你的補貨登記…');
-  { const n0=document.getElementById('restockNotice'); if(n0) n0.dataset.intent=String(it.gen); }
+  const setPhase=(ph)=>{ it.phase=ph; _restockLinkDiag.phase=ph; _rlDiag(ph); };
+  const showWaiting=()=>{ _restockNotice('正在開啟你的補貨登記…'); const n0=document.getElementById('restockNotice'); if(n0) n0.dataset.intent=String(it.gen); };
   const dead=()=>{ if(_restockIntentAlive(it)) return false; if(!it.cancelled && it===_restockOpenIntent) it.cancelled=true; const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove(); return true; };
+  const alive=()=>_restockIntentAlive(it);
+  // Recovery／Handoff 還原優先：不同時開啟清單；還原流程結束後接續（原本在這裡直接 return，之後不再接續）
+  if(_identityRestore.pending){
+    setPhase('wait_restore');
+    if(!(await _restockWaitIdentityRestore(alive))){ dead(); return; }
+    if(dead()) return;
+  }
+  showWaiting();
   _restockStartRefFetch();
   if(gatePromise && _restockGateMayIntercept()){
-    _rlDiag('wait_gate');
+    setPhase('wait_gate');
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,8000))]); }catch(e){}
     if(dead()) return;
     if(!(await _restockWaitGateOverlay(0))) return; // 顧客按登入離開本頁：返回後的最終頁才開啟
@@ -9910,16 +10116,26 @@ async function _initRestockDeepLink(gatePromise){
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,4000))]); }catch(e){}
     if(dead()) return;
   }
+  setPhase('wait_ref');
   const rr=_restockRefPromise ? await Promise.race([_restockRefPromise, new Promise(r=>setTimeout(()=>r({ ok:false, timeout:true }),6000))]) : { ok:false };
   if(dead()) return; // 舊回應（成功、失敗、非 JSON 或逾時）在意圖失效後到達：不開啟、不標記、不記錄
-  it.done=true;
   const d=rr && rr.ok && rr.json && rr.json.success ? rr.json.data : null;
   const refState = !d ? 'error' : (d.found ? 'found' : 'not_available');
-  const ctx={ link, pid: d && d.found ? Number(d.product_id) : null, refState, resumed, tracked:false };
+  if(!d) _restockLinkDiag.ref_fail=rr && rr.timeout ? 'timeout' : 'error';
+  const ctx={ link, pid: d && d.found ? Number(d.product_id) : null, refState, resumed, tracked:false, shown:false };
+  // 登入／好友 Gate 或還原結果提示仍在畫面上（例如 LIFF 初始化較慢、Gate 在等待上限之後才出現）：
+  // 不把本次通知降級成入口、不記為已開啟；等畫面關閉後接續（顧客按登入離開本頁 → 返回後接續）
+  if(_restockSystemOverlay()){
+    setPhase('wait_overlay');
+    { const nw=document.getElementById('restockNotice'); if(nw && nw.dataset.intent===String(it.gen)) nw.remove(); } // 全畫面提示期間不另顯示「正在開啟」
+    if(!(await _restockWaitSystemOverlay(alive))){ if(!_pageLeaving) dead(); return; }
+    if(dead()) return;
+  }
+  it.done=true;
   _restockListCtx=ctx;
-  _restockMarkOpened();
   const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
-  if(_restockScreenBusy()){ _rlDiag('list_deferred'); _restockNoticeWithList('你有一則補貨通知。', ctx); return; }
+  if(_restockScreenBusy()){ setPhase('deferred'); _restockNoticeWithList('你有一則補貨通知。', ctx); return; }
+  setPhase('showing');
   _restockLinkDiag.list_open=(_restockLinkDiag.list_open||0)+1; _rlDiag('list_open');
   openMyDemandsSheet({ restock:ctx });
 }
@@ -9929,6 +10145,8 @@ function _restockListShown(st){
   _restockListPendingConsume();
   if(ctx.tracked) return;
   ctx.tracked=true;
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：實際顯示後才寫入去重紀錄（重新整理／返回／登入返回不再重複開啟）
+  ctx.shown=true; _restockMarkState(ctx.link, 'shown'); _restockLinkDiag.phase='shown'; _rlDiag('list_shown');
   try{ if(ctx.pid && ctx.link && ctx.link.rt){ _restockLinkDiag.list_tracked=(_restockLinkDiag.list_tracked||0)+1; _restockTrackOpen(Number(ctx.pid)); } }catch(e){}
 }
 function _restockHintTextFor(link){
@@ -9975,9 +10193,12 @@ function _restockTrackOpen(pid){
   let rec=null;
   try{ const raw=sessionStorage.getItem(K)||''; if(raw){ try{ rec=JSON.parse(raw); }catch(e){ rec={ k:raw }; } } }catch(e){}
   let key=_restockOpenKeyThisPage;
-  if(!key) key=(_restockIsContinuation() && rec && rec.k) ? rec.k : _rtUuid(); // 新的一次開啟 → 新識別（伺服器另計一次點擊）
+  // R54.4 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX：開啟識別以本次 attempt 為範圍——同一次開啟（導向、登入返回、重新整理）沿用同一個；
+  //   新的一次明確開啟一定是新識別（不再沿用前一次的 open_key 而被後端去重吞掉）。沒有 attempt 的舊延續頁沿用舊規則。
+  if(!key && _restockAttemptId) key=(rec && rec.k && rec.a===_restockAttemptId) ? rec.k : _restockAttemptId;
+  if(!key) key=(_restockIsContinuation() && rec && rec.k && !rec.a) ? rec.k : _rtUuid(); // 新的一次開啟 → 新識別（伺服器另計一次點擊）
   _restockOpenKeyThisPage=key;
-  try{ sessionStorage.setItem(K, JSON.stringify({ k:key, at:Date.now() })); }catch(e){}
+  try{ const r2={ k:key, at:Date.now() }; if(_restockAttemptId) r2.a=_restockAttemptId; sessionStorage.setItem(K, JSON.stringify(r2)); }catch(e){}
   const ms=_currentMemberSession()||'';
   const prev=_restockAttr;
   // 同一次開啟（相同識別）沿用已確認的會員；新的開啟以目前會員為擁有者
@@ -10066,6 +10287,8 @@ function updateBar(){
   // 切換／外送費重新計算／購物車還原後都會呼叫的單一入口（見 updateCartTotals()==updateBar()
   // 的所有呼叫點），故在此統一觸發，不需要在每個事件處理器各自重複註冊監聽。
   try{ updateDeliveryFreeProgress(subtotal); }catch(e){ console.warn('[deliveryFreeProgress]', e); }
+  // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：購物車加減、清空、還原都會經過 updateBar() → 同步「一起加入」入口與數字
+  try{ _pdBundleEntriesSyncSoon(); }catch(e){}
 }
 // fix18-06: 共用 updateCartTotals（供外送費確認後刷新）
 function updateCartTotals(){ updateBar(); }

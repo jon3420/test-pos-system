@@ -304,7 +304,10 @@ async function replaceImportFormal(ctx, buf, cats) {
         const st = await cardState(L.page);
         const hdr = await L.page.evaluate(() => (document.getElementById('myDemandsBtn') ? getComputedStyle(document.getElementById('myDemandsBtn')).display : 'missing'));
         assert(st.demand === '已登記 2 份・管理登記' && st.plusEnabled && st.incOk && hdr !== 'none' && hdr !== 'missing', 'M1-1 恢復販售：商品可購買，同時保留「已登記 2 份・管理登記」與頁首「我的想買登記」', JSON.stringify({ d: st.demand, plus: st.plusEnabled, hdr }));
-        assert(st.detail.disabled === false && st.detail.demand === '已登記 2 份・管理登記', 'M1-2 恢復販售：詳情可加入，且提供管理登記入口', JSON.stringify(st.detail));
+        // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（需求 5）：舊斷言 st.detail.demand === '已登記 2 份・管理登記'（詳情提供管理入口）
+        //   → 新斷言：詳情可加入、不再顯示管理按鈕；管理入口改為商品卡照片鈴鐺（M1-3 仍由商品卡入口修改份數，份數斷言不變）。
+        st.detail.bell = await L.page.evaluate((id) => !!document.querySelector(`#pc-${id} .demand-bell`), PID);
+        assert(st.detail.disabled === false && st.detail.demand == null && st.detail.bell, 'M1-2 恢復販售：詳情可加入、不再顯示管理按鈕（管理改由商品卡鈴鐺）', JSON.stringify(st.detail));
         await clickIf(L.page, `#pc-${PID} .demand-btn`); await sleep(400);
         const can = await L.page.evaluate(() => ({ submit: !!document.getElementById('dmSubmit'), qty: document.getElementById('dmQty')?.textContent }));
         await clickIf(L.page, '#dmPlus'); await clickIf(L.page, '#dmSubmit'); await sleep(900);

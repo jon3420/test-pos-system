@@ -208,7 +208,7 @@ module.exports = async function part3(X) {
       await A.page.click('.pdm-overlay.pdm-open .pdm-add-btn'); await sleep(1800); const c3 = await cartOf(A.page);
       const vi = A.st.events.filter((e) => e.name === 'view_item');
       await shot(A.page, 'b7_detail_first_card.png');
-      ok(d1.open && !c1[P.plain] && c2[P.plain] === 2 && !card.minus && /已加入 2 份/.test(card.inCart) && d2.open && d3.open && d3.qty === 5 && /加入購物車 5 份/.test(d3.label) && d4.qty === 4 && c3[P.big] === 4
+      ok(d1.open && !c1[P.plain] && c2[P.plain] === 2 && !card.minus && card.inCart.trim() === '2' /* R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX 需求 2：舊斷言 /已加入 2 份/ → 新斷言「只顯示數字 2」；份數斷言不變 */ && d2.open && d3.open && d3.qty === 5 && /加入購物車 5 份/.test(d3.label) && d4.qty === 4 && c3[P.big] === 4
         && vi.length === 3 && vi[0].entry === 'card_plus' && vi[1].entry === 'card' && vi[2].entry === 'card_plus',
       'B7 [BR] 先看商品再加購：＋開啟詳情、不改購物車；選份數後才加入；商品卡只顯示已加入數量（不顯示減少）；名稱／圖片開同一詳情；登記 5 預選 5，顧客改成 4 後重新讀取登記不改回；詳情每次開啟只記 1 次（附入口來源）', 'N',
       JSON.stringify({ d1: d1.open, c1: c1[P.plain], c2: c2[P.plain], card, d2: d2.open, d3: [d3.qty, d3.label], d4: d4.qty, c3: c3[P.big], vi }));

@@ -98,6 +98,8 @@
   //                               是否真的成功加入購物車；由呼叫端沿用既有驗證
   //                               （例如份數不足、售完、必選規格未選等）
   //   onDemand(product)        — R54.4／MBV2-HF1-C3：點擊想買登記入口（有 demand 時）
+  //   bundleGuard(product)     — R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（選用）：按下「一起加入」時先由呼叫端重新確認；
+  //                               回傳 false → 不關閉詳情、不呼叫 onBundle（呼叫端自行以 update() 更新入口）。未提供時行為不變。
   // }
   function open(product, opts) {
     if (!product || product.id == null) return;
@@ -132,7 +134,7 @@
     const s = _state;
     if (!s || !isOpen() || s.token !== token || s.added || !patch) return false;
     const p = s.product;
-    ['demandNote', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
+    ['demandNote', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel', 'demand'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
     if (patch.startQty != null && !s.qtyTouched) { p.startQty = patch.startQty; s.qty = Math.max(1, Number(patch.startQty) || 1); }
     s.qty = _clampQty(s.qty);
     _render();
@@ -228,6 +230,11 @@
       b.addEventListener('click', function (e) {
         e.stopPropagation();
         const cb = s.opts.onBundle; const prod = s.product;
+        if (typeof s.opts.bundleGuard === 'function') {
+          let go = true;
+          try { go = s.opts.bundleGuard(prod) !== false; } catch (err) { go = true; }
+          if (!go) return; // 呼叫端判定已不需要：維持詳情畫面
+        }
         close();
         try { cb(prod); } catch (err) { /* 入口失敗不影響詳情 */ }
       });

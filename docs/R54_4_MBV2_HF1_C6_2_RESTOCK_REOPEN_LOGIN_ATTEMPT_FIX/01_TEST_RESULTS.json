@@ -1,0 +1,2061 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX",
+ "baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_ENTRY_CARD_DETAIL_UI_FIX_APP_ROOT.zip",
+  "sha256": "c950742ab3c3ae1e4ef270e2a04062e4cd1ddd7b74fc69585ed50ee4e23cda80",
+  "bytes": 30050927,
+  "files": 1333,
+  "entries": 1409,
+  "manifest": 1330,
+  "self_reference": 3,
+  "source": "本次未附檔；使用工作區上一輪交付的同名檔，數值逐項相符",
+  "manifest_check": "全部相符、無清單外檔案、無不安全路徑、無排除項目"
+ },
+ "environment": {
+  "node": "v22",
+  "browser": "Chrome（Playwright）",
+  "clock": "新驗收：C4_CLOCK_OFFSET_MS=0，伺服器／瀏覽器／資料庫同一時鐘；核心案例斷言兩次開啟間隔<30分鐘",
+  "simulation": [
+   "LINE 登入：假 LIFF SDK 實際載入＋測試簽發會員工作階段；按登入記錄返回網址由測試帶回",
+   "LIFF 較慢：initDelay 9000ms",
+   "fixture：A6 舊格式、A7 另一店別鍵",
+   "LINE Pay 未啟用"
+  ],
+  "real_line": 0,
+  "real_linepay": 0
+ },
+ "product_changed": {
+  "public/line-order.html": {
+   "before": "e277d1ecf1ea8e681f34abb6008014f08aeb034b2e11a4c94e172f3508cda502",
+   "after": "142fed9a4da17baf7d04e1051ba7eeb40e4091027c0e65eef609eec2ae6d0384"
+  }
+ },
+ "tests_added": [
+  "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix.js",
+  "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-upgrade-rollback.js"
+ ],
+ "tests_changed": [],
+ "browser_state": {
+  "restock_link_opened": "{k,at,st,a?}；st 新增 pending；a=32字元隨機本次開啟識別，30分鐘內承接",
+  "restock_list_pending": "新增選用 a",
+  "restock_open_rt": "新增選用 a",
+  "legacy": "{k,at} 視為 shown；{k,at,st} 依 st；只擋同一次延續",
+  "rollback": "基準忽略 a，pending 不擋登入返回；但基準延續頁沿用前一次 open_key（本次開啟被後端去重）"
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix.js",
+  "baseline_fresh": {
+   "passed": 7,
+   "failed": 4
+  },
+  "candidate_fresh": {
+   "passed": 11,
+   "failed": 0
+  },
+  "N": 4,
+  "G": 7,
+  "items": [
+   {
+    "id": "A1",
+    "cls": "N",
+    "name": "A1 [BR][DB] 同一通知已開過，30 分鐘內明確再點、需進站 LINE 登入、返回仍帶通知參數（continue）：本次正常開清單；後端以本次新的 open_key 記錄 1 次（共 2 次、識別不同、歸屬本人）；登入回呼重複到達與重新整理不重複開窗、不重複計數；無瀏覽／加購／訂單 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"first\":true,\"rec0\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687606190,\"st\":\"shown\"},\"c0\":1,\"g\":true,\"mid\":{\"ui\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":true,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":true,\"recov\":false},\"rec\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687606190,\"st\":\"shown\"},\"diag\":\"wait_gate\"},\"redirect\":\"/line-order.html?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000981&src=restock&rt=r550R1Track000000001&line_gate_return=entry\",\"v\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":false,\"recov\":false},\"rec1\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687606190,\"st\":\"shown\"},\"diag\":{\"nav\":\"continue\",\"phase\":\"\",\"ref_fail\":\"\",\"stages\":[\"product_ref_fetch\",\"already_opened\",\"url_cleanup\"],\"at\":1795687611793},\"c1\":[{\"open_key\":\"c84588c481ac4b8387606605bf706c70\",\"line_user_id\":\"Uc450000000000000000000000000060\",\"tracking_id\":\"r550R1Track000000001\"}],\"at\":null,\"dup\":false,\"rel\":false,\"c2\":1}"
+   },
+   {
+    "id": "A2",
+    "cls": "N",
+    "name": "A2 [BR][DB] 同上且 LIFF 初始化較慢（替身延遲 9 秒）：登入返回後正常接續開清單，本次開啟記錄 1 次 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"first\":true,\"mid\":{\"ui\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":true,\"recov\":false},\"rec\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687652326,\"st\":\"shown\"},\"diag\":\"wait_overlay\"},\"v\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":false,\"recov\":false},\"rec1\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687652326,\"st\":\"shown\"},\"diag\":{\"nav\":\"continue\",\"phase\":\"\",\"ref_fail\":\"\",\"stages\":[\"product_ref_fetch\",\"already_opened\",\"url_cleanup\"],\"at\":1795687675808},\"c1\":[{\"open_key\":\"c41d1b2157cd4b08a89809d6eb46b5d1\",\"line_user_id\":\"Uc450000000000000000000000000061\",\"tracking_id\":\"r550R1Track000000001\"}]}"
+   },
+   {
+    "id": "A9",
+    "cls": "N",
+    "name": "A9 [BR][DB] 同一分頁 U 已開過、再點時改以另一位會員 V 登入：只顯示 V 的登記（1 份），本次開啟以新 open_key 歸屬 V，不沿用 U 的開啟識別或歸因 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"v\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":false,\"recov\":false},\"qty\":1,\"ru\":[{\"open_key\":\"10936672586e48e793f09b8af97001cb\",\"line_user_id\":\"Uc450000000000000000000000000068\",\"tracking_id\":\"r550R1Track000000001\"}],\"rv\":[],\"at0\":{\"rt\":\"r550R1Track000000001\",\"open_key\":\"10936672586e48e793f09b8af97001cb\",\"product_id\":981,\"member\":\"eyJzdG9yZV9pZCI6InN0b3JlXzAwMSIsImxpbmVfdXNlcl9pZCI6IlVjNDUwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDY4IiwiaXNzdWVkX2F0IjoxNzk1Njg3NjkzNjAwLCJleHBpcmVzX2F0IjoxNzk4Mjc5NjkzNjAwfQ.r7_Q9jxATSEB3E1VNWCU_XHkXNrZDDMgUZMOkzkWmtA\",\"owner\":\"eyJzdG9yZV9pZCI6InN0b3JlXzAwMSIsImxpbmVfdXNlcl9pZCI6IlVjNDUwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDY4IiwiaXNzdWVkX2F0IjoxNzk1Njg3NjkzNjAwLCJleHBpcmVzX2F0IjoxNzk4Mjc5NjkzNjAwfQ.r7_Q9jxATSEB3E1VNWCU_XHkXNrZDDMgUZMOkzkWmtA\"},\"at1\":null}"
+   },
+   {
+    "id": "A3",
+    "cls": "G",
+    "name": "A3 [BR][DB] 同一通知已開過、新一次點擊不需登入：正常新開啟，後端記錄第 2 次（新識別） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "A4",
+    "cls": "G",
+    "name": "A4 [BR][DB] 沒有舊紀錄：第一次點通知 → 進站登入 → 返回正常開清單、記錄 1 次；登入回呼重複到達不重複開窗、不重複計數 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "A5",
+    "cls": "G",
+    "name": "A5 [BR][DB] 前一次為 displayed 或 cancelled，顧客明確再點並登入：正常開始新一次操作、開清單、記錄 1 次 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "A6",
+    "cls": "N",
+    "name": "A6 [BR][DB]（fixture：舊格式 {k,at}）升級後：明確再點＋登入返回正常開清單、記錄 1 次；同一次開啟的重新整理仍沿用舊紀錄不重開 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"v\":{\"shown\":false,\"view\":null,\"pid\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"login\":false,\"loading\":false,\"error\":false,\"timeout\":false,\"retry\":false,\"note\":\"\",\"bundleBtn\":\"\",\"notice\":false,\"noticeBtn\":false,\"detail\":false,\"cartOpen\":false,\"gate\":false,\"recov\":false},\"rec1\":{\"k\":\"r550R1Track000000001|00000000-0000-4000-8000-000000000981||\",\"at\":1795687708945},\"diag\":{\"nav\":\"continue\",\"phase\":\"\",\"ref_fail\":\"\",\"stages\":[\"product_ref_fetch\",\"already_opened\",\"url_cleanup\"],\"at\":1795687772851},\"c1\":[],\"rel\":false}"
+   },
+   {
+    "id": "A7",
+    "cls": "G",
+    "name": "A7 [BR][DB] 不同通知批次（同商品）＋另一店別鍵已有相同 k 的紀錄（fixture）：互不阻擋，各記錄 1 次 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "A8",
+    "cls": "G",
+    "name": "A8 [BR] 普通點餐網址（本人有登記、已登入）：不自行跳出通知清單 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "BZ",
+    "cls": "G",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：無） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   },
+   {
+    "id": "Z1",
+    "cls": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": null
+   }
+  ]
+ },
+ "previous_acceptance": {
+  "R550_34": "34/0",
+  "R549_22": "22/0",
+  "R548_27": "27/0",
+  "R547_26": "26/0"
+ },
+ "upgrade_rollback": {
+  "this_round": {
+   "result": "6/0",
+   "lines": [
+    "✅ U0 [BOOT][BR][DB] 基準：第一次開啟寫入 st:shown（無 a）；登出後明確再點＋進站登入返回 → 清單未開、開啟紀錄仍只有 1 筆（基準缺口）；購物車不變  — {\"o1\":200,\"r1\":200,\"v0a\":{\"list\":true,\"gate\":false,\"rec\":{\"k\":\"r551uTrack0000000001|00000000-0000-4000-8000-000000000991||\",\"at\":1795687964802,\"st",
+    "✅ U1 [BOOT][BR][DB] 修正版：結構與業務資料不變；舊紀錄同一次延續不重開；再點＋登入返回開清單、紀錄為同一 a 的 shown、後端新增 1 筆（新 open_key）；重新整理不重開；新一次點擊停在登入視窗時為 pending（新 a）；購物車不變  — {\"schema\":true,\"diff\":[],\"v1a\":{\"list\":false,\"gate\":false,\"rec\":{\"k\":\"r551uTrack0000000001|00000000-00",
+    "✅ U2 [BOOT][BR][DB] 回退基準：結構與資料不變；修正版留下的 pending＋a 紀錄可讀、登入返回照常開清單（無頁面錯誤），但基準在延續頁沿用前一次 open_key，這次開啟被後端去重（未新增，回退限制）；之後再點＋登入返回又只剩點餐頁（缺口恢復）；購物車不變  — {\"schema\":true,\"diff\":[],\"v2a\":{\"list\":true,\"gate\":false,\"rec\":{\"k\":\"r551uTrack0000000001|00000",
+    "✅ U3 [BOOT][BR][DB] 再升級：結構與資料仍與最初相同；再點＋登入返回正常開清單、後端新增 1 筆（3 筆識別皆不同）；同一登入回呼重複到達不重開、不重複計數；購物車不變；無頁面錯誤  — {\"schema\":true,\"diff\":[],\"v3a\":{\"list\":true,\"gate\":false,\"rec\":{\"k\":\"r551uTrack0000000001|00000000-0000-4000-8000-000000000991||\",\"at\":17",
+    "✅ U4 [DB] 比對範圍包含實際資料（訂單 ≥1、補貨登記 ≥1）  — {\"linepay_payment_attempts\":0,\"order_logs\":8,\"orders\":10,\"payment_gateways\":16,\"payment_methods\":12,\"payment_side_effects\":0,\"product_demand_consents\":0,\"product_demand_order_links\":0,\"product_demand_r",
+    "✅ Z [G] 真實 LINE 呼叫 0（LINE Pay 未啟用）  — 0"
+   ]
+  },
+  "previous_round": {
+   "result": "6/0",
+   "old_root": "上一輪基準 CART_DATE_INTENT_QUOTA_CONTEXT_FIX"
+  }
+ },
+ "empty_db_boot": {
+  "candidate": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  },
+  "baseline": {
+   "health": 200,
+   "page": 200,
+   "objects": 246,
+   "schema": "a8fe3e31656f91ff"
+  }
+ },
+ "regression": {
+  "suites": 95,
+  "identical": 95,
+  "both_pass": 58,
+  "pre_existing": 21,
+  "not_run": [
+   "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+   "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-upgrade-rollback.js",
+   "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-upgrade-rollback.js"
+  ],
+  "candidate_worse": 0,
+  "window": "18:31–20:05",
+  "clock_dependent_pairs": {
+   "payment-return-cart-flow-analytics-fix": {
+    "default_10_30": "base 37/6, cand 37/6",
+    "shift_14_00": "base 37/6, cand 37/6",
+    "offset_0_real_time": "base 44/0, cand 44/0"
+   }
+  },
+  "rows": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 16,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 16,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 50,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 50,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 37,
+     "ng": 6,
+     "fails": [
+      "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+      "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+      "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+      "❌ B7 [N]（例外）",
+      "❌ B10 [N]（例外）",
+      "❌ B11 [G]（例外）"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 37,
+     "ng": 6,
+     "fails": [
+      "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+      "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+      "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+      "❌ B7 [N]（例外）",
+      "❌ B10 [N]（例外）",
+      "❌ B11 [G]（例外）"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 44,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 44,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 31,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 31,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 11,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 11,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-legacy-review-scan-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 24,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 24,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C6_OLD_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C6_OLD_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C61P_BASE_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C61P_BASE_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 40,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 40,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 28,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 28,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C61_C542_ROOT 與 C61_C6_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 61,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 61,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 33,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 33,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-3-payment-guard.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 25,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 25,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-3-upgrade.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C53_NEW_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C53_NEW_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 27,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 27,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-popup-payment-status-refresh.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 19,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 19,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-1-timing-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 11,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 11,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-time-merge.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 18,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 18,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-popup-establishment-taipei-time.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 29,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-guard-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C542G_OLD_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C542G_OLD_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C542_OLD_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C542_OLD_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-4-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C54_OLD_ROOT"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 1,
+     "fails": [
+      "❌ 需要 C54_OLD_ROOT"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 38,
+     "ng": 4,
+     "fails": [
+      "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+      "❌ B2 重新整理不增加點擊",
+      "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+      "❌ B4 購物車還原、開啟登記清單不計為加購"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 38,
+     "ng": 4,
+     "fails": [
+      "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+      "❌ B2 重新整理不增加點擊",
+      "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+      "❌ B4 購物車還原、開啟登記清單不計為加購"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 93,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 93,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 328,
+     "ng": 4,
+     "fails": [
+      "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+      "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+      "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+      "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 328,
+     "ng": 4,
+     "fails": [
+      "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+      "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+      "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+      "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 54,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 54,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 30,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 30,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 40,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 40,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 80,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 80,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-3-async-consistency.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 34,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 34,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-4-mutation-response.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 20,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 20,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 55,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 55,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 42,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 42,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-linepush-compat.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 12,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 12,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 94,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 94,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-migration.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 121,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 121,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-large-upload.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 25,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 25,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-system-regression.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-r54-4-mbv2-ui.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 19,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 19,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r48-popup-order-ui-browser.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "static-audit-r48-popup-order-ui.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-public-checkout.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-frontend.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-real-browser.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-state.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-checkout-integration.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-line-order-page-mode.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-1-fixes.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-2-fixes.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 1,
+     "ng": 1,
+     "fails": [
+      "FAIL:  0"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-cart-delivery-live-refresh.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix26-f2.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 22,
+     "ng": 3,
+     "fails": [
+      "FAIL: switchMode() 呼叫 refreshModeCutoffUI()",
+      "FAIL: 後端截止判斷未如預期限定於今天",
+      "FAIL: /timeslots 截止判斷未限定於今天"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 22,
+     "ng": 3,
+     "fails": [
+      "FAIL: switchMode() 呼叫 refreshModeCutoffUI()",
+      "FAIL: 後端截止判斷未如預期限定於今天",
+      "FAIL: /timeslots 截止判斷未限定於今天"
+     ]
+    }
+   },
+   {
+    "suite": "smoke-hotfix26-f4.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-h1-4-10-phase3-checkout-submit-payment-runtime.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-h1-4-10-phase4b-recovery-resume-targeted.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 23,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 23,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 41,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 41,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 70,
+     "ng": 4,
+     "fails": [
+      "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同一套可購買判斷，不自建第二套規則）",
+      "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+      "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+      "FAIL: 3"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 70,
+     "ng": 4,
+     "fails": [
+      "✗ FAIL [line-order.html] openProductDetail() 沿用 getProductAvailableModes()（與 buildCard() 同一套可購買判斷，不自建第二套規則）",
+      "✗ FAIL [line-order.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+      "✗ FAIL [line-shipping.html] checkout_click 由獨立的 openCheckoutStep()（前往結帳）觸發，不在 openCartSheet() 內",
+      "FAIL: 3"
+     ]
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 37,
+     "ng": 5,
+     "fails": [
+      "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_click 與 submit_order 是不同階段觸發（submitOrder 只在 #subBtn 內，不在 openCheckoutSt",
+      "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+      "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_order 是不同階段（submitOrder 不在 openCheckoutStep/_enterCheckoutStage 內）",
+      "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+      "FAIL: 4"
+     ]
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 37,
+     "ng": 5,
+     "fails": [
+      "✗ FAIL [line-order.html] 正式提交路徑仍保留 submitOrder()／_trackEvent('submit_order'...)，checkout_click 與 submit_order 是不同階段觸發（submitOrder 只在 #subBtn 內，不在 openCheckoutSt",
+      "✗ FAIL [line-order.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+      "✗ FAIL [line-shipping.html] 正式提交路徑仍保留 submitOrder()／#submitBtn，checkout_click 與 submit_order 是不同階段（submitOrder 不在 openCheckoutStep/_enterCheckoutStage 內）",
+      "✗ FAIL [line-shipping.html] 沒有建立第二套訂單提交函式（全檔案只有一個 function submitOrder 定義）",
+      "FAIL: 4"
+     ]
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 1,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-5-exposure-runtime.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 32,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+    "identical": true,
+    "status_base": "fail",
+    "status_cand": "fail",
+    "base": {
+     "exit": 0,
+     "ok": 38,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 38,
+     "ng": 1,
+     "fails": [
+      "FAIL: 0"
+     ]
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "run-h1-4-7-analytics-contract-runtime.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r1-backend.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r2-hardening.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r3-frontend.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r4-channel-visitor360.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r4-visitor360-ui.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-hotfix31-r4-1-ui-fixes.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 26,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 26,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 27,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 27,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 22,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix.js",
+    "identical": true,
+    "status_base": "pass",
+    "status_cand": "pass",
+    "base": {
+     "exit": 0,
+     "ok": 34,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 0,
+     "ok": 34,
+     "ng": 0,
+     "fails": []
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-upgrade-rollback.js",
+    "identical": true,
+    "status_base": "not_run",
+    "status_cand": "not_run",
+    "base": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    },
+    "cand": {
+     "exit": 2,
+     "ok": 0,
+     "ng": 0,
+     "fails": []
+    }
+   }
+  ]
+ },
+ "not_run": [
+  "真機 LINE App",
+  "真實 LINE 通知／LINE Pay／Sandbox",
+  "正式環境",
+  "LIFF 一次導向頁→最終頁以 code+liffClientId 到達（程式已處理；替身無法產生真實導向，未實測）",
+  "需歷史根目錄的舊升級回退腳本"
+ ]
+}
