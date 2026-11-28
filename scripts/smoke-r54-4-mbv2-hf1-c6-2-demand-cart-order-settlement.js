@@ -542,10 +542,18 @@ const seed = (db) => {
         });
         await step('B9', 'N', async () => {
           await D.page.evaluate(() => closeDemandSheet()); await D.page.evaluate(() => openDemandBundleSheet('test')); await sleep(1200);
-          const v = await D.page.evaluate(() => ({ ctx: (document.getElementById('dbCtx') || {}).innerText || '', rows: Array.from(document.querySelectorAll('.db-row')).map((r) => ({ pid: Number(r.dataset.pid), dis: r.querySelector('input').disabled, txt: r.innerText.replace(/\s+/g, ' ') })) }));
+          // R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX 規格變更（C5：全部不可加入時不顯示整張無法勾選的清單）：
+          //   舊斷言：以 .db-row 的停用勾選框列出「已在購物車」與「需預約下個營業日」兩列（by(P.claw).dis）。
+          //   新斷言：本情境兩款都不可加入 → 改為簡短原因清單（#dbNoneList，無勾選框）＋繼續選購；情境說明「依購物車：外帶自取・今日」、
+          //           「已在購物車」「需預約下個營業日」兩項原因、不重複加入（購物車不變）等業務斷言保留不變。
+          const cq0 = await D.page.evaluate(() => JSON.stringify(Object.entries(cart).map(([k, x]) => [k, x.qty])));
+          const v = await D.page.evaluate(() => ({ ctx: (document.getElementById('dbCtx') || {}).innerText || '', none: !!document.getElementById('dbNoneAddable'), cont: !!document.getElementById('dbContinueShop'),
+            chk: document.querySelectorAll('#demandOverlay .db-row input[type=checkbox]').length,
+            rows: Array.from(document.querySelectorAll('#dbNoneList li')).map((r) => ({ pid: Number(r.dataset.pid), txt: r.innerText.replace(/\s+/g, ' ') })) }));
+          const cq1 = await D.page.evaluate(() => JSON.stringify(Object.entries(cart).map(([k, x]) => [k, x.qty])));
           const by = (pid) => v.rows.find((r) => r.pid === pid) || {};
-          ok(/依購物車/.test(v.ctx) && /外帶自取・今日/.test(v.ctx) && /已在購物車/.test(by(P.claw).txt) && by(P.claw).dis && /需預約下個營業日/.test(by(P.ear).txt),
-            'B9 [BR] 購物車已有商品 → 共同情境依購物車；已加入的商品顯示「已在購物車」、不重複加入', 'N', JSON.stringify(v));
+          ok(/依購物車/.test(v.ctx) && /外帶自取・今日/.test(v.ctx) && /已在購物車/.test(by(P.claw).txt) && /需預約下個營業日/.test(by(P.ear).txt) && v.none && v.cont && v.chk === 0 && cq0 === cq1,
+            'B9 [BR] 購物車已有商品 → 共同情境依購物車；已加入的商品顯示「已在購物車」、不重複加入（全部不可加入時以原因清單呈現，不顯示無法勾選的清單）', 'N', JSON.stringify(v));
           await D.page.evaluate(() => closeDemandSheet());
         });
         // ── 5. 未登入：一般瀏覽與加購照常 ──

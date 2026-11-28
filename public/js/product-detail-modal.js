@@ -90,6 +90,8 @@
   //   demandNote([{text, tone}]) — 補貨登記提示（例如「你尚有 5 份補貨登記」）
   //   qtyInLabel(bool)           — 加入按鈕顯示明確份數（「加入購物車 5 份」）
   //   bundle(null|{label})       — 「其他登記商品一起加入」入口（opts.onBundle）
+  //   R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX（選用；未提供時畫面與既有行為完全相同）：
+  //   demandNoteAction(null|{label, state}) — 補貨登記提示框底部的次要按鈕（opts.onDemandNoteAction；只有 demandNote 顯示時才出現）
   // }
   // opts: {
   //   onOpen(product)          — 開啟成功時觸發一次（用於 view_item 追蹤），
@@ -98,6 +100,8 @@
   //                               是否真的成功加入購物車；由呼叫端沿用既有驗證
   //                               （例如份數不足、售完、必選規格未選等）
   //   onDemand(product)        — R54.4／MBV2-HF1-C3：點擊想買登記入口（有 demand 時）
+  //   onDemandNoteAction(product) — R54.4 RESTOCK_DETAIL_NOTIFY_…（選用）：點擊提示框內的按鈕；先關閉詳情再交給呼叫端，
+  //                               不經過加入購物車流程、不觸發 onAddToCart。
   //   bundleGuard(product)     — R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（選用）：按下「一起加入」時先由呼叫端重新確認；
   //                               回傳 false → 不關閉詳情、不呼叫 onBundle（呼叫端自行以 update() 更新入口）。未提供時行為不變。
   // }
@@ -134,7 +138,7 @@
     const s = _state;
     if (!s || !isOpen() || s.token !== token || s.added || !patch) return false;
     const p = s.product;
-    ['demandNote', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel', 'demand'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
+    ['demandNote', 'demandNoteAction', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel', 'demand'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
     if (patch.startQty != null && !s.qtyTouched) { p.startQty = patch.startQty; s.qty = Math.max(1, Number(patch.startQty) || 1); }
     s.qty = _clampQty(s.qty);
     _render();
@@ -298,7 +302,11 @@
       // R54.4／MBV2-HF1-C6.2：補貨登記提示（只有呼叫端提供時才顯示）
       (Array.isArray(p.demandNote) && p.demandNote.length ? '<div class="pdm-demand-note" role="status">' + p.demandNote.map(function (n) {
         return '<div class="pdm-demand-line' + (n && n.tone ? ' pdm-tone-' + _escapeHtml(n.tone) : '') + '">' + _escapeHtml(n && n.text) + '</div>';
-      }).join('') + '</div>' : '') +
+      }).join('') +
+      // R54.4 RESTOCK_DETAIL_NOTIFY_…：提示框底部的次要按鈕（與該商品的登記資訊放在一起；不放在固定底部）
+      (p.demandNoteAction && typeof s.opts.onDemandNoteAction === 'function'
+        ? '<button type="button" class="pdm-demand-note-btn"' + (p.demandNoteAction.state ? ' data-state="' + _escapeHtml(p.demandNoteAction.state) + '"' : '') + '>' + _escapeHtml(p.demandNoteAction.label || '') + '</button>' : '') +
+      '</div>' : '') +
       (p.blocked ? '' :
         '<div class="pdm-qty-row">' +
           '<span class="pdm-qty-label">數量</span>' +
@@ -310,6 +318,15 @@
         '</div>' +
         '<p class="pdm-qty-reason" role="status" hidden></p>') +
       '<div class="pdm-extra"></div>';
+    const noteBtn = bodyEl.querySelector('.pdm-demand-note-btn');
+    if (noteBtn) {
+      noteBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const cb = s.opts.onDemandNoteAction; const prod = s.product;
+        close();
+        try { cb(prod); } catch (err) { /* 入口失敗不影響詳情 */ }
+      });
+    }
     if (!p.blocked) {
       bodyEl.querySelector('.pdm-minus').addEventListener('click', function () { _changeQty(-1); });
       bodyEl.querySelector('.pdm-plus').addEventListener('click', function () { _changeQty(1); });

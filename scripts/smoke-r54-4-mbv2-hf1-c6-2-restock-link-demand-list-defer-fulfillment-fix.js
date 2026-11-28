@@ -423,12 +423,19 @@ const envFor = () => ({ __nodeArgs: ['-r', CLOCK, '-r', path.join(LIB, 'hf1c3-ne
         await openBundleFromList(A); await legacyPickTakeoutToday(A);
         await A.page.evaluate(() => document.querySelectorAll('.db-chk').forEach((c) => { if (!c.checked && !c.disabled) c.click(); }));
         await A.page.evaluate((id) => { const p = allProducts.find((x) => x.id == id); if (p) p.sale_status = 'paused'; }, P.claw); // 送出前剛停售（畫面仍顯示可加入）
+        // R54.4 RESTOCK_BUNDLE_LIVE_SNAPSHOT_RECONFIRM_FIX 規格變更（C：送出前核對顧客看到的內容）：
+        //   舊斷言：同一次點擊直接加入豬心、購物車結果列出鳳爪「未加入」。
+        //   新斷言：第一次點擊加入 0 份、留在原畫面並說明鳳爪已無法加入（不再列出可加入）；顧客再次確認後才加入豬心 1 份並開啟購物車。
+        //   不放寬：鳳爪不得加入、豬心只加 1 份、全部失敗時不顯示假成功。
+        await A.page.click('#dbSubmit').catch(() => {}); await sleep(1200);
+        const v1b = await ui(A.page);
         await A.page.click('#dbSubmit').catch(() => {}); await sleep(1200);
         const v2 = await ui(A.page);
         const res = await A.page.evaluate(() => ((document.getElementById('c62BundleResult') || {}).innerText || ''));
         ok(all.shown && !all.cartOpen && Object.keys(all.cart).length === 0 && /無法加入|未加入/.test(all.panel)
-          && v2.cartOpen && v2.cart[P.heart] === 1 && !v2.cart[P.claw] && /已加入/.test(res) && /未加入/.test(res),
-          'B9 [BR] 全部失敗留在原畫面並說明原因；部分成功立即開啟購物車並列出未加入原因', 'G', JSON.stringify({ all, cart2: v2.cart, res }));
+          && v1b.shown && !v1b.cartOpen && Object.keys(v1b.cart).length === 0 && /供應內容已更新/.test(v1b.panel) && /無法加入/.test(v1b.panel)
+          && v2.cartOpen && v2.cart[P.heart] === 1 && !v2.cart[P.claw] && /已加入/.test(res),
+          'B9 [BR] 全部失敗留在原畫面並說明原因；送出前一部分剛變為不可加入 → 本次不加入、說明原因並要求確認，確認後只加入仍可加入的商品並開啟購物車', 'G', JSON.stringify({ all, first: { cart: v1b.cart, panel: v1b.panel.slice(0, 260) }, cart2: v2.cart, res }));
         await A.context.close();
       });
       await step('B10', 'G', async () => {

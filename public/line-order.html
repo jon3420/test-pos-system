@@ -155,6 +155,17 @@ img{max-width:100%;display:block}
 .prod-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .card-act{display:flex;align-items:center;gap:6px}
 .card-in-cart{font-size:14px;font-weight:700;color:#333;min-width:20px;text-align:center;white-space:nowrap} /* R54.4：只顯示數字（與快速點餐的數字同樣式） */
+/* R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX：商品卡「（−）數字＋」整合成一個連續的圓角膠囊（只在商品卡；購物車列不變）
+   數字區淺綠底深色字、＋區較深綠底白字；外框連續、左右圓角。價格過長時整組換到下一行（不重疊、不溢出）。 */
+.prod-footer{gap:4px 6px;flex-wrap:wrap}
+.prod-footer .prod-price{min-width:0;overflow-wrap:anywhere}
+.prod-footer .qty-capsule{display:inline-flex;align-items:stretch;gap:0;min-height:30px;margin-left:auto;border:1.5px solid #04a046;border-radius:999px;overflow:hidden;background:#e7f7ed;flex:0 0 auto;max-width:100%;box-sizing:border-box}
+.prod-footer .qty-capsule .qnum{display:flex;align-items:center;justify-content:center;min-width:30px;padding:0 7px;background:#e7f7ed;color:#0f3d22;font-size:14px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;box-sizing:border-box}
+.prod-footer .qty-capsule .add-btn,.prod-footer .qty-capsule .plus{width:32px;min-width:32px;height:auto;min-height:27px;border-radius:0;margin:0;background:#04a046;color:#fff;font-size:19px;line-height:1;flex:0 0 auto}
+.prod-footer .qty-capsule .add-btn:active{transform:none;background:#038a3c}
+.prod-footer .qty-capsule .minus{width:30px;min-width:30px;height:auto;min-height:27px;border-radius:0;margin:0;background:#fff;color:#0f3d22;font-size:17px;border-right:1px solid #c4e8d1;flex:0 0 auto}
+.prod-footer .qty-capsule.qty-ctrl-blocked{border-color:#bdbdbd}
+.prod-footer .qty-capsule.qty-ctrl-blocked .plus{background:#cfcfcf;color:#fff}
 .add-btn{width:30px;height:30px;border-radius:50%;background:var(--g);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;transition:.1s;-webkit-tap-highlight-color:transparent}
 .add-btn:active{transform:scale(.9)}
 .qty-ctrl{display:flex;align-items:center;gap:6px}
@@ -359,6 +370,9 @@ img{max-width:100%;display:block}
 .pdm-demand-line.pdm-tone-strong{font-weight:700;color:#06C755}
 .pdm-demand-line.pdm-tone-warn{color:#9a3412}
 .pdm-demand-line.pdm-tone-muted{color:#4b5563;font-size:13px}
+/* R54.4 RESTOCK_DETAIL_NOTIFY_…：綠色登記說明框底部的通知設定入口（次要操作；不在固定底部、不擠壓數量列） */
+.pdm-demand-note-btn{display:block;width:100%;min-height:40px;margin:8px 0 0;padding:6px 10px;border-radius:9px;border:1.5px solid #06C755;background:#fff;color:#047a34;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;white-space:normal;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.pdm-demand-note-btn:active{background:#e7f7ed}
 .pdm-footer:has(.pdm-bundle-btn),.pdm-footer:has(.pdm-add-btn.pdm-qty-label){flex-wrap:wrap}
 .pdm-footer:has(.pdm-add-btn.pdm-qty-label) .pdm-add-btn{white-space:nowrap}
 .pdm-footer:has(.pdm-bundle-btn) .pdm-demand-btn,.pdm-footer:has(.pdm-add-btn.pdm-qty-label) .pdm-demand-btn{flex:1 1 100%}
@@ -677,7 +691,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
 <script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
-<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-pcaf"></script>
+<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-dnqb"></script>
 <script src="/js/delivery-free-progress.js"></script>
 <!-- fix18-10-hotfix30-B5-R5.4-G1: Geo Intelligence V2 — 顧客頁面端 Consent-driven
      Coordinate Acquisition。全新獨立檔案，init()/requestOnDeliveryFlow() 由下面
@@ -7657,6 +7671,7 @@ function renderMenu(){
   if(!prods.length){area.innerHTML='<p style="text-align:center;padding:40px;color:#888">此分類目前沒有商品</p>';return;}
   area.innerHTML=`<div class="grid">${prods.map(p=>buildCard(p)).join('')}</div>`;
   _setupViewProductObserver();
+  try{ _pdBundleEntriesSyncSoon(); }catch(e){} // R54.4：菜單（販售狀態、供應日期、額度）更新後同步「一起加入」入口
 }
 // fix18-10-hotfix23-A：view_product — 商品卡真正進入視窗時記錄一次（同一 session +
 // product_id 去重，用 sessionStorage 記錄已送出過的 product_id 清單）
@@ -7851,19 +7866,20 @@ function _cardFooterHtml(p, v){
   //（減少／移除在購物車操作）。單一外層元素，供 updateProductCard() 局部替換。
   // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：數量只顯示數字（購物車內該商品的實際份數），不再顯示「已加入 N 份」文字
   if(getLineOrderAddMode()==='detail_first'){
+    // R54.4 RESTOCK_DETAIL_NOTIFY_…：已有份數時數字與＋組成同一個膠囊（qty-capsule）；＋仍開啟商品詳情，數字區不增加份數
     const inCart=qty>0?`<span class="card-in-cart qnum" data-in-cart="${qty}" aria-label="購物車已有 ${qty} 份">${qty}</span>`:'';
-    if(canAdd) return `<div class="card-act">${inCart}<button class="add-btn" id="ab-${p.id}" aria-label="查看並選擇份數" onclick="onCardPlus(${p.id},event)">+</button></div>`;
-    if(qty>0) return `<div class="card-act">${inCart}</div>`;
+    if(canAdd) return `<div class="card-act${qty>0?' qty-capsule':''}">${inCart}<button class="add-btn" id="ab-${p.id}" aria-label="查看並選擇份數" onclick="onCardPlus(${p.id},event)">+</button></div>`;
+    if(qty>0) return `<div class="card-act qty-capsule qty-capsule-solo">${inCart}</div>`; // 不可加購：只顯示數字，不為外觀放上可用的＋
     return '';
   }
   if(canAdd){
     // pre_sale_available 商品同樣可直接加入購物車（不受尚未開賣影響）
     // C6.2：快速點餐的「＋」經由 onCardPlus()：有效本人登記時一次補足；沒有登記時與既有加 1 相同
     return qty>0
-      ?`<div class="qty-ctrl"><button class="minus" onclick="chgQty(${p.id},-1)">−</button><span class="qnum">${qty}</span><button class="plus" onclick="onCardPlus(${p.id},event)">+</button></div>`
+      ?`<div class="qty-ctrl qty-capsule"><button class="minus" onclick="chgQty(${p.id},-1)">−</button><span class="qnum">${qty}</span><button class="plus" onclick="onCardPlus(${p.id},event)">+</button></div>`
       :`<button class="add-btn" id="ab-${p.id}" onclick="onCardPlus(${p.id},event)">+</button>`;
   }
-  if(qty>0) return `<div class="qty-ctrl qty-ctrl-blocked"><button class="minus" onclick="chgQty(${p.id},-1)">−</button><span class="qnum">${qty}</span><button class="plus" disabled aria-disabled="true" tabindex="-1" title="目前無法增加">+</button></div>`;
+  if(qty>0) return `<div class="qty-ctrl qty-ctrl-blocked qty-capsule"><button class="minus" onclick="chgQty(${p.id},-1)">−</button><span class="qnum">${qty}</span><button class="plus" disabled aria-disabled="true" tabindex="-1" title="目前無法增加">+</button></div>`;
   return '';
 }
 
@@ -7872,6 +7888,7 @@ function _cardFooterHtml(p, v){
 // 數量控制時，維持原有「快速加入」行為，不開啟商品詳情（需求文件二）。
 function onProdCardClick(evt, id) {
   if (evt && evt.target && evt.target.closest && evt.target.closest('.qty-ctrl, .add-btn')) return;
+  if (evt && evt.target && evt.target.closest && evt.target.closest('.qty-capsule')) return; // R54.4：數量膠囊（含數字區）不冒泡開啟詳情
   // R54.4／MBV2-HF1-C3：想買登記按鈕自己處理點擊（不得冒泡成開啟詳情或加購）
   if (evt && evt.target && evt.target.closest && evt.target.closest('.demand-row')) return;
   openProductDetail(id, { entry:'card' });
@@ -7924,6 +7941,7 @@ function _c62QuickFill(id, n, evt){
 function onProdCardKeydown(evt, id) {
   if (evt.key !== 'Enter' && evt.key !== ' ' && evt.key !== 'Spacebar') return;
   if (evt.target && evt.target.closest && evt.target.closest('.qty-ctrl, .add-btn')) return;
+  if (evt.target && evt.target.closest && evt.target.closest('.qty-capsule')) return; // R54.4：數量膠囊
   if (evt.target && evt.target.closest && evt.target.closest('.demand-row')) return; // R54.4／MBV2-HF1-C3
   evt.preventDefault();
   openProductDetail(id, { entry:'card' });
@@ -8002,7 +8020,7 @@ function openProductDetail(id, openOpts) {
   const _tok = ProductDetailModal.open({
     id: p.id, name, price, image, description,
     startQty, maxQty, maxReason, blocked: detailBlocked, blockedLabel, demand,
-    demandNote: _pdm.demandNote, qtyInLabel: _pdm.qtyInLabel, bundle: _pdm.bundle,
+    ..._pdDetailOpenProps(_pdm),
   }, {
     onDemand: function () { openDemandSheet(p.id, 'detail'); },
     onBundle: function () { openDemandBundleSheet('detail'); },
@@ -8030,9 +8048,11 @@ function openProductDetail(id, openOpts) {
         return ok;
       });
     },
+    // R54.4 RESTOCK_DETAIL_NOTIFY_…：綠色登記說明框內的通知設定入口（見 _pdDetailNotifyAction）
+    onDemandNoteAction: function () { openDemandSheet(p.id, 'detail_notify'); },
   });
   _scope.tok = _tok;
-  _pdDetailCtx = { token: _tok, pid: p.id, ms: _currentMemberSession(), bundleLabel: _pdm.bundle ? _pdm.bundle.label : null };
+  _pdDetailCtx = { token: _tok, pid: p.id, ms: _currentMemberSession(), bundleLabel: _pdm.bundle ? _pdm.bundle.label : null, noteKey: _pdNoteActionKey(_pdm.noteAction) };
 }
 // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：詳情的補貨登記入口——只提供「尚未登記」商品的新登記（不能加入且符合登記條件時）
 function _pdDetailDemand(p, v, detailBlocked){
@@ -8109,6 +8129,7 @@ async function _c62RefreshMenuForAdd(id, timeoutMs){
     categories=mr.data.categories||categories; allProducts=mr.data.products;
     Object.keys(cart).forEach(k=>{ const lp=allProducts.find(x=>String(x.id)===String(k)); if(lp && cart[k]) cart[k].product=lp; });
     try{ updateProductCard(id); }catch(e){}
+    try{ _pdBundleEntriesSyncSoon(); }catch(e){} // R54.4：最新販售狀態／額度 → 一起加入入口同步
     return true;
   }catch(e){ return false; }
   finally{ clearTimeout(t); }
@@ -8667,6 +8688,7 @@ function _pdStartConfigFetch(){
       await new Promise(res=>setTimeout(res, i===0?3000:8000));
     }
     _refreshAllDemandRows();
+    try{ _pdDetailNoteActionSync(); _pdBundleEntriesSyncSoon(); }catch(e){} // R54.4：詳情通知入口文案、一起加入入口（設定晚到）
     const st=_demandSheetState;
     if(st && st.view==='item' && document.getElementById('demandOverlay')?.classList.contains('show')) _renderDemandSheet();
   })();
@@ -8823,7 +8845,7 @@ function _pdAfterMine(){
   const st=_demandSheetState;
   if(!st || !document.getElementById('demandOverlay')?.classList.contains('show')) return;
   if(st.view==='list'){ _renderMyDemandsList(); return; }
-  if(st.view==='bundle'){ _renderDemandBundle(); return; } // C6.2
+  if(st.view==='bundle'){ _pdBundleDataRender(st); return; } // C6.2；R54.4 RBMR：先比較再重畫
   if(st.awaitMine && _pdMineState==='error'){ _renderDemandSheet(); return; } // 顯示暫時無法確認＋重新載入
   if(st.awaitMine && (_pdMineState==='ready' || _pdMineState==='expired' || _pdMineState==='none')){
     st.awaitMine=false;
@@ -8960,18 +8982,149 @@ function _pdSettleInfoHtml(m){
 //   本次仍需補入 = max(0, 尚待購買（沿用後端／_pdQty 的已購買、訂購中扣除） − 購物車已有份數)，即 _pdNeedFor(pid).need。
 //   完整本人登記清單（_pdMineList）不受影響：購物車已放足的登記仍保留在清單、不刪除、不標成完成、不扣份數。
 //   入口數字＝候選「商品種類數」。日期不同或需要選日期的真實需求仍是候選，由一起加入畫面處理。
-function _pdBundleCandidates(excludePid){
+// R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX（C）：「仍需補入」與「實際可加入」分開。
+//   舊版候選只看 need>0（_pdBundleNeedList），暫停販售、未提供、額度已滿或日期／方式不符的商品仍會讓入口出現，
+//   一起加入畫面（_pdBundleModel）卻全部 can=0、無法勾選。現在入口、數字、點擊檢查都改用與一起加入畫面「同一份模型」：
+//   商品在任一有效供應日期 can>0 才算可加入（多日期待選時不要求先選日期；購物車已有商品時沿用購物車的方式與日期）。
+//   估算只讀取資料：_pdBundleModel 以暫用狀態物件計算，_pdWithMode 只在同步計算期間暫換方式／日期並立即還原，
+//   不改購物車、取餐方式、日期意圖或登記，不記錄任何事件。
+function _pdBundleNeedList(excludePid){
   return _pdMineList().filter(m=>{
     if(excludePid!=null && String(m.product_id)===String(excludePid)) return false;
     const n=_pdNeedFor(m.product_id);
     return !!(n && n.need>0);
   });
 }
+function _pdBundleRowAddable(r){
+  if(!r || r.done || !r.p) return false;
+  if(r.can>0) return true;
+  return Object.values(r.byDate||{}).some(v=>v && v.can>0);
+}
+function _pdBundleAddableRows(excludePid){
+  const need=_pdBundleNeedList(excludePid);
+  if(!need.length) return { need, rows:[] };
+  let model=null;
+  try{ model=_pdBundleModel({ dateSel:null }, need); }catch(e){ model=null; }
+  return { need, rows: model ? model.rows : [] };
+}
+function _pdBundleCandidates(excludePid){
+  const { need, rows }=_pdBundleAddableRows(excludePid);
+  if(!rows.length) return [];
+  const ok=new Set(rows.filter(_pdBundleRowAddable).map(r=>String(r.pid)));
+  return need.filter(m=>ok.has(String(m.product_id)));
+}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4 RESTOCK_BUNDLE_LIVE_SNAPSHOT_RECONFIRM_FIX：一起加入畫面的「供應內容快照」與送出前重新確認
+//   舊版 _pdBundleAddKey 只含「商品 ID＋仍需補入份數」：額度、供應日期、可用方式改變時識別不變 → 已開啟的畫面不重畫；
+//   送出時 _pdBundleSubmit 又重新計算模型，可能默默採用與畫面不同的份數或日期（例如畫面今日、實際加入明日）。
+//   現在：
+//   (1) _pdBundleViewSig：以同一份模型（_pdBundleModel）組成固定排序（依商品 ID）、固定格式的畫面快照：
+//       取餐情境（購物車方式／日期、切換頁方式）、可選日期與選定日期，以及每一列的尚待購買／訂購中／購物車已有／
+//       仍需補入、本次可加入、可用方式、代表方式、各日期可加入份數、原因。不含時間戳、物件順序或無關欄位。
+//   (2) 每次畫面繪出時記下「顧客看到的加入內容」（st.shown：每個可加入商品的份數、日期、方式）。
+//   (3) 資料更新（菜單、本人登記、購物車、方式／日期）→ _pdBundleEntriesSync 比對快照；有變 → 同一張畫面重畫，
+//       保留仍有效的勾選、不自動勾選新出現的商品，並列出變更摘要（「供應內容已更新，請確認後再加入。」）。
+//   (4) 送出時以暫用狀態重新計算，逐項核對「勾選商品的份數、日期、方式」是否與畫面顯示相同；
+//       不同 → 本次不加入任何商品、更新畫面並要求再次確認（不排程、不自動重送）；相同 → 照常一次加入。
+//   這些狀態只存在於該次開啟的畫面狀態（_demandSheetState），關閉、換會員、重新開啟即作廢；不使用瀏覽器儲存。
+// ══════════════════════════════════════════════════════════════════════
+function _pdBundleCtxKey(model){ if(!model) return ''; const cc=model.cc; return cc?`c|${cc.mode}|${cc.date||''}|${cc.cartFuture?1:0}`:(model.sw?`s|${currentMode}`:'a'); }
+function _pdBundleRowDate(model){ return model ? (model.sel||null) : null; }
+// 畫面上「可加入」的內容（份數、日期、方式）：送出前核對與變更摘要都用這一份
+function _pdBundleShownRows(model){
+  const out={}; if(!model) return out;
+  const ds=_pdBundleRowDate(model);
+  model.rows.forEach(r=>{ if(r.can>0) out[r.pid]={ name:r.name, can:Number(r.can), date:ds, modes:(r.modes||[]).slice().sort().join('+'), est:r.est||'' }; });
+  return out;
+}
+function _pdBundleViewSig(model){
+  if(!model) return '';
+  const rows=model.rows.slice().sort((a,b)=>a.pid-b.pid).map(r=>[r.pid, r.q.toBuy, r.q.reserved, r.inCart, r.need, r.done?1:0, Number(r.can||0),
+    (r.modes||[]).slice().sort().join('+'), r.est||'', r.narrow?1:0, r.why||'', r.partial||'',
+    Object.keys(r.byDate||{}).sort().map(k=>{ const v=r.byDate[k]; return [k, Number(v.can||0), (v.modes||[]).slice().sort().join('+'), v.why||'']; })]);
+  return JSON.stringify([_pdBundleCtxKey(model), (model.dates||[]).slice().sort(), model.sel||'', rows]);
+}
+// 依目前資料評估畫面（不改動畫面狀態：以暫用的日期選擇計算）
+function _pdBundleEval(st){
+  const ms=_currentMemberSession();
+  if(!ms || _demandAuthExpired) return { kind:'auth', model:null, sig:'auth' };
+  if(!_pdMineValid()) return { kind:'wait', model:null, sig:'wait|'+_pdMineState };
+  const items=_pdBundleItems();
+  let model=null; try{ model=items.length ? _pdBundleModel({ dateSel: st ? st.dateSel : null }, items) : null; }catch(e){ model=null; }
+  const kind=(!items.length || !_pdBundleCandidates(null).length) ? 'none' : 'list';
+  return { kind, model, sig:kind+'|'+_pdBundleViewSig(model) };
+}
+// 相容名稱：一起加入畫面的同步識別（已改為完整供應內容快照）
+function _pdBundleAddKey(){ return _pdBundleEval(_demandSheetState).sig; }
+// 與「上一次畫面顯示」比較，列出顧客需要知道的變更；pids 指定時只比較這些（送出前核對勾選商品）
+function _pdBundleDiff(st, model, pids){
+  const L=[]; if(!st || !st.shown) return L;
+  const old=st.shown.rows||{}; const now=_pdBundleShownRows(model);
+  const ml=(m)=>m?m.split('+').map(x=>_PD_MODE_LBL[x]||x).join('／'):'—';
+  const dl=(d)=>d?(_pdDateLbl(d)||d):'—';
+  if(st.shown.ctx!==_pdBundleCtxKey(model)) L.push('購物車的取餐方式或日期已變更');
+  if(!pids && st.shown.sel && model && !(model.dates||[]).includes(st.shown.sel))
+    L.push(`原供應日期 ${dl(st.shown.sel)} 已無法加入`+((model.dates||[]).length?`；目前可加入：${model.dates.map(dl).join('、')}${model.sel?'':'，請重新選擇日期'}`:''));
+  const ids = pids ? pids.slice().sort((a,b)=>a-b) : Array.from(new Set(Object.keys(old).concat(Object.keys(now)))).map(Number).sort((a,b)=>a-b);
+  for(const pid of ids){
+    const o=old[pid], n=now[pid];
+    if(o && n){
+      if(o.date!==n.date) L.push(`${n.name}：供應日期 ${dl(o.date)} → ${dl(n.date)}`);
+      if(o.can!==n.can) L.push(`${n.name}：可加入 ${o.can} 份 → ${n.can} 份`);
+      if(o.modes!==n.modes) L.push(`${n.name}：可用取餐方式 ${ml(o.modes)} → ${ml(n.modes)}`);
+      else if(o.est!==n.est) L.push(`${n.name}：取餐方式條件已變更`);
+    } else if(o && !n){
+      const r=model ? model.rows.find(x=>x.pid===pid) : null;
+      L.push(`${o.name}：目前無法加入${r && r.why ? `（${r.why}）` : ''}`);
+    } else if(!o && n){
+      if(!pids) L.push(`${n.name}：現在可加入 ${n.can} 份（未自動勾選）`);
+    } else if(pids){
+      const r=model ? model.rows.find(x=>x.pid===pid) : null;
+      L.push(`${r ? r.name : '商品 '+pid}：目前無法加入${r && r.why ? `（${r.why}）` : ''}`);
+    }
+  }
+  return L;
+}
+// 資料更新造成畫面內容改變：記下變更摘要（要求確認），保留仍有效的勾選
+function _pdBundleMarkChanged(st, model){
+  if(!st) return;
+  const lines=_pdBundleDiff(st, model, null);
+  if(lines.length) st.notice={ lines, pids:Object.keys(Object.assign({}, (st.shown&&st.shown.rows)||{}, _pdBundleShownRows(model))).map(Number) };
+  st.keepChecks=true;
+}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4 RESTOCK_BUNDLE_MINE_REFRESH_RECONFIRM_FIX：一起加入畫面「資料驅動重畫」的唯一入口
+//   舊版本人資料刷新（_loadMyDemands → _pdReloadMineInner → _pdAfterMine）直接呼叫 _renderDemandBundle()：
+//   新資料先被繪出、st.shown／st.viewSig 被覆寫，之後的同步或回呼再比較時已看不到差異 →
+//   變更摘要、勾選保護、送出前重新確認全部被繞過（份數 5→2 無提示、今日 A 被換成明日 B 並自動勾選）。
+//   現在所有「資料更新造成的重畫」（本人登記刷新、開啟時的重新讀取、菜單／購物車同步、_renderDemandSheet 轉送）
+//   都經過這裡：先以最新資料計算，與「上一次畫面」比較並記下變更（保留勾選、不自動勾新商品），再重畫同一張畫面。
+//   規則：
+//   - 只有「已顯示過有效內容」且「新資料也是有效內容」、身分未改變時才比較；第一次取得本人資料時照常顯示。
+//   - 讀取中、暫時失敗、401／未登入屬於「未知」：不推定沒有登記、不當成變更，也不清除原畫面快照與勾選。
+//   - 快照相同：照常重畫（不重設勾選、不新增或清除待確認提示）。
+//   顧客自己的操作（選日期、勾選、按重新載入）不經過這裡。
+// ══════════════════════════════════════════════════════════════════════
+function _pdBundleDataRender(st, msg, isErr){
+  if(!st || st.view!=='bundle' || _demandSheetState!==st) return;
+  if(!document.getElementById('demandOverlay')?.classList.contains('show')) return;
+  if(st.submitting) return;
+  try{
+    if(st.shown && st.viewSig!==undefined && st.ms===_currentMemberSession()){
+      const ev=_pdBundleEval(st);
+      if((ev.kind==='list' || ev.kind==='none') && ev.sig!==st.viewSig) _pdBundleMarkChanged(st, ev.model);
+    }
+  }catch(e){}
+  _renderDemandBundle(msg, isErr);
+}
 function _pdBundleLabel(n){ return `我的登記商品，一起加入（${n}）`; }
 // 按下任一「一起加入」入口的當下重新計算（畫面可能尚未更新）：已沒有需要補入的商品 → 不開啟一起加入畫面，
 // 更新目前畫面上的入口（隱藏），維持顧客目前畫面。回傳 true＝可以開啟。
+//   R54.4 RESTOCK_DETAIL_NOTIFY_…：從詳情按下（detailTok）時與詳情入口顯示、計數同一規則——排除該次開啟的商品，只有「其他」可加入商品才算。
 function _pdBundleGuard(detailTok){
-  const ok=_pdMineValid() && _pdBundleCandidates(null).length>0;
+  const c=_pdDetailCtx;
+  const excludePid=(detailTok!=null && c && c.token===detailTok) ? c.pid : null;
+  const ok=_pdMineValid() && _pdBundleCandidates(excludePid).length>0;
   if(!ok){ _rlDiag('bundle_stale'); _pdBundleEntriesSync(); if(detailTok!=null) _pdBundleSyncDetail(true); }
   return ok;
 }
@@ -8981,7 +9134,14 @@ function _pdBundleEntriesSyncSoon(){ if(_pdBundleSyncQueued) return; _pdBundleSy
 function _pdBundleEntriesSync(){
   try{
     const st=_demandSheetState;
-    if(st && st.view==='list' && document.getElementById('demandOverlay')?.classList.contains('show')) _pdBundleSyncListBtn();
+    const shown=!!document.getElementById('demandOverlay')?.classList.contains('show');
+    if(st && st.view==='list' && shown) _pdBundleSyncListBtn();
+    // R54.4 RESTOCK_DETAIL_NOTIFY_…：一起加入畫面已開啟時，可加入的商品集合改變（購物車、販售狀態、額度、本人資料）→ 重畫
+    //（同一張畫面、保留勾選；送出中不重畫）
+    if(st && st.view==='bundle' && shown && !st.submitting && st.viewSig!==undefined){
+      const ev=_pdBundleEval(st);
+      if(ev.sig!==st.viewSig) _pdBundleDataRender(st); // R54.4 RBMR：共用入口（未知狀態不當成變更）
+    }
     _pdBundleSyncDetail(false);
   }catch(e){}
 }
@@ -9010,8 +9170,51 @@ function _pdBundleSyncDetail(force){
   c.bundleLabel=wl;
   ProductDetailModal.update(c.token, { bundle:want });
 }
+// ══════════════════════════════════════════════════════════════════════
+// R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX（A）：已登記商品詳情的通知設定入口
+//   - 顯示位置：綠色登記說明框（demandNote）底部；正常販售與暫停販售都適用（說明框只在本人有效登記時出現）。
+//   - 文案依「目前登記週期」的後端狀態（/api/product-demand/mine：notify_consent、restock_notify；公開設定 notify_available、
+//     subscribe_mode），不以「有登記」或商品卡鈴鐺推定已訂閱：
+//       subscribed   ：notify_consent='granted'（本週期有效同意，後端只認綁定本週期的同意）且本週期尚未通知 → 🔔 管理補貨通知
+//       can_subscribe：通知可用、尚未有效同意（none／revoked／reconfirm_required）、且登記表單可操作（_demandCanModify：
+//                      訂閱按鈕／勾選框只在可操作的表單出現）、本週期尚未通知 → 🔔 補貨通知我
+//       manage       ：通知不可用或設定未知、本週期已通知（同一次登記只通知一次）、或表單不可操作 → 管理補貨登記
+//                      （不顯示無法履行的訂閱承諾；登記的查詢／取消／撤回能力保留在同一張表單）
+//   - 點擊（openProductDetail 的 onDemandNoteAction）只開啟該商品既有的登記／通知表單（openDemandSheet(pid,'detail_notify')）：
+//     不新增登記、不改份數或取餐偏好、不訂閱、不取消、不發送；任何變更仍需表單內的明確操作。
+//   - 詳情的「一起加入」點擊檢查（bundleGuard → _pdBundleGuard(tok)）與詳情入口顯示、計數相同：排除該次開啟的商品。
+// ══════════════════════════════════════════════════════════════════════
+// 詳情開啟時傳給共用元件的登記相關欄位（一處組成，晚到更新用同一組欄位）
+function _pdDetailOpenProps(m){ return { demandNote:m.demandNote, demandNoteAction:m.noteAction, qtyInLabel:m.qtyInLabel, bundle:m.bundle }; }
+const _PD_NOTE_ACTION_LBL={ subscribed:'🔔 管理補貨通知', can_subscribe:'🔔 補貨通知我', manage:'管理補貨登記' };
+function _pdNotifyEntryState(p, mine){
+  if(!mine) return null;
+  if(!_pdNotifyAvailable()) return 'manage';
+  if(mine.restock_notify==='accepted') return 'manage';
+  if(mine.notify_consent==='granted') return 'subscribed';
+  if(_demandCanModify(p, mine)) return 'can_subscribe';
+  return 'manage';
+}
+function _pdDetailNotifyAction(p, mine){
+  const st=_pdNotifyEntryState(p, mine); if(!st) return null;
+  return { label:_PD_NOTE_ACTION_LBL[st], state:st };
+}
+function _pdNoteActionKey(a){ return a ? a.state+'|'+a.label : ''; }
+// 公開設定晚到（通知可用與否、訂閱方式）：只更新同一次開啟詳情的入口文案；不改數量、不重開已關閉的詳情
+function _pdDetailNoteActionSync(){
+  const c=_pdDetailCtx; if(!c) return;
+  const cur=(window.ProductDetailModal && ProductDetailModal.current) ? ProductDetailModal.current() : null;
+  if(!cur || cur.token!==c.token || cur.added) return;
+  if(c.ms!==_currentMemberSession()) return; // 身分改變由 _pdDetailRefresh 處理（先移除上一位會員的資料）
+  const p=(allProducts||[]).find(x=>String(x.id)===String(c.pid)); if(!p) return;
+  const n=_pdNeedFor(p.id);
+  const a=(n && n.remaining>0) ? _pdDetailNotifyAction(p, n.mine) : null;
+  const k=_pdNoteActionKey(a); if(k===c.noteKey) return;
+  c.noteKey=k;
+  ProductDetailModal.update(c.token, { demandNoteAction:a });
+}
 function _pdDetailModel(p, detailBlocked, maxQty){
-  const out={ demandNote:null, startQty:null, qtyInLabel:false, bundle:null };
+  const out={ demandNote:null, noteAction:null, startQty:null, qtyInLabel:false, bundle:null };
   const n=_pdNeedFor(p.id);
   const loggedIn=!!_currentMemberSession();
   if(!n){
@@ -9032,6 +9235,7 @@ function _pdDetailModel(p, detailBlocked, maxQty){
     } else if(n.inCart>0) lines.push({ text:'登記份數已在購物車中，不會再自動累加', tone:'muted' });
     else if(n.reserved>0) lines.push({ text:'登記份數已在訂購中', tone:'muted' });
     out.demandNote=lines;
+    out.noteAction=_pdDetailNotifyAction(p, n.mine); // R54.4 RESTOCK_DETAIL_NOTIFY_…：放在同一個綠色說明框底部
   }
   const others=_pdBundleCandidates(p.id);
   if(others.length) out.bundle={ label:_pdBundleLabel(others.length) };
@@ -9045,9 +9249,10 @@ function _pdDetailRefresh(){
   const p=(allProducts||[]).find(x=>String(x.id)===String(c.pid)); if(!p) return;
   const av=_pdDetailAvailability(p);
   const m=_pdDetailModel(p, av.detailBlocked, av.maxQty);
-  ProductDetailModal.update(c.token, { demandNote:m.demandNote, qtyInLabel:m.qtyInLabel, bundle:m.bundle, maxQty:av.maxQty, startQty:m.startQty || 1,
+  ProductDetailModal.update(c.token, { demandNote:m.demandNote, demandNoteAction:m.noteAction, qtyInLabel:m.qtyInLabel, bundle:m.bundle, maxQty:av.maxQty, startQty:m.startQty || 1,
     demand:_pdDetailDemand(p, null, av.detailBlocked) }); // R54.4：晚到的本人資料確認已登記 → 移除新登記入口（管理改由鈴鐺）
   c.bundleLabel=m.bundle ? m.bundle.label : null;
+  c.noteKey=_pdNoteActionKey(m.noteAction);
   c.ms=_currentMemberSession();
 }
 // 一次驗證、一次加入 n 份（共用 checkCartIncrement；不足則整次不加入）。opts.batch：由呼叫端統一更新畫面
@@ -9211,13 +9416,17 @@ function _pdBundleModel(st, items){
 }
 function openDemandBundleSheet(source){
   _pdSyncAuth();
-  _demandSheetState={ view:'bundle', source:source||'list', ms:_currentMemberSession(), checks:null, dateSel:null, ctxKey:'', result:null, submitting:false, seq:(_demandSheetState&&_demandSheetState.seq||0)+1 };
+  _demandSheetState={ view:'bundle', source:source||'list', ms:_currentMemberSession(), checks:null, dateSel:null, ctxKey:'', result:null, submitting:false, seq:(_demandSheetState&&_demandSheetState.seq||0)+1,
+    shown:null, viewSig:undefined, notice:null, keepChecks:false, blockedAt:0 }; // R54.4 RBLS：快照、變更摘要只屬於這一次開啟
   _ensureDemandOverlay().classList.add('show');
   _renderDemandBundle();
   // 開啟時重新讀取本人登記（以伺服器目前的已完成／訂購中為準）；回應時仍是同一張表單、同一位會員才重畫
   const st=_demandSheetState;
   if(_currentMemberSession() && _pdIdentityOk){
-    _pdReloadMine().then(()=>{ if(_demandSheetState===st && st.view==='bundle') _renderDemandBundle(); }).catch(()=>{});
+    _pdReloadMine().then(()=>{
+      if(_demandSheetState!==st || st.view!=='bundle') return; // 已關閉／重新開啟：舊回應不改寫新畫面
+      _pdBundleDataRender(st); // R54.4 RBMR：先比較再重畫（_pdAfterMine 已處理時快照相同，不重複提示）
+    }).catch(()=>{});
   }
 }
 function _pdBundleItems(){
@@ -9243,7 +9452,7 @@ function _renderDemandBundle(msg, isErr){
   const st=_demandSheetState; if(!st || st.view!=='bundle') return;
   const panel=document.getElementById('demandPanel'); if(!panel) return;
   const ms=_currentMemberSession();
-  if(st.ms!==ms){ st.ms=ms; st.checks=null; st.dateSel=null; st.result=null; } // 換帳號：上一位會員的勾選與結果全部作廢
+  if(st.ms!==ms){ st.ms=ms; st.checks=null; st.dateSel=null; st.result=null; st.shown=null; st.notice=null; st.keepChecks=false; st.viewSig=undefined; } // 換帳號：上一位會員的勾選、結果、畫面快照與確認狀態全部作廢
   const loggedIn=!!ms && !_demandAuthExpired;
   const valid=_pdMineValid();
   const items=_pdBundleItems();
@@ -9252,11 +9461,31 @@ function _renderDemandBundle(msg, isErr){
   if(!loggedIn) body=`<p class="dm-desc">${_demandAuthExpired?'LINE 會員登入已過期，請重新登入。':'請先以 LINE 會員登入，才能讀取你的補貨登記。'}</p><button type="button" class="dm-login" id="dmLoginBtn">${_demandAuthExpired?'重新以 LINE 登入':'以 LINE 登入'}</button>`;
   else if(!valid && _pdMineState==='error') body=`<p class="dm-desc" id="dbError">暫時無法取得你的補貨登記，請稍後再試。</p><button type="button" class="dm-login" id="dbRetry">重新載入</button>`;
   else if(!valid) body=`<p class="dm-desc" id="dbLoading">正在確認你的補貨登記…</p>`;
-  else if(!items.length || (!_pdBundleCandidates(null).length && !(st.result && st.result.failed.length))) body=`<p class="dm-desc" id="dbEmpty">${items.length?'你的登記商品都已在購物車或訂購中，目前不需要再加入。':'目前沒有需要加入購物車的登記商品。'}</p>`;
+  else if(!items.length || (!_pdBundleCandidates(null).length && !(st.result && st.result.failed.length))){
+    // R54.4 RESTOCK_DETAIL_NOTIFY_…：仍有需求但目前都不能加入（暫停販售、未提供、額度已滿、日期／方式不符）→
+    //   不顯示整張無法勾選的清單；改為簡短原因＋返回／繼續選購（登記都保留）
+    //   原因沿用同一份模型（含「已在購物車」「訂購中」等已補足的登記）；購物車已有商品時保留「依購物車」的情境說明。
+    if(items.length && _pdBundleNeedList(null).length){
+      let nm=null; try{ nm=_pdBundleModel({ dateSel:null }, items); }catch(e){ nm=null; }
+      const nrows=nm ? nm.rows : [];
+      const why=(r)=>{ const v=Object.values(r.byDate||{})[0]; return String(r.why || (v && v.why) || '目前無法加入（登記保留）'); };
+      const ctx=(nm && nm.cc) ? `<div class="db-ctx" id="dbCtx">依購物車：<strong>${_PD_MODE_LBL[nm.cc.mode]}・${esc(_pdDateLbl(nm.cc.date)||'')}</strong>。購物車已有商品，只會加入可使用相同取餐方式與供應日期的商品（不改變購物車目前的選擇）。</div>` : '';
+      body=`<p class="dm-desc" id="dbNoneAddable">目前沒有可以加入購物車的登記商品，你的登記都會保留。</p>${ctx}
+        <ul class="db-none-list" id="dbNoneList" style="margin:6px 0 10px;padding-left:18px;font-size:13px;color:#4b5563;line-height:1.6">${nrows.map(r=>`<li data-pid="${r.pid}">${esc(r.name)}：${esc(why(r))}</li>`).join('')}</ul>
+        <button type="button" class="dm-submit" id="dbContinueShop">繼續選購</button>
+        ${st.source==='my_list'?'<button type="button" class="dm-link" id="dbBackList">返回我的補貨登記</button>':''}`;
+    } else body=`<p class="dm-desc" id="dbEmpty">${items.length?'你的登記商品都已在購物車或訂購中，目前不需要再加入。':'目前沒有需要加入購物車的登記商品。'}</p>`;
+  }
   else {
     model=_pdBundleModel(st, items);
     const { rows, dates, sel, cc, sw } = model;
-    if(st.checks===null || st.ctxKey!==model.key){
+    if(st.keepChecks && st.shown){
+      // R54.4 RBLS：資料更新造成的重畫 → 保留仍可加入、且先前畫面就可加入的勾選；新出現的商品不自動勾選
+      const prev=st.checks||{}; const prevRows=st.shown.rows||{}; const nc={};
+      rows.forEach(r=>{ if(r.can>0 && prev[r.pid] && prevRows[r.pid]) nc[r.pid]=true; });
+      st.checks=nc; st.ctxKey=model.key;
+    }
+    else if(st.checks===null || st.ctxKey!==model.key){
       // 預設勾選：該日期可加入、且不會縮小可用取餐方式的商品（只能用其中一種方式的商品由顧客自行勾選）
       st.checks={}; rows.forEach(r=>{ if(r.can>0 && !r.narrow) st.checks[r.pid]=true; });
       if(!Object.keys(st.checks).length) rows.forEach(r=>{ if(r.can>0) st.checks[r.pid]=true; }); // 全部都只能用同一種方式時照常預設
@@ -9281,28 +9510,59 @@ function _renderDemandBundle(msg, isErr){
         ${can?`<div class="db-can">本次可加入 ${r.can} 份</div>`:''}${can&&r.narrow&&r.modeNote&&r.modeNote!==r.tag?`<div class="db-mode">${esc(r.modeNote)}</div>`:''}${r.partial?`<div class="db-why">${esc(r.partial)}</div>`:''}${!can&&r.why?`<div class="db-why">${esc(r.why)}</div>`:''}</div></label>`;
     }).join('');
     const nChecked=rows.filter(r=>r.can>0 && st.checks[r.pid]).length;
+    const subLbl=st.notice?'確認更新後加入':'將勾選商品加入購物車';
     body=`${lead}${ctxHtml}<div id="dbList">${rowHtml}</div><div id="dbModeNoteHost">${_pdBundleModeNote(model, st)}</div>
-      <button type="button" class="dm-submit" id="dbSubmit" ${st.submitting||!nChecked?'disabled':''}>將勾選商品加入購物車${nChecked?`（${nChecked} 項）`:''}</button>`;
+      <button type="button" class="dm-submit" id="dbSubmit" data-confirm="${st.notice?'1':'0'}" ${st.submitting||!nChecked?'disabled':''}>${subLbl}${nChecked?`（${nChecked} 項）`:''}</button>`;
   }
+  // R54.4 RBLS：供應內容變更摘要（要求確認；不自動加入）
+  const noticeHtml=(st.notice && loggedIn && valid) ? `<div class="db-update" id="dbUpdate" role="alert" style="margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;font-size:13px;line-height:1.6"><strong>供應內容已更新，請確認後再加入。</strong><ul id="dbUpdateList" style="margin:4px 0 0;padding-left:18px">${st.notice.lines.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button type="button" class="dm-link" id="dbUpdateLeave" style="margin-top:4px">先不加入，繼續選購</button></div>` : '';
   const res=st.result;
   const resHtml=res?`<div class="db-result" id="dbResult" role="status">${res.added.length?`<div>已加入：${res.added.map(a=>esc(`${a.name} ${a.qty} 份`)).join('、')}</div>`:''}${res.failed.length?`<div class="db-fail">未加入：${res.failed.map(f=>esc(`${f.name}（${f.why}）`)).join('、')}</div>`:''}${!res.added.length&&!res.failed.length?'<div>沒有勾選可加入的商品。</div>':''}</div>`:'';
   panel.innerHTML=`<div class="dm-hd"><h3 class="dm-title" id="dmTitle">我的登記商品，一起加入</h3><button type="button" class="close-btn" id="dmClose" aria-label="關閉">✕</button></div>
-    <div class="dm-msg${isErr?' err':''}" id="dmMsg">${msg?esc(msg):''}</div>${resHtml}${body}
+    <div class="dm-msg${isErr?' err':''}" id="dmMsg">${msg?esc(msg):''}</div>${resHtml}${noticeHtml}${body}
     <p class="dm-note" id="dmDisclaimer">加入購物車不會扣減登記份數；訂單成立後才依實際購買份數更新。取餐方式、日期、時段與外送資料在結帳時確認；價格、可售量以送出訂單時為準。</p>`;
   panel.querySelector('#dmClose').onclick=closeDemandSheet;
   const lb=panel.querySelector('#dmLoginBtn'); if(lb) lb.onclick=_demandLogin;
   const rb=panel.querySelector('#dbRetry'); if(rb) rb.onclick=()=>{ _pdMineState='loading'; _renderDemandBundle(); _pdReloadMine(); };
-  panel.querySelectorAll('.db-date-btn').forEach(b=>{ b.onclick=()=>{ st.dateSel=b.getAttribute('data-date'); st.result=null; _renderDemandBundle(); }; });
-  panel.querySelectorAll('.db-chk').forEach(c=>{ c.onchange=()=>{ const pid=Number(c.getAttribute('data-pid')); if(c.checked) st.checks[pid]=true; else delete st.checks[pid]; const n=Object.keys(st.checks).length; const sb=panel.querySelector('#dbSubmit'); if(sb){ sb.disabled=!n||st.submitting; sb.textContent='將勾選商品加入購物車'+(n?`（${n} 項）`:''); } const host=panel.querySelector('#dbModeNoteHost'); if(host && model) host.innerHTML=_pdBundleModeNote(model, st); }; });
+  panel.querySelectorAll('.db-date-btn').forEach(b=>{ b.onclick=()=>{ st.dateSel=b.getAttribute('data-date'); st.result=null; st.keepChecks=false; _renderDemandBundle(); }; });
+  panel.querySelectorAll('.db-chk').forEach(c=>{ c.onchange=()=>{ const pid=Number(c.getAttribute('data-pid')); if(c.checked) st.checks[pid]=true; else delete st.checks[pid]; const n=Object.keys(st.checks).length; const sb=panel.querySelector('#dbSubmit'); if(sb){ sb.disabled=!n||st.submitting; sb.textContent=(st.notice?'確認更新後加入':'將勾選商品加入購物車')+(n?`（${n} 項）`:''); } const host=panel.querySelector('#dbModeNoteHost'); if(host && model) host.innerHTML=_pdBundleModeNote(model, st); }; });
   const sb=panel.querySelector('#dbSubmit'); if(sb) sb.onclick=_pdBundleSubmit;
+  // R54.4 RESTOCK_DETAIL_NOTIFY_…：全部不可加入時的出口（返回清單／繼續選購）；記下目前可加入集合供即時同步比對
+  const bl=panel.querySelector('#dbBackList'); if(bl) bl.onclick=()=>{ openMyDemandsSheet(); };
+  const cs=panel.querySelector('#dbContinueShop'); if(cs) cs.onclick=closeDemandSheet;
+  const ul=panel.querySelector('#dbUpdateLeave'); if(ul) ul.onclick=closeDemandSheet; // R54.4 RBLS：變更後不加入、離開（不改購物車與登記）
+  // R54.4 RBLS：記下這次畫面「顧客看到的內容」（同步比對與送出前核對的依據）；只屬於這一次開啟的畫面狀態
+  st.keepChecks=false;
+  // R54.4 RBMR：讀取中、暫時失敗、未登入／401 只改畫面，不清除上一份有效快照（之後資料回來仍與它比較）；
+  //   換會員已在本函式開頭作廢快照。
+  try{
+    if(loggedIn && valid){
+      const ev=_pdBundleEval(st);
+      st.viewSig=ev.sig;
+      st.shown={ ctx:_pdBundleCtxKey(ev.model), sel:ev.model ? (ev.model.sel||null) : null, rows: ev.kind==='list' ? _pdBundleShownRows(ev.model) : {} };
+    }
+  }catch(e){ st.viewSig=undefined; st.shown=null; }
 }
 function _pdBundleSubmit(){
   const st=_demandSheetState; if(!st || st.view!=='bundle' || st.submitting) return;
   const ms=_currentMemberSession();
   if(!ms || st.ms!==ms || !_pdMineValid()){ _renderDemandBundle('登入身分已變更或登記資料尚未確認，請重新開啟。', true); return; }
-  // 送出當下重新計算（不沿用畫面上的舊數字）；不需要、也不會切換取餐方式或購物車日期
-  const model=_pdBundleModel(st, _pdBundleItems());
+  // R54.4 RBLS：剛因內容變更擋下後的短時間內（同一次連點的第二下）不視為確認
+  if(st.blockedAt && Date.now()-st.blockedAt<800) return;
+  // 送出當下重新計算（不沿用畫面上的舊數字）；以暫用的日期選擇計算，不覆蓋顧客的選擇；不切換取餐方式或購物車日期
+  const model=_pdBundleModel({ dateSel:st.dateSel }, _pdBundleItems());
   const pids=Object.keys(st.checks||{}).map(Number);
+  // R54.4 RBLS：逐項核對勾選商品「顧客看到的份數、日期、方式」與目前模型；不一致 → 本次不加入任何商品，更新畫面要求再次確認
+  if(st.shown && pids.length){
+    const diff=_pdBundleDiff(st, model, pids);
+    if(diff.length){
+      const all=_pdBundleDiff(st, model, null);
+      st.notice={ lines: all.length ? all : diff, pids };
+      st.keepChecks=true; st.blockedAt=Date.now(); st.result=null;
+      _renderDemandBundle();
+      return;
+    }
+  }
   if(!model.sel){
     // 送出當下已沒有可加入的日期（例如勾選的商品剛停售或額度用完）→ 全部失敗：留在原視窗說明原因
     if(pids.length || !model.dates.length){ st.checks=null; _renderDemandBundle('勾選的商品目前都無法加入購物車（可能剛停售或額度已滿），你的登記都會保留。請重新確認後再試。', true); return; }
@@ -9315,7 +9575,7 @@ function _pdBundleSubmit(){
       const row=model.rows.find(r=>r.pid===pid);
       if(!row || !_pdMine(pid)){ res.failed.push({ name:row?row.name:'商品 '+pid, why:'登記已變更' }); continue; }
       if(!(row.can>0)){ res.failed.push({ name:row.name, why:row.why||'目前無法加入' }); continue; }
-      const r=_pdAddQty(pid, row.can, { batch:true, mode:row.est, date:model.sel });
+      const r=_pdAddQty(pid, row.can, { batch:true, mode:row.est, date:model.sel }); // 份數、日期、方式已核對與畫面相同
       if(r.ok) res.added.push({ name:row.name, qty:r.added, pid });
       else res.failed.push({ name:row.name, why:r.message||'目前無法加入' });
     }
@@ -9331,7 +9591,7 @@ function _pdBundleSubmit(){
       reconcileFulfillmentMode(); persistCart(); refreshCartAfterMutation();
     }
   } finally {
-    st.submitting=false; st.result=res; st.checks={};
+    st.submitting=false; st.result=res; st.checks={}; st.notice=null;
     { const m2=_pdBundleModel(st, _pdBundleItems()); st.ctxKey=m2.key; } // 送出後不重新預設勾選
     if(res.added.length){
       // R54.4／MBV2-HF1-C6.2：至少一項加入成功 → 關閉登記視窗、立即開啟購物車並列出本次結果（部分失敗的原因一併列出）。
@@ -9423,7 +9683,7 @@ function _renderDemandSheet(msg, isErr){
   _pdSyncAuth(); // C4.3：登入過期旗標只屬於當時的 session
   const st=_demandSheetState; if(!st) return;
   if(st.view==='list') return _renderMyDemandsList(msg, isErr);
-  if(st.view==='bundle') return _renderDemandBundle(msg, isErr); // C6.2
+  if(st.view==='bundle') return _pdBundleDataRender(st, msg, isErr); // C6.2；R54.4 RBMR：外部呼叫一律視為資料驅動
   const p=allProducts.find(x=>String(x.id)===String(st.productId))||null;
   const mine=_pdMine(st.productId);
   const waiting=!!_currentMemberSession() && !_demandAuthExpired && (st.awaitMine || (_pdCfgState==='idle'||_pdCfgState==='loading'));
