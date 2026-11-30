@@ -1,0 +1,1776 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_DETAIL_CART_QTY_SYNC_RESTOCK_LIFF_RESUME_FIX",
+ "baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_BUNDLE_MINE_REFRESH_RECONFIRM_FIX_APP_ROOT.zip（上傳檔名無 (2)，數值逐項相符）",
+  "sha256": "51c0ffcca5dade7d193f11b1d5cc8249ba46ced04ca2285f9c0e10070ffa42a7",
+  "bytes": 36606473,
+  "files": 1447,
+  "zip_entries": 1531,
+  "manifest": 1444,
+  "self_reference_excluded": 3,
+  "manifest_verified": "1444 筆大小與 SHA-256 全部相符；清單外只有 3 份自我參照；無不安全路徑、符號連結、.env、資料庫、node_modules、log、uploads"
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "Google Chrome（Playwright 1.65.1，桌面 Chrome 行動裝置模擬 390×844）",
+  "clock": "測試時鐘固定台北 D 11:00（C4_CLOCK_OFFSET_MS）；伺服器、資料庫、瀏覽器同一時鐘；會員工作階段到期以同一時鐘計算",
+  "isolation": "每支腳本獨立暫存資料庫與連接埠",
+  "real_device": "未進行（尚未真機驗收）"
+ },
+ "simulation": [
+  "LINE SDK 為測試替身（本輪新驗收的 SDK2）：liff.state 二次導向；cb_no_redirect＝回呼頁不導向；login_cb＝一次導向頁模擬 LINE 自動登入後帶 code／state／liffClientId 返回、回呼頁不導向；sdk_fail＝SDK 載入失敗；initDelay＝初始化較慢",
+  "LINE 登入：按登入只記錄返回網址，測試寫入測試簽發會員工作階段後導回",
+  "本人登記「訂購中」以受控 /mine 回應（真實回應改寫 reserved_qty）模擬（A10）",
+  "LINE Pay 未啟用；外部主機一律攔截；真實 LINE／LINE Pay／Sandbox 0 次"
+ ],
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix.js",
+  "baseline_run": {
+   "root": "全新解壓基準",
+   "pass": 15,
+   "fail": 26,
+   "failed_ids": [
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "B10",
+    "B11",
+    "B15",
+    "B16",
+    "B3",
+    "B3b",
+    "B3d",
+    "B6",
+    "B7",
+    "B8"
+   ],
+   "all_failures_are_N": true
+  },
+  "candidate_run_worktree_final_code": {
+   "pass": 41,
+   "fail": 0
+  },
+  "counts": {
+   "N": 26,
+   "G": 15
+  },
+  "cases": [
+   {
+    "id": "A1",
+    "class": "G",
+    "name": "A1 [BR][ST][EV] 購物車沒有此商品：維持新增流程（預設 1、加入購物車）；調為 3 份加入後購物車 3、商品卡 3、加購事件合計 3 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":1,\"label\":\"加入購物車\",\"plusDis\":false,\"minusDis\":true,\"addDis\":false,\"reason\":\"\",\"hint\":\"\",\"msg\":\"\",\"qtyLabel\":\"數量\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":3,\"label\":\"加入購物車\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"\",\"msg\":\"\",\"qtyLabel\":\"數量\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":3},\"stored\":{\"911\":3},\"card\":3,\"cnt\":3,\"sub\":30},\"ev\":[\"+1\",\"+1\",\"+1\"]}"
+   },
+   {
+    "id": "A2",
+    "class": "N",
+    "name": "A2 [BR] 一般商品購物車已有 3 份：詳情顯示 3、標示正在調整購物車份數、按鈕不是「加入購物車」 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":3},\"stored\":{\"911\":3},\"card\":3,\"cnt\":3,\"sub\":30}}"
+   },
+   {
+    "id": "A3",
+    "class": "N",
+    "name": "A3 [BR] 已登記商品（登記 3、購物車已有 3 份）：詳情顯示 3、不是「加入購物車」，登記說明仍在 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"你尚有 3 份補貨登記 購物車已有 3 份 登記份數已在購物車中，不會再自動累加 🔔 補貨通知我\"}"
+   },
+   {
+    "id": "A4",
+    "class": "N",
+    "name": "A4 [BR][ST][EV] 3→2：按鈕「更新購物車為 2 份」；確認後購物車／保存資料／商品卡／總份數皆為 2；事件只記錄減少 1 份 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":2,\"label\":\"更新購物車為 2 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":2},\"stored\":{\"911\":2},\"card\":2,\"cnt\":2,\"sub\":20},\"ev\":[\"-1\"]}"
+   },
+   {
+    "id": "A5",
+    "class": "N",
+    "name": "A5 [BR][ST][EV] 3→4：確認後購物車 4（不是 3＋4＝7）；事件只記錄增加 1 份 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":4,\"label\":\"更新購物車為 4 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"924\":4},\"stored\":{\"924\":4},\"card\":4,\"cnt\":4,\"sub\":44},\"ev\":[\"+1\"]}"
+   },
+   {
+    "id": "A6",
+    "class": "N",
+    "name": "A6 [BR][EV] 3→3 未變更：按下按鈕（含再按一次）購物車仍 3，沒有加購或移除事件 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":3},\"stored\":{\"911\":3},\"card\":3,\"cnt\":3,\"sub\":30},\"ev\":[]}"
+   },
+   {
+    "id": "A7",
+    "class": "N",
+    "name": "A7 [BR][ST][EV] 3→0：按鈕「移除商品」，確認前購物車仍 3；確認後移除（其他商品保留），事件記錄減少 3 份 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":0,\"label\":\"移除商品\",\"plusDis\":false,\"minusDis\":true,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"cMid\":{\"mem\":{\"911\":3,\"912\":1},\"stored\":{\"911\":3,\"912\":1},\"card\":3,\"cnt\":4,\"sub\":50},\"c\":{\"mem\":{\"912\":1},\"stored\":{\"912\":1},\"card\":0,\"cnt\":1,\"sub\":20},\"ev\":[\"-3\"]}"
+   },
+   {
+    "id": "A8",
+    "class": "N",
+    "name": "A8 [BR] 改成 2 後直接關閉：購物車仍 3、沒有事件；重開詳情顯示 3 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":2,\"label\":\"更新購物車為 2 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":3},\"stored\":{\"911\":3},\"card\":3,\"cnt\":3,\"sub\":30},\"d2\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"}}"
+   },
+   {
+    "id": "A9",
+    "class": "N",
+    "name": "A9 [BR][ST] 更新為 2 後關閉重開與重新整理：商品卡、保存資料、總份數、詳情皆為 2 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":2,\"label\":\"購物車已有 2 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"925\":2},\"stored\":{\"925\":2},\"card\":2,\"cnt\":2,\"sub\":24},\"d2\":{\"open\":true,\"qty\":2,\"label\":\"購物車已有 2 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"}}"
+   },
+   {
+    "id": "A10",
+    "class": "N",
+    "name": "A10 [BR][DB] 登記尚未補足／已補足／訂購中：詳情都顯示購物車 3 份；3→2 後購物車 2，本人資料刷新也不補回；登記份數不被修改 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "[{\"k\":\"未補足\",\"d0\":{\"qty\":3,\"label\":\"購物車已有 3 份\",\"note\":\"你尚有 5 份補貨登記 購物車已有 3 份 還有 2 份登記需求未放入購物車，可在下方調整購物車份數 🔔 補貨通知我\"},\"c\":2,\"card\":2,\"same\":true},{\"k\":\"已補足\",\"d0\":{\"qty\":3,\"label\":\"購物車已有 3 份\",\"note\":\"你尚有 3 份補貨登記 購物車已有 3 份 登記份數已在購物車中，不會再自動累加 🔔 補貨通知我\"},\"c\":2,\"card\":2,\"same\":true},{\"k\":\"訂購中\",\"d0\":{\"qty\":3,\"label\":\"購物車已有 3 份\",\"note\":\"你尚有 5 份補貨登記 其中 2 份訂購中（等待付款），不會重複帶入 購物車已有 3 份 登記份數已在購物車中，不會再自動累加 🔔 補貨通知我\"},\"c\":2,\"card\":2,\"same\":true}]"
+   },
+   {
+    "id": "A11",
+    "class": "N",
+    "name": "A11 [BR] 今日額度已滿（上限 4、購物車 4）：顯示 4、＋停用並說明上限；仍可減為 3 並更新 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":4,\"label\":\"購物車已有 4 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"今日額度已達上限：目前最多可訂 4 份\",\"hint\":\"購物車目前有 4 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":3,\"label\":\"更新購物車為 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 4 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"913\":3},\"stored\":{\"913\":3},\"card\":3,\"cnt\":3,\"sub\":90}}"
+   },
+   {
+    "id": "A12",
+    "class": "N",
+    "name": "A12 [BR] 已超過最新上限（上限 2、購物車 3）：先顯示真實 3 份與原因、不自動截短、不能增加；可減為 1 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"今日額度已達上限：目前最多可訂 2 份（購物車已有 3 份），無法增加；可減少或移除\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":1,\"label\":\"更新購物車為 1 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"915\":1},\"stored\":{\"915\":1},\"card\":1,\"cnt\":1,\"sub\":50}}"
+   },
+   {
+    "id": "A13",
+    "class": "N",
+    "name": "A13 [BR] 暫停販售且購物車已有 3 份：顯示 3、不能增加並說明；可移除 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"暫停販售，目前無法增加份數；仍可減少或移除\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"dP\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"暫停販售，目前無法增加份數；仍可減少或移除\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":0,\"label\":\"移除商品\",\"plusDis\":false,\"minusDis\":true,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"911\":1},\"stored\":{\"911\":1},\"card\":0,\"cnt\":1,\"sub\":10}}"
+   },
+   {
+    "id": "A14",
+    "class": "N",
+    "name": "A14 [BR] 購物車保留的日期已失效（店休日）：顯示 3、不能增加；仍可減為 2 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"inv\":{\"date\":\"2026-12-02\",\"src\":\"intent\",\"invalid\":true},\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"你選的取餐日期已無法取餐，請先重新選擇日期（購物車商品與份數都保留），目前無法增加份數；仍可減少或移除\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":2,\"label\":\"更新購物車為 2 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"919\":2},\"stored\":{\"919\":2},\"card\":2,\"cnt\":2,\"sub\":180}}"
+   },
+   {
+    "id": "A15",
+    "class": "N",
+    "name": "A15 [BR][EV] 日期意圖存在（日期欄可空白）：以 D+1 預購總上限 5 計算；3→5 可更新、到 5 停用＋，事件增加 2 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"sd\":{\"sd\":{\"date\":\"2026-11-30\",\"src\":\"intent\",\"invalid\":false},\"pDate\":\"2026-11-30\"},\"d0\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"d1\":{\"open\":true,\"qty\":5,\"label\":\"更新購物車為 5 份\",\"plusDis\":true,\"minusDis\":false,\"addDis\":false,\"reason\":\"依你選的 明日 11/30（週一） 預購份數，目前最多可訂 5 份\",\"hint\":\"購物車目前有 3 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c\":{\"mem\":{\"916\":5},\"stored\":{\"916\":5},\"card\":5,\"cnt\":5,\"sub\":300},\"ev\":[\"+2\"]}"
+   },
+   {
+    "id": "A16",
+    "class": "N",
+    "name": "A16 [BR] 詳情開啟期間購物車被其他入口改成 4：送出時不覆蓋（仍 4），畫面更新為 4 並說明；重新確認 3 後才變 3 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"d1\":{\"open\":true,\"qty\":4,\"label\":\"購物車已有 4 份\",\"plusDis\":false,\"minusDis\":false,\"addDis\":false,\"reason\":\"\",\"hint\":\"購物車目前有 4 份；調整後按下方按鈕才會更新購物車\",\"msg\":\"購物車中的份數已在其他地方變更為 4 份，尚未套用你的調整，請重新確認\",\"qtyLabel\":\"購物車份數\",\"note\":\"\"},\"c1\":{\"917\":4},\"c2\":{\"917\":3}}"
+   },
+   {
+    "id": "A17",
+    "class": "N",
+    "name": "A17 [BR][EV] 3→4 連點：只更新一次（購物車 4，事件 +1） [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"c\":{\"918\":4},\"ev\":[\"+1\"]}"
+   },
+   {
+    "id": "A18",
+    "class": "G",
+    "name": "A18 [BR][EV] 慢回應期間關閉詳情／換商品／換會員／登出：舊回應不修改購物車、不記錄事件 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "[{\"how\":\"close\",\"q\":3,\"ev\":[]},{\"how\":\"other\",\"q\":3,\"ev\":[]},{\"how\":\"member\",\"q\":3,\"ev\":[]},{\"how\":\"logout\",\"q\":3,\"ev\":[]}]"
+   },
+   {
+    "id": "A19",
+    "class": "G",
+    "name": "A19 [BR] 宅配頁（未啟用編輯模式）共用詳情行為不變：預設 1、最少 1、「加入購物車」、加入 3 份呼叫一次 onAddToCart(3) [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"tok\":\"number\",\"s0\":{\"qty\":\"1\",\"minusDis\":true,\"label\":\"加入購物車\",\"qtyLabel\":\"數量\",\"hint\":false},\"got\":[3],\"label2\":\"已加入 ✓\"}"
+   },
+   {
+    "id": "B1",
+    "class": "G",
+    "name": "B1 [BR][DB] 外層直接帶通知參數：開啟「我的補貨登記」、本次通知置頂、記錄 1 次開啟 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001\"},\"cl\":1}"
+   },
+   {
+    "id": "B2",
+    "class": "G",
+    "name": "B2 [BR][DB] 通知參數在 liff.state（一次導向 → SDK 替身導向最終頁）：開清單、置頂、1 次開啟 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001\"},\"lg\":{\"init\":2,\"redirect\":1,\"init_resolved\":1},\"cl\":1}"
+   },
+   {
+    "id": "B3",
+    "class": "N",
+    "name": "B3 [BR][DB] liff.state＋外層登入回呼參數（code、liffClientId、state），SDK 沒有再導向：自動開清單、本次通知置頂、記錄 1 次開啟 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"},\"lg\":{\"init\":1,\"no_redirect\":1,\"init_resolved\":1},\"cl\":1,\"diag\":{\"role\":\"page\",\"liff_init\":0,\"shop_fetch\":0,\"product_ref_fetch\":1,\"product_open\":0,\"url_cleanup\":0,\"fallback\":\"\",\"stages\":[\"entry_liff_state_cb\",\"product_ref_fetch\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"entry\":\"liff_state_cb\",\"flags\":\"code,state,liffClientId,liffRedirectUri,liff.state,store_id|inner\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"list_open\":1,\"list_tracked\":1}}"
+   },
+   {
+    "id": "B3b",
+    "class": "N",
+    "name": "B3b [BR] 回呼頁外層沒有 store_id（只在 liff.state 內）：以內層店別開清單 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?liffClientId=2000000000&liffRedirectUri=x\"},\"st\":\"store_001\"}"
+   },
+   {
+    "id": "B3c",
+    "class": "G",
+    "name": "B3c [BR][DB] liff.state＋登入回呼參數，SDK 有導向最終頁：最終頁開清單，只記錄 1 次開啟（回呼頁不重複） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"},\"lg\":{\"init\":2,\"redirect\":1,\"init_resolved\":1},\"cl\":1}"
+   },
+   {
+    "id": "B3d",
+    "class": "N",
+    "name": "B3d [BR][DB] 一次導向頁 → 登入返回回呼頁（liff.state＋code／state／liffClientId，SDK 不再導向）：回呼頁自動開清單、置頂、記錄 1 次開啟 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"seen\":[\"primary\",\"callback\",\"other\"],\"lg\":{\"init\":2,\"login_roundtrip\":1,\"no_redirect\":1,\"init_resolved\":1},\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?liffClientId=2000000000&liffRedirectUri=x\"},\"cl\":1}"
+   },
+   {
+    "id": "B4",
+    "class": "G",
+    "name": "B4 [BR][DB] 回呼網址外層已帶通知參數：開清單、1 次開啟 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000\"},\"cl\":1}"
+   },
+   {
+    "id": "B5",
+    "class": "G",
+    "name": "B5 [BR] 一次導向頁 SDK 載入失敗：備援在本頁開清單（記錄備援原因） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?liff.state=%3Fstore_id%3Dstore_001%26product_ref%3D00000000-0000-4000-8000-000000000921%26src%3Drestock%26m%3Dtakeout%26d%3D2026-11-30%26rt%3Dr590TrackA000000001\"},\"fb\":\"LIFF SDK 載入失敗\"}"
+   },
+   {
+    "id": "B6",
+    "class": "N",
+    "name": "B6 [BR][DB] 未登入：先顯示登入入口；登入返回後接續開本人清單並置頂，1 次開啟 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v0\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":true,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&code=TESTCODE4x&state=st4abcdef&liffClientId=2000000000&liffRedirectUri=x&liff.state=%3Fstore_id%3Dstore_001%26product_ref%3D00000000-0000-4000-8000-000000000921%26src%3Drestock%26m%3Dtakeout%26d%3D2026-11-30%26rt%3Dr590TrackA000000001\"},\"back\":\"http://127.0.0.1:43931/line-order.html?store_id=store_001&code=…&state=st4abcdef&liffClientId=2000000000&liffRedirectUri=x&liff.state=%3Fstore_id%3Dstore_001%26product_ref%3D00000000-0000-4000-8000-000000000921%26src%3Drestock%26m%3Dtakeout%26d%3D2026-11-30%26rt%3Dr590TrackA000000001&line_gate_return=demand\",\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x&line_gate_return=demand\"},\"cl\":1}"
+   },
+   {
+    "id": "B7",
+    "class": "N",
+    "name": "B7 [BR] 回呼頁 LIFF 初始化較慢（5 秒）：初始化完成後才接續開清單 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"mid\":{\"shown\":false,\"view\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"\",\"notice\":\"正在開啟你的補貨登記… ✕\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&code=TESTCODE5x&state=st5abcdef&liffClientId=2000000000&liffRedirectUri=x&liff.state=%3Fstore_id%3Dstore_001%26product_ref%3D00000000-0000-4000-8000-000000000921%26src%3Drestock%26m%3Dtakeout%26d%3D2026-11-30%26rt%3Dr590TrackA000000001\"},\"v\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"}}"
+   },
+   {
+    "id": "B8",
+    "class": "N",
+    "name": "B8 [BR][DB] 去重：第一次開清單 1 次；重新整理與同一回呼重複到達不重開、不重算；再次點同一則通知是新的開啟（新 open_key，共 2 次） [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v1\":true,\"n1\":1,\"v2\":false,\"n2\":1,\"v3\":false,\"n3\":1,\"v4\":true,\"rows\":2}"
+   },
+   {
+    "id": "B9",
+    "class": "G",
+    "name": "B9 [BR][DB] 不同通知批次：各記錄 1 次開啟 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"rows\":[{\"open_key\":\"6afbaa37a45c47a1942eb923d2003ac6\",\"line_user_id\":\"Uc450000000000000000000000000321\",\"tracking_id\":\"r590TrackA000000001\"},{\"open_key\":\"964a652d14534a43b4fcd58f0e276ac0\",\"line_user_id\":\"Uc450000000000000000000000000321\",\"tracking_id\":\"r590TrackB000000001\"}]}"
+   },
+   {
+    "id": "B10",
+    "class": "N",
+    "name": "B10 [BR] 回呼頁商品對照 500／非 JSON／逾時：仍開清單並說明 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "[{\"how\":\"500\",\"shown\":true,\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},{\"how\":\"nonjson\",\"shown\":true,\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},{\"how\":\"timeout\",\"shown\":true,\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}]"
+   },
+   {
+    "id": "B11",
+    "class": "N",
+    "name": "B11 [BR] 回呼頁本人資料讀取失敗：顯示重新載入入口；重試後顯示清單並置頂 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v0\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":true,\"error\":true,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"},\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"}}"
+   },
+   {
+    "id": "B12",
+    "class": "G",
+    "name": "B12 [BR] 等待期間顧客自行開啟購物車：不搶畫面，顯示「查看我的補貨登記」入口 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"shown\":false,\"view\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"\",\"notice\":\"你有一則補貨通知。 查看我的補貨登記 ✕\",\"noticeBtn\":true,\"url\":\"?store_id=store_001\"}"
+   },
+   {
+    "id": "B13",
+    "class": "G",
+    "name": "B13 [BR][DB] 無追蹤參數的舊通知：開清單但不記錄開啟；隱藏商品通知：開清單並說明 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v1\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":true,\"pinPid\":921,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001\"},\"before\":0,\"v2\":{\"shown\":true,\"view\":\"list\",\"restock\":true,\"rows\":[921],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"本次通知的商品目前未在 LINE 點餐頁提供（可能已停售、隱藏或下架）。 通知對應：11/30 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001\"}}"
+   },
+   {
+    "id": "B14",
+    "class": "G",
+    "name": "B14 [BR] 一般登入回呼、付款返回、一般頁、Recovery（即使 liff.state 內有通知參數）：不誤開清單 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "[{\"k\":\"login_cb\",\"shown\":false,\"notice\":\"\"},{\"k\":\"linepay_cancel\",\"shown\":false,\"notice\":\"\"},{\"k\":\"plain\",\"shown\":false,\"notice\":\"\"},{\"k\":\"recovery_with_state\",\"shown\":false,\"notice\":\"\"}]"
+   },
+   {
+    "id": "B15",
+    "class": "N",
+    "name": "B15 [BR] liff.state 內外層店別不同：不開清單、不採用內層店別，顯示「通知連結無效」 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":false,\"view\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"\",\"notice\":\"通知連結無效，你可以從頁首「我的補貨登記」或商品列表查看。 ✕\",\"noticeBtn\":false,\"url\":\"?store_id=store_001&liffClientId=2000000000&liffRedirectUri=x\"},\"st\":\"store_001\"}"
+   },
+   {
+    "id": "B16",
+    "class": "N",
+    "name": "B16 [BR][ST] 手機可讀診斷：restock_diag=1 顯示入口種類與階段（liff_state_cb … list_shown）；一般頁不顯示；不含授權碼、商品或追蹤識別、會員憑證 [N]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "candidate_evidence": "{\"plainPanel\":false,\"txt\":\"補貨通知開啟診斷碼\\n複製\\n關閉\\n11/29 11:04:31｜page｜入口 liff_state_cb｜參數 code,state,liffClientId,liffRedirectUri,liff.state,store_id|inner｜導覽 navigate｜階段 shown\\n  entry_liff_state_cb > product_ref_fetch > attempt_new > wait_sdk > sdk_no_redirect > wait_ref > showing > list_open > list_shown\"}"
+   },
+   {
+    "id": "B17",
+    "class": "G",
+    "name": "B17 [BR][DB] 等待期間換會員：舊回應不開清單、不記錄開啟 [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"v\":{\"shown\":false,\"view\":null,\"restock\":false,\"rows\":[],\"pin\":false,\"pinPid\":0,\"login\":false,\"retry\":false,\"error\":false,\"timeout\":false,\"note\":\"\",\"notice\":\"\",\"noticeBtn\":false,\"url\":\"?store_id=store_001\"},\"cl\":[]}"
+   },
+   {
+    "id": "BZ",
+    "class": "G",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：無） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "[]"
+   },
+   {
+    "id": "Z1",
+    "class": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "baseline": "pass",
+    "candidate": "pass",
+    "candidate_evidence": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-upgrade-rollback.js",
+  "old_root": "全新解壓基準",
+  "results": [
+   "✅ U0 [BOOT][BR][DB] 基準：購物車 豬心 3／毛豆 1（登記 5）；詳情不顯示購物車的 3 份，仍是「加入購物車」額外加入量（缺口，未送出）；liff.state＋登入回呼頁不開清單（缺口）  — {\"o1\":200,\"r1\":200,\"s0\":{\"991\":3,\"993\":1},\"d0\":{\"open\":true,\"qty\":2,\"label\":\"加入購物車 2 份\"},\"l0\":false,\"norm\":[\"orders\"]}",
+   "✅ U1 [BOOT][BR][DB] 修正版：結構不變；只多 1 筆通知開啟紀錄；購物車不變；詳情顯示 3，改成 2 未確認 → 購物車仍 3；通知回呼頁開清單；只新增診斷鍵  — {\"d\":[\"restock_notify_clicks\"],\"c0\":0,\"c1\":1,\"s1\":{\"991\":3,\"993\":1},\"d1a\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\"},\"d1b\":{\"open\":true,\"qty\":2,\"label\":\"更新購物車為 2 份\"},\"l1\":true,\"s1b\":{\"991\":3,\"993\":1},\"newLs\":[\"restock_link_diag_hist_store_001\"]}",
+   "✅ U2 [BOOT][BR][DB] 回退基準：結構、業務資料不變；購物車仍 豬心 3／毛豆 1（修正版未確認的 2 未提交）；詳情恢復為額外加入量、回呼頁不開清單（缺口恢復）  — {\"d\":[],\"s2\":{\"991\":3,\"993\":1},\"mem\":{\"991\":3,\"993\":1},\"d2\":{\"open\":true,\"qty\":2,\"label\":\"加入購物車 2 份\"},\"l2\":false}",
+   "✅ U3 [BOOT][BR][DB] 再升級：結構不變；訂單／登記／通知資料不變（只多 1 筆通知歸因加購，數量為差額 1）；詳情顯示 3，更新為 4 後購物車 4（不是 6 或 7），毛豆 1 不變  — {\"d\":[\"restock_notify_cart_adds\"],\"adds\":[{\"product_id\":991,\"quantity\":1}],\"s3\":{\"991\":3,\"993\":1},\"d3\":{\"open\":true,\"qty\":3,\"label\":\"購物車已有 3 份\"},\"s3b\":{\"991\":4,\"993\":1}}",
+   "✅ UZ [BR] 各版本前台沒有 JavaScript 錯誤  — []",
+   "✅ UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）  — {\"line\":0,\"ext\":0}"
+  ]
+ },
+ "affected_regression": {
+  "mode": "成對執行（同一支腳本同時對全新解壓基準與候選版），依序執行各套件",
+  "pass1": "第一輪：56 支（候選版為當時程式；之後只再改前台提示文字與詳情模式的程式組織，最終程式的結果見最終解壓版重跑）",
+  "pass2_pass3": "改寫舊斷言的 6 支與不穩定的 c6-1 timing 以最終測試檔重新成對執行",
+  "rows": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-mine-refresh-reconfirm-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 18,
+      "ng": 0,
+      "fails": [],
+      "sec": 101
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 18,
+      "ng": 0,
+      "fails": [],
+      "sec": 101
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-live-snapshot-reconfirm-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 18,
+      "ng": 0,
+      "fails": [],
+      "sec": 126
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 18,
+      "ng": 0,
+      "fails": [],
+      "sec": 124
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-detail-notify-qty-capsule-bundle-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 26,
+      "ng": 0,
+      "fails": [],
+      "sec": 274
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 26,
+      "ng": 0,
+      "fails": [],
+      "sec": 275
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 34,
+      "ng": 0,
+      "fails": [],
+      "sec": 321
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 34,
+      "ng": 0,
+      "fails": [],
+      "sec": 320
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 11,
+      "ng": 0,
+      "fails": [],
+      "sec": 129
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 11,
+      "ng": 0,
+      "fails": [],
+      "sec": 130
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 26,
+      "ng": 0,
+      "fails": [],
+      "sec": 193
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 26,
+      "ng": 0,
+      "fails": [],
+      "sec": 191
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 27,
+      "ng": 0,
+      "fails": [],
+      "sec": 183
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 27,
+      "ng": 0,
+      "fails": [],
+      "sec": 184
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 0,
+      "ok": 22,
+      "ng": 0,
+      "fails": [],
+      "sec": 296
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 21,
+      "ng": 1,
+      "fails": [
+       "❌ A3 [BR] 商品詳情：購物車已有 2 份、預購剩 3 → 最多再選 1 份並說明預購原因、按鈕份數＝實際加入 1 份；今日 3／預購 20 商品可選超過 3 份且按鈕份數＝實際加入 [N]"
+      ],
+      "sec": 295
+     }
+    },
+    "pass2_final_tests": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 21,
+      "ng": 1,
+      "fails": [
+       "❌ A3 [BR] 商品詳情：購物車已有 2 份、預購剩 3 → 詳情顯示總份數、最多 3 份並說明預購原因、按鈕「更新購物車為 3 份」、實際加入差額 1 份；今日 3／預購 20 商品可選超過 3 份且按鈕份數＝實際加入 [N]"
+      ],
+      "sec": 294
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 22,
+      "ng": 0,
+      "fails": [],
+      "sec": 292
+     }
+    },
+    "pass3_final_tests": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 21,
+      "ng": 1,
+      "fails": [
+       "❌ A3 [BR] 商品詳情：購物車已有 2 份、預購剩 3 → 詳情顯示總份數、最多 3 份並說明預購原因、按鈕「更新購物車為 3 份」、實際加入差額 1 份；今日 3／預購 20 商品可選超過 3 份且按鈕份數＝實際加入 [N]"
+      ],
+      "sec": 294
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 22,
+      "ng": 0,
+      "fails": [],
+      "sec": 293
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 0,
+      "ok": 44,
+      "ng": 0,
+      "fails": [],
+      "sec": 143
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 40,
+      "ng": 4,
+      "fails": [
+       "❌ B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情提示已在購物車、不再累加（購物車仍 5） [N]",
+       "❌ B4 [BR] 購物車已有 2 → 只補入 3；已有 5 → 提示已在購物車、不累加；顧客手動放 6 → 維持 6 不自動減少 [N]",
+       "❌ B5 [BR] 今日額度剩 3：明確提示最多再加 3、其餘 2 份需求保留；加入 3 份後無法再加；登記仍為 5（加購不扣減） [N]",
+       "❌ B13-2 [BR] 本人登記讀取失敗：不預選、不殘留舊資料，一般加購照常；重新讀取成功後依「登記 3 − 購物車 1」預選 2 [N]"
+      ],
+      "sec": 142
+     }
+    },
+    "pass2_final_tests": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 40,
+      "ng": 4,
+      "fails": [
+       "❌ B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情顯示購物車 5 份並提示已在購物車、不再累加（購物車仍 5） [N]",
+       "❌ B4 [BR] 購物車已有 2 → 詳情顯示 2 並說明尚需 3 份，調為 5 後更新為 5；已有 5 → 提示已在購物車、不累加；顧客手動放 6 → 維持 6 不自動減少 [N]",
+       "❌ B5 [BR] 今日額度剩 3：明確提示最多再加 3、其餘 2 份需求保留；加入 3 份後詳情顯示 3 且無法再增加；登記仍為 5（加購不扣減） [N]",
+       "❌ B13-2 [BR] 本人登記讀取失敗：不預選、不殘留舊資料，一般加購照常；重新讀取成功後依「登記 3 − 購物車 1」顯示尚需 2 份（詳情為購物車總份數 1） [N]"
+      ],
+      "sec": 141
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 44,
+      "ng": 0,
+      "fails": [],
+      "sec": 142
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 16,
+      "ng": 0,
+      "fails": [],
+      "sec": 164
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 16,
+      "ng": 0,
+      "fails": [],
+      "sec": 163
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-auth-conversion-async-scope-fix.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 0,
+      "ok": 50,
+      "ng": 0,
+      "fails": [],
+      "sec": 323
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 49,
+      "ng": 1,
+      "fails": [
+       "❌ E7 [BR] 同一次有效操作：延遲最新菜單後正常加入 5 份；購物車已有 2 份時預選並只補 3 份（額度不足只加實際量另見上一輪 B8） [G]"
+      ],
+      "sec": 327
+     }
+    },
+    "pass2_final_tests": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 49,
+      "ng": 1,
+      "fails": [
+       "❌ E7 [BR] 同一次有效操作：延遲最新菜單後正常加入 5 份；購物車已有 2 份時詳情顯示 2、調為 5 後只補 3 份（事件差額 3；額度不足只加實際量另見上一輪 B8） [G]"
+      ],
+      "sec": 323
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 50,
+      "ng": 0,
+      "fails": [],
+      "sec": 323
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 37,
+      "ng": 6,
+      "fails": [
+       "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+       "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+       "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+       "❌ B7 [N]（例外）",
+       "❌ B10 [N]（例外）",
+       "❌ B11 [G]（例外）"
+      ],
+      "sec": 389
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 36,
+      "ng": 7,
+      "fails": [
+       "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+       "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+       "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+       "❌ B7 [N]（例外）",
+       "❌ B10 [N]（例外）",
+       "❌ B11 [G]（例外）",
+       "❌ B13 [BR] 鳳爪今日額度 3、購物車已有 1 → 詳情最多再加 2：加號停用並顯示原因；仍可減少本次選量 [N]"
+      ],
+      "sec": 390
+     }
+    },
+    "pass2_final_tests": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 36,
+      "ng": 7,
+      "fails": [
+       "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+       "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+       "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+       "❌ B7 [N]（例外）",
+       "❌ B10 [N]（例外）",
+       "❌ B11 [G]（例外）",
+       "❌ B13 [N]（例外）"
+      ],
+      "sec": 422
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 37,
+      "ng": 6,
+      "fails": [
+       "❌ B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+       "❌ B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+       "❌ B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+       "❌ B7 [N]（例外）",
+       "❌ B10 [N]（例外）",
+       "❌ B11 [G]（例外）"
+      ],
+      "sec": 391
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 38,
+      "ng": 4,
+      "fails": [
+       "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+       "❌ B2 重新整理不增加點擊",
+       "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+       "❌ B4 購物車還原、開啟登記清單不計為加購"
+      ],
+      "sec": 83
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 38,
+      "ng": 4,
+      "fails": [
+       "❌ B1 LIFF 一次／二次導向後最終頁開啟商品：點擊 1 次、核對為收件人",
+       "❌ B2 重新整理不增加點擊",
+       "❌ B3 真正加購通知商品才記錄；其他商品不計入此漏斗",
+       "❌ B4 購物車還原、開啟登記清單不計為加購"
+      ],
+      "sec": 83
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 42,
+      "ng": 0,
+      "fails": [],
+      "sec": 85
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 42,
+      "ng": 0,
+      "fails": [],
+      "sec": 86
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 61,
+      "ng": 0,
+      "fails": [],
+      "sec": 172
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 61,
+      "ng": 0,
+      "fails": [],
+      "sec": 172
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 328,
+      "ng": 4,
+      "fails": [
+       "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+       "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+      ],
+      "sec": 198
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 324,
+      "ng": 8,
+      "fails": [
+       "❌ S2-2-sold_out_indefinitely 原始 can_next_day=true＋時段結束（注入） 商品卡＋／詳情加入／實際加購三者一致",
+       "❌ S2-2-sold_out_indefinitely 原始 can_next_day=true＋時段結束（注入） 長期下架：標示正確、無「可預購／可預約」、無可用＋、詳情停用、實際不可加購",
+       "❌ S2-2-paused 原始 can_next_day=true＋時段結束（注入） 商品卡＋／詳情加入／實際加購三者一致",
+       "❌ S2-2-paused 原始 can_next_day=true＋時段結束（注入） 暫停販售：標示正確、無「可預購／可預約」、無可用＋、詳情停用、實際不可加購",
+       "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+       "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+      ],
+      "sec": 198
+     }
+    },
+    "pass2_final_tests": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 250,
+      "ng": 4,
+      "fails": [
+       "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+       "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+      ],
+      "sec": 163
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 250,
+      "ng": 4,
+      "fails": [
+       "❌ O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+       "❌ O6-paused 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+       "❌ O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+      ],
+      "sec": 162
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 0,
+      "ok": 93,
+      "ng": 0,
+      "fails": [],
+      "sec": 89
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 78,
+      "ng": 15,
+      "fails": [
+       "❌ P1-11 商品詳情數量上限＝預購剩餘 20 − 購物車 9 = 11（與商品卡／購物車同一規則）",
+       "❌ C2-TODAY-UNDER 詳情：購物車 1 份 → 可加入，上限 2；與 checkCartIncrement 一致",
+       "❌ C2-TODAY-ONE-LEFT 詳情：購物車 2 份 → 可加入，上限 1；與 checkCartIncrement 一致",
+       "❌ C2-TODAY-ONE-LEFT-ADD 剩 1 份時詳情可正常加入 1 份（2→3）",
+       "❌ C2-TODAY-ONE-LEFT-THEN-AT 加入後再開詳情即顯示已達上限並停用",
+       "❌ C2-TODAY-AT 詳情：購物車 3 份 → 停用「今日額度已達上限」；與 checkCartIncrement 一致",
+       "❌ C2-TODAY-OVER 詳情：購物車 5 份 → 停用「今日額度已達上限」；與 checkCartIncrement 一致",
+       "❌ C2-PRE-UNDER 詳情：購物車 5 份 → 可加入，上限 15；與 checkCartIncrement 一致",
+       "❌ C2-PRE-ONE-LEFT 詳情：購物車 19 份 → 可加入，上限 1；與 checkCartIncrement 一致",
+       "❌ C2-PRE-ONE-LEFT-ADD 剩 1 份時詳情可正常加入 1 份（19→20）",
+       "❌ C2-PRE-ONE-LEFT-THEN-AT 加入後再開詳情即顯示已達上限並停用",
+       "❌ C2-PRE-AT(重現) 詳情：購物車 20 份 → 停用「預購額度已達上限」；與 checkCartIncrement 一致",
+       "❌ C2-PRE-AT(重現)-REOPEN 減少 1 份後再開詳情：恢復可加入，上限 1",
+       "❌ C2-PRE-OVER 詳情：購物車 23 份 → 停用「預購額度已達上限」；與 checkCartIncrement 一致",
+       "❌ C2-PRE-SOLDOUT-AT 詳情：購物車 20 份 → 停用「預購額度已達上限」；與 checkCartIncrement 一致"
+      ],
+      "sec": 91
+     }
+    },
+    "pass3_final_tests": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 93,
+      "ng": 0,
+      "fails": [],
+      "sec": 98
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 93,
+      "ng": 0,
+      "fails": [],
+      "sec": 98
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 40,
+      "ng": 0,
+      "fails": [],
+      "sec": 91
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 40,
+      "ng": 0,
+      "fails": [],
+      "sec": 92
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-ui-timing-fix.js",
+    "pass1": {
+     "identical": false,
+     "base": {
+      "exit": 1,
+      "ok": 14,
+      "ng": 0,
+      "fails": [],
+      "sec": 97
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 28,
+      "ng": 0,
+      "fails": [],
+      "sec": 104
+     }
+    },
+    "pass3_final_tests": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 14,
+      "ng": 0,
+      "fails": [],
+      "sec": 97
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 14,
+      "ng": 0,
+      "fails": [],
+      "sec": 98
+     }
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 2
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 2
+     }
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 1
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 1
+     }
+    }
+   },
+   {
+    "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 11
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 11
+     }
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 3
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 3
+     }
+    }
+   },
+   {
+    "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 3
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 3
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-1-backup-manage-login.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 54,
+      "ng": 0,
+      "fails": [],
+      "sec": 139
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 54,
+      "ng": 0,
+      "fails": [],
+      "sec": 141
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-2-firstpaint-remap.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 32,
+      "ng": 0,
+      "fails": [],
+      "sec": 89
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 32,
+      "ng": 0,
+      "fails": [],
+      "sec": 89
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 30,
+      "ng": 0,
+      "fails": [],
+      "sec": 167
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 30,
+      "ng": 0,
+      "fails": [],
+      "sec": 169
+     }
+    }
+   },
+   {
+    "suite": "run-r54-4-mbv2-ui.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 19,
+      "ng": 0,
+      "fails": [],
+      "sec": 13
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 19,
+      "ng": 0,
+      "fails": [],
+      "sec": 12
+     }
+    }
+   },
+   {
+    "suite": "smoke-hotfix25.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 7
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 7
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-state-edge-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 31,
+      "ng": 0,
+      "fails": [],
+      "sec": 306
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 31,
+      "ng": 0,
+      "fails": [],
+      "sec": 307
+     }
+    }
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-durable-recovery-fix.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 22,
+      "ng": 0,
+      "fails": [],
+      "sec": 242
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 22,
+      "ng": 0,
+      "fails": [],
+      "sec": 242
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-3-1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-3-2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-3.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-4-1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-4.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-5-a.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-5-b1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-5-b2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-a1-1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-a1-2-1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-a1-2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-3.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-2.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-3.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-4.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-5.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-6.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4-7.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1-4.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1-6-ga4-h1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-g1.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 0,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   },
+   {
+    "suite": "static-audit-r48-popup-order-ui.js",
+    "pass1": {
+     "identical": true,
+     "base": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     },
+     "cand": {
+      "exit": 1,
+      "ok": 0,
+      "ng": 0,
+      "fails": [],
+      "sec": 0
+     }
+    }
+   }
+  ]
+ }
+}

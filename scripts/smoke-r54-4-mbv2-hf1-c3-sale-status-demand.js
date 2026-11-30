@@ -156,7 +156,10 @@ async function cardState(page, pid = PID) {
     try {
       openProductDetail(id);
       const b = document.querySelector('.pdm-add-btn'); const d = document.querySelector('.pdm-demand-btn');
-      detail = { disabled: b ? b.disabled : null, text: b ? b.textContent : '', demand: d ? d.textContent : null };
+      // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時詳情為「調整購物車份數」（可減少／移除），「能否增加」看＋按鈕；
+      //   購物車沒有此商品時仍看加入按鈕（與舊斷言相同）。三者一致與「不可增加」的檢查不變。
+      const edit = !!document.querySelector('.pdm-overlay.pdm-open .pdm-edit-hint'); const pl = document.querySelector('.pdm-overlay.pdm-open .pdm-plus');
+      detail = { disabled: edit ? (pl ? pl.disabled : null) : (b ? b.disabled : null), edit, text: b ? b.textContent : '', demand: d ? d.textContent : null };
       ProductDetailModal.close();
     } catch (e) { detail = { err: e.message }; }
     const demandBtn = card.querySelector('.demand-btn');

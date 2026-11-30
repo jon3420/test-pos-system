@@ -92,6 +92,12 @@
   //   bundle(null|{label})       — 「其他登記商品一起加入」入口（opts.onBundle）
   //   R54.4 RESTOCK_DETAIL_NOTIFY_QTY_CAPSULE_BUNDLE_AVAILABILITY_FIX（選用；未提供時畫面與既有行為完全相同）：
   //   demandNoteAction(null|{label, state}) — 補貨登記提示框底部的次要按鈕（opts.onDemandNoteAction；只有 demandNote 顯示時才出現）
+  //   R54.4 DETAIL_CART_QTY_SYNC（選用；只有呼叫端明確提供時才啟用，宅配頁等未提供的呼叫端行為完全不變）：
+  //   editCart(null|{cartQty, maxTotal, incBlocked, incReason, overReason}) — 「調整購物車份數」模式：
+  //     數量＝購物車目前總份數（可減到 0）；maxTotal＝允許的「總份數」上限（null＝不設限），不是還能再加幾份；
+  //     incBlocked＝目前不能增加（暫停販售、額度已滿、日期失效等），仍可減少或移除；overReason＝已超過最新上限的說明。
+  //     底部按鈕：未變更「購物車已有 N 份」（按下只關閉）／「更新購物車為 N 份」／0 份「移除商品」；
+  //     按下才呼叫 opts.onSetCartQty(product, 目標總份數, 開啟時的購物車份數)。關閉詳情＝不變更。
   // }
   // opts: {
   //   onOpen(product)          — 開啟成功時觸發一次（用於 view_item 追蹤），
@@ -104,12 +110,17 @@
   //                               不經過加入購物車流程、不觸發 onAddToCart。
   //   bundleGuard(product)     — R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX（選用）：按下「一起加入」時先由呼叫端重新確認；
   //                               回傳 false → 不關閉詳情、不呼叫 onBundle（呼叫端自行以 update() 更新入口）。未提供時行為不變。
+  //   onSetCartQty(product, qty, baseQty) — R54.4 DETAIL_CART_QTY_SYNC（editCart 模式）：把購物車總份數設為 qty。
+  //                               回傳（或 Promise 解析為）{ok:true} 成功；{ok:false, conflict:true, cartQty, message} 購物車已被其他入口改變
+  //                               （顯示新份數與說明，請顧客重新確認）；{ok:false, message} 驗證未通過（保留顧客選的數量並顯示原因）；
+  //                               false＝舊操作已失效（不提示）。結果另可帶 editCart（最新上限）。
   // }
   function open(product, opts) {
     if (!product || product.id == null) return;
     _ensureDom();
     opts = opts || {};
-    const startQty = Math.max(1, Number(product.startQty) || 1);
+    const edit = !!(product.editCart && typeof opts.onSetCartQty === 'function'); // R54.4 DETAIL_CART_QTY_SYNC：呼叫端明確啟用
+    const startQty = edit ? Math.max(0, Math.trunc(Number(product.editCart.cartQty) || 0)) : Math.max(1, Number(product.startQty) || 1);
     _state = {
       product: product,
       opts: opts,
@@ -117,6 +128,9 @@
       added: false,
       token: ++_openSeq,  // C6.2
       qtyTouched: false,  // C6.2：顧客是否已自行調整數量（調整後晚到資料不再改動數量）
+      edit: edit,         // 調整購物車份數模式
+      base: startQty,     // 開啟（或最後一次重新確認）時的購物車份數
+      msg: '',            // 驗證或購物車變動的說明
     };
     _render();
     overlayEl.classList.add('pdm-open');
@@ -131,13 +145,21 @@
   // R54.4／MBV2-HF1-C6.2：目前開啟中的詳情（id、開啟識別、數量是否已被顧客調整）
   function current() {
     if (!_state || !isOpen()) return null;
-    return { id: _state.product.id, token: _state.token, qtyTouched: !!_state.qtyTouched, qty: _state.qty, added: !!_state.added };
+    return { id: _state.product.id, token: _state.token, qtyTouched: !!_state.qtyTouched, qty: _state.qty, added: !!_state.added, edit: !!_state.edit, base: _state.base };
   }
   // R54.4／MBV2-HF1-C6.2：只更新「同一次開啟」（token 相同）的顯示資料；顧客已調整數量時不改數量；已加入時不更新
   function update(token, patch) {
     const s = _state;
     if (!s || !isOpen() || s.token !== token || s.added || !patch) return false;
     const p = s.product;
+    if (s.edit) {
+      // 調整購物車份數模式：只更新說明與上限；數量只在購物車份數真的改變時才跟著改（顧客已調整則保留並提示）
+      ['demandNote', 'demandNoteAction', 'bundle', 'demand'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
+      if (patch.editCart) _applyEditCart(patch.editCart, null);
+      s.qty = _clampQty(s.qty);
+      _render();
+      return true;
+    }
     ['demandNote', 'demandNoteAction', 'qtyInLabel', 'bundle', 'maxQty', 'maxReason', 'blocked', 'blockedLabel', 'demand'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) p[k] = patch[k]; });
     if (patch.startQty != null && !s.qtyTouched) { p.startQty = patch.startQty; s.qty = Math.max(1, Number(patch.startQty) || 1); }
     s.qty = _clampQty(s.qty);
@@ -156,9 +178,38 @@
     return !!(overlayEl && overlayEl.classList.contains('pdm-open'));
   }
 
+  // R54.4 DETAIL_CART_QTY_SYNC：更新上限；購物車份數改變（cartQty 與目前基準不同）→ 以新份數為基準並說明
+  function _applyEditCart(ec, msg) {
+    const s = _state; if (!s || !s.edit || !ec) return;
+    const cur = s.product.editCart || {};
+    s.product.editCart = Object.assign({}, cur, ec);
+    if (ec.cartQty != null) {
+      const nb = Math.max(0, Math.trunc(Number(ec.cartQty) || 0));
+      if (nb !== s.base) {
+        s.base = nb;
+        if (!s.qtyTouched || msg) { s.qty = nb; s.qtyTouched = false; }
+        s.msg = msg || ('購物車中的份數已變更為 ' + nb + ' 份，請重新確認');
+      }
+    }
+    if (msg) s.msg = msg;
+  }
+  // 調整模式可選的最大總份數：不能增加 → 目前份數；有總份數上限 → max(上限, 目前份數)（超量時不自動截短）；否則不限
+  function _editUpper() {
+    const s = _state; const ec = (s && s.product.editCart) || {};
+    if (ec.incBlocked) return s.base;
+    if (ec.maxTotal != null && Number.isFinite(Number(ec.maxTotal))) return Math.max(Number(ec.maxTotal), s.base);
+    return Infinity;
+  }
+  // R54.4 DETAIL_EDIT_TARGET_PRESERVE：目標是「增加」且高於最新可選上限（含不能增加）→ 不可提交，保留目標並說明
+  function _editTargetBlocked() {
+    const s = _state; if (!s || !s.edit) return false;
+    return s.qty > s.base && s.qty > _editUpper();
+  }
   function _clampQty(q) {
     const s = _state;
     if (!s) return q;
+    // R54.4 DETAIL_EDIT_TARGET_PRESERVE：調整模式不以上限截短顧客的目標份數（上限只限制「＋」與是否可提交）
+    if (s.edit) return Math.max(0, Math.trunc(Number(q) || 0));
     let v = Math.max(1, Math.trunc(Number(q) || 1));
     if (Number.isFinite(s.product.maxQty) && s.product.maxQty != null) {
       v = Math.min(v, Math.max(1, Number(s.product.maxQty)));
@@ -169,6 +220,14 @@
   function _changeQty(delta) {
     if (!_state) return;
     _state.qtyTouched = true; // C6.2
+    if (_state.edit) {
+      _state.msg = '';
+      // ＋：已達（或高於）可選上限就不再增加；−：每次只減 1（目標高於上限時也不跳到上限）
+      if (delta > 0 && _state.qty >= _editUpper()) { _renderFooter(); _renderQtyRow(); return; }
+      _state.qty = Math.max(0, _state.qty + (delta > 0 ? 1 : -1));
+      _renderFooter(); _renderQtyRow();
+      return;
+    }
     _state.qty = _clampQty(_state.qty + delta);
     _renderFooter();
     _renderQtyRow();
@@ -178,6 +237,7 @@
     const s = _state;
     const row = bodyEl.querySelector('.pdm-qty-row');
     if (!row) return;
+    if (s.edit) { _renderEditQtyRow(row); return; }
     const atMax = Number.isFinite(s.product.maxQty) && s.product.maxQty != null && s.qty >= s.product.maxQty;
     row.querySelector('.pdm-qty-num').textContent = String(s.qty);
     row.querySelector('.pdm-plus').disabled = !!atMax || s.product.blocked || !!s.pending;
@@ -191,8 +251,77 @@
     }
   }
 
+  // R54.4 DETAIL_CART_QTY_SYNC：調整購物車份數模式的數量列
+  function _renderEditQtyRow(row) {
+    const s = _state; const ec = s.product.editCart || {};
+    const upper = _editUpper();
+    row.querySelector('.pdm-qty-num').textContent = String(s.qty);
+    row.querySelector('.pdm-plus').disabled = s.qty >= upper || !!s.pending;
+    row.querySelector('.pdm-minus').disabled = s.qty <= 0 || !!s.pending;
+    const why = bodyEl.querySelector('.pdm-qty-reason');
+    if (why) {
+      let txt = '';
+      const lim = ec.incBlocked ? String(ec.incReason || '目前無法增加份數') : String(ec.incReason || ('目前最多 ' + upper + ' 份'));
+      if (_editTargetBlocked()) txt = lim + '；你選的 ' + s.qty + ' 份目前無法更新，購物車維持 ' + s.base + ' 份（可按 − 調整）';
+      else if (ec.overReason && s.qty > Number(ec.maxTotal)) txt = String(ec.overReason);
+      else if (s.qty >= upper) txt = ec.incBlocked ? String(ec.incReason || '目前無法增加份數；仍可減少或移除') : String(ec.incReason || ('目前最多 ' + upper + ' 份'));
+      why.textContent = txt; why.hidden = !txt;
+    }
+    const hint = bodyEl.querySelector('.pdm-edit-hint');
+    if (hint) hint.textContent = '購物車目前有 ' + s.base + ' 份；調整後按下方按鈕才會更新購物車';
+    const m = bodyEl.querySelector('.pdm-edit-msg');
+    if (m) { m.textContent = s.msg || ''; m.hidden = !s.msg; }
+  }
+  function _renderEditFooter() {
+    const s = _state;
+    const price = Number(s.product.price) || 0;
+    const same = s.qty === s.base;
+    const blk = _editTargetBlocked();
+    const lbl = s.added ? (s.qty === 0 ? '已移除 ✓' : '已更新 ✓') : (s.pending ? '確認中…' : (same ? ('購物車已有 ' + s.qty + ' 份') : (blk ? ('無法更新為 ' + s.qty + ' 份') : (s.qty === 0 ? '移除商品' : ('更新購物車為 ' + s.qty + ' 份')))));
+    footerEl.innerHTML =
+      '<div class="pdm-subtotal">小計 <b>$' + (price * s.qty) + '</b></div>' +
+      '<button type="button" class="pdm-add-btn pdm-edit-btn' + (s.qty === 0 && !same ? ' pdm-remove' : '') + (same ? ' pdm-edit-same' : '') + '"' +
+        (s.qty === 0 && !same ? ' style="background:#d32f2f"' : '') + ((s.pending || blk) ? ' disabled' : '') + '>' + _escapeHtml(lbl) + '</button>';
+    const btn = footerEl.querySelector('.pdm-add-btn');
+    if (btn) btn.addEventListener('click', _onEditClick);
+  }
+  function _onEditClick() {
+    const now = Date.now();
+    if (now - _lastAddClickTs < 300) return; // 快速連點防護
+    _lastAddClickTs = now;
+    const s = _state;
+    if (!s || !s.edit || s.pending || s.added) return;
+    if (_editTargetBlocked()) { _render(); return; } // 不提交、不改數量
+    if (s.qty === s.base) { close(); return; } // 數量未變更：不修改購物車、不記錄事件
+    const tok = s.token;
+    let ret = false;
+    try { ret = s.opts.onSetCartQty(s.product, s.qty, s.base); } catch (e) { ret = false; }
+    const apply = function (r) {
+      const cur = _state;
+      if (!cur || cur.token !== tok) return;
+      cur.pending = false;
+      if (!isOpen()) return;
+      if (r && r.ok) {
+        cur.added = true; _renderFooter(); _renderQtyRow();
+        setTimeout(function () { if (_state && _state.token === tok) close(); }, 450);
+        return;
+      }
+      if (r && r.conflict) _applyEditCart(Object.assign({}, r.editCart || {}, { cartQty: r.cartQty }), String(r.message || ''));
+      else if (r) { if (r.editCart) _applyEditCart(r.editCart, null); cur.msg = String(r.message || ''); }
+      cur.qty = _clampQty(cur.qty);
+      _render();
+    };
+    if (ret && typeof ret.then === 'function') {
+      s.pending = true; _renderFooter(); _renderQtyRow();
+      ret.then(function (v) { return v; }, function () { return false; }).then(apply);
+      return;
+    }
+    apply(ret);
+  }
+
   function _renderFooter() {
     const s = _state;
+    if (s.edit) { _renderEditFooter(); _renderExtra(); return; }
     const price = Number(s.product.price) || 0;
     const subtotal = price * s.qty;
     footerEl.innerHTML =
@@ -204,6 +333,10 @@
     if (btn && !s.product.blocked) {
       btn.addEventListener('click', _onAddClick);
     }
+    _renderExtra();
+  }
+  function _renderExtra() {
+    const s = _state;
     // R54.4／MBV2-HF1-C6.2（手機排版）：登記管理／一起加入等次要按鈕不放在固定底部，改放在可捲動內容區
     //（數量列下方），固定底部只保留小計與加入按鈕，避免底部區塊變高後遮住數量列或把加入按鈕擠出畫面。
     const extraEl = bodyEl.querySelector('.pdm-extra');
@@ -295,7 +428,7 @@
       ? _escapeHtml(p.description)
       : ''; // 沒有介紹：隱藏介紹區塊，不顯示 undefined/null/空白大區塊
     bodyEl.innerHTML =
-      (p.blocked && p.blockedLabel ? '<span class="pdm-badge pdm-badge-block">' + _escapeHtml(p.blockedLabel) + '</span><br>' : '') +
+      (p.blocked && p.blockedLabel && !s.edit ? '<span class="pdm-badge pdm-badge-block">' + _escapeHtml(p.blockedLabel) + '</span><br>' : '') +
       '<h3 class="pdm-name" id="pdmName">' + _escapeHtml(p.name) + '</h3>' +
       (descText ? '<p class="pdm-desc">' + descText + '</p>' : '') +
       '<div class="pdm-price-row">基本價格 <span class="pdm-price">$' + (Number(p.price) || 0) + '</span></div>' +
@@ -307,16 +440,17 @@
       (p.demandNoteAction && typeof s.opts.onDemandNoteAction === 'function'
         ? '<button type="button" class="pdm-demand-note-btn"' + (p.demandNoteAction.state ? ' data-state="' + _escapeHtml(p.demandNoteAction.state) + '"' : '') + '>' + _escapeHtml(p.demandNoteAction.label || '') + '</button>' : '') +
       '</div>' : '') +
-      (p.blocked ? '' :
+      (p.blocked && !s.edit ? '' :
         '<div class="pdm-qty-row">' +
-          '<span class="pdm-qty-label">數量</span>' +
+          '<span class="pdm-qty-label">' + (s.edit ? '購物車份數' : '數量') + '</span>' +
           '<div class="pdm-qty-ctrl">' +
             '<button type="button" class="pdm-minus" aria-label="減少">&minus;</button>' +
             '<span class="pdm-qty-num">' + s.qty + '</span>' +
             '<button type="button" class="pdm-plus" aria-label="增加">+</button>' +
           '</div>' +
         '</div>' +
-        '<p class="pdm-qty-reason" role="status" hidden></p>') +
+        '<p class="pdm-qty-reason" role="status" hidden></p>' +
+        (s.edit ? '<p class="pdm-edit-hint" style="margin:4px 0 0;font-size:13px;color:#555"></p><p class="pdm-edit-msg" role="alert" style="margin:4px 0 0;font-size:13px;color:#c62828;font-weight:700" hidden></p>' : '')) +
       '<div class="pdm-extra"></div>';
     const noteBtn = bodyEl.querySelector('.pdm-demand-note-btn');
     if (noteBtn) {
@@ -327,7 +461,7 @@
         try { cb(prod); } catch (err) { /* 入口失敗不影響詳情 */ }
       });
     }
-    if (!p.blocked) {
+    if (!p.blocked || s.edit) {
       bodyEl.querySelector('.pdm-minus').addEventListener('click', function () { _changeQty(-1); });
       bodyEl.querySelector('.pdm-plus').addEventListener('click', function () { _changeQty(1); });
       // 初始渲染時就套用一次數量上下限狀態（例如 maxQty=1 或起始數量已達下限 1），

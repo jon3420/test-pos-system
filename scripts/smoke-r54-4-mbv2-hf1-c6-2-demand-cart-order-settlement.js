@@ -463,8 +463,8 @@ const seed = (db) => {
           const c = await cartOf(A.page);
           await shot(A.page, 'b3_already_in_cart.png');
           ok(!afterReload.d.open && !afterReload.l.shown && afterReload.c[P.claw] === 5 && L.shown && L.rows[0] && L.rows[0].pid === P.claw
-            && d.open && /購物車已有 5 份/.test(d.note) && /不會再自動累加/.test(d.note) && d.label === '加入購物車' && d.qty === 1 && c[P.claw] === 5,
-            'B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情提示已在購物車、不再累加（購物車仍 5）', 'N', JSON.stringify({ afterReload: { open: afterReload.d.open, list: afterReload.l.shown, c: afterReload.c }, L: L.rows.map((r) => r.pid), d, c }));
+            && d.open && /購物車已有 5 份/.test(d.note) && /不會再自動累加/.test(d.note) && d.label === '購物車已有 5 份' && d.qty === 5 && c[P.claw] === 5, // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時，詳情顯示購物車總份數並以「更新購物車為 N 份」調整（舊斷言要求顯示「本次額外加入」份數）；份數／額度／不累加／不自動減少的檢查不變
+            'B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情顯示購物車 5 份並提示已在購物車、不再累加（購物車仍 5）', 'N', JSON.stringify({ afterReload: { open: afterReload.d.open, list: afterReload.l.shown, c: afterReload.c }, L: L.rows.map((r) => r.pid), d, c }));
         });
         // ── 2. 購物車已有 2／5／6 份 ──
         await reg(U(22), P.claw, 5);
@@ -472,17 +472,20 @@ const seed = (db) => {
         await step('B4', 'N', async () => {
           await B.page.evaluate((id) => { addCart(id); addCart(id); }, P.claw); await sleep(300);
           const d2 = await openDetail(B.page, P.claw);
-          await B.page.click('.pdm-overlay.pdm-open .pdm-add-btn'); await sleep(800);
+          // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時，詳情顯示購物車總份數並以「更新購物車為 N 份」調整（舊斷言要求顯示「本次額外加入」份數）；份數／額度／不累加／不自動減少的檢查不變
+          for (let i = 0; i < 3; i++) { await B.page.click('.pdm-overlay.pdm-open .pdm-plus'); await sleep(80); }
+          const d2b = await det(B.page);
+          await B.page.click('.pdm-overlay.pdm-open .pdm-add-btn'); await sleep(2500);
           const c5 = await cartOf(B.page);
           const d5 = await openDetail(B.page, P.claw);
           await B.page.evaluate(() => ProductDetailModal.close());
           await B.page.evaluate((id) => chgQty(id, 1), P.claw); await sleep(300);
           const d6 = await openDetail(B.page, P.claw); const c6 = await cartOf(B.page);
           await B.page.evaluate(() => ProductDetailModal.close());
-          ok(d2.qty === 3 && d2.label === '加入購物車 3 份' && /購物車已有 2 份/.test(d2.note) && c5[P.claw] === 5
-            && d5.qty === 1 && /已在購物車/.test(d5.note) && d5.label === '加入購物車'
-            && c6[P.claw] === 6 && /購物車已有 6 份/.test(d6.note) && d6.qty === 1,
-          'B4 [BR] 購物車已有 2 → 只補入 3；已有 5 → 提示已在購物車、不累加；顧客手動放 6 → 維持 6 不自動減少', 'N', JSON.stringify({ d2, c5, d5: [d5.qty, d5.label], c6, d6: d6.note }));
+          ok(d2.qty === 2 && /購物車已有 2 份/.test(d2.note) && /還有 3 份登記需求/.test(d2.note) && d2b.qty === 5 && d2b.label === '更新購物車為 5 份' && c5[P.claw] === 5
+            && d5.qty === 5 && /已在購物車/.test(d5.note) && d5.label === '購物車已有 5 份'
+            && c6[P.claw] === 6 && /購物車已有 6 份/.test(d6.note) && d6.qty === 6,
+          'B4 [BR] 購物車已有 2 → 詳情顯示 2 並說明尚需 3 份，調為 5 後更新為 5；已有 5 → 提示已在購物車、不累加；顧客手動放 6 → 維持 6 不自動減少', 'N', JSON.stringify({ d2, d2b: [d2b.qty, d2b.label], c5, d5: [d5.qty, d5.label], c6, d6: [d6.qty, d6.note] }));
         });
         // ── 3. 額度限制：最多只能再加 3 份 ──
         await reg(U(23), P.wing, 5);
@@ -493,10 +496,12 @@ const seed = (db) => {
           await Cq.page.click('.pdm-overlay.pdm-open .pdm-add-btn'); await sleep(800);
           const c = await cartOf(Cq.page);
           const d2 = await openDetail(Cq.page, P.wing);
+          // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時，詳情顯示購物車總份數並以「更新購物車為 N 份」調整（舊斷言要求顯示「本次額外加入」份數）；份數／額度／不累加／不自動減少的檢查不變
+          const d2x = await Cq.page.evaluate(() => { const ov = document.querySelector('.pdm-overlay.pdm-open'); return { plusDis: !!(ov && ov.querySelector('.pdm-plus') || {}).disabled, reason: ((ov && ov.querySelector('.pdm-qty-reason')) || {}).textContent || '' }; });
           await Cq.page.evaluate(() => ProductDetailModal.close());
           const m = await mineOf(U(23), P.wing);
-          ok(d.qty === 3 && d.label === '加入購物車 3 份' && /目前最多只能再加入 3 份，其餘 2 份需求會保留/.test(d.note) && c[P.wing] === 3 && d2.disabled && m.to_buy_qty === 5,
-            'B5 [BR] 今日額度剩 3：明確提示最多再加 3、其餘 2 份需求保留；加入 3 份後無法再加；登記仍為 5（加購不扣減）', 'N', JSON.stringify({ d, c, d2: [d2.disabled, d2.label], m: m && m.to_buy_qty }));
+          ok(d.qty === 3 && d.label === '加入購物車 3 份' && /目前最多只能再加入 3 份，其餘 2 份需求會保留/.test(d.note) && c[P.wing] === 3 && d2.qty === 3 && d2x.plusDis && /3 份/.test(d2x.reason) && m.to_buy_qty === 5,
+            'B5 [BR] 今日額度剩 3：明確提示最多再加 3、其餘 2 份需求保留；加入 3 份後詳情顯示 3 且無法再增加；登記仍為 5（加購不扣減）', 'N', JSON.stringify({ d, c, d2: [d2.qty, d2.label], d2x, m: m && m.to_buy_qty }));
         });
         // ── 4. 多商品：共同日期／方式；不同情境不混加；停售、不支援方式、額度不足保留 ──
         for (const [pid, q] of [[P.claw, 2], [P.shank, 2], [P.ear, 2], [P.dlv, 2], [P.paused, 2], [P.wing, 5]]) { const r = await reg(U(24), pid, q, pid === P.dlv ? { fulfillment_pref: 'delivery' } : {}); if (!r.json || !r.json.success) throw new Error('reg ' + pid + ' ' + r.text); }
@@ -625,8 +630,9 @@ const seed = (db) => {
           await Fp.page.evaluate(() => _pdReloadMine()); await sleep(1200);
           const f2 = await openDetail(Fp.page, P.tofu);
           await Fp.page.evaluate(() => ProductDetailModal.close());
-          ok(/正在確認/.test(f0.note) && f1.qty === 1 && !/你尚有/.test(f1.note) && c[P.tofu] === 1 && /你尚有 3 份/.test(f2.note) && f2.qty === 2 && /購物車已有 1 份/.test(f2.note),
-            'B13-2 [BR] 本人登記讀取失敗：不預選、不殘留舊資料，一般加購照常；重新讀取成功後依「登記 3 − 購物車 1」預選 2', 'N', JSON.stringify({ f0: f0.note, f1: [f1.qty, f1.note], c, f2: [f2.qty, f2.note] }));
+          // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時，詳情顯示購物車總份數並以「更新購物車為 N 份」調整（舊斷言要求顯示「本次額外加入」份數）；份數／額度／不累加／不自動減少的檢查不變
+          ok(/正在確認/.test(f0.note) && f1.qty === 1 && !/你尚有/.test(f1.note) && c[P.tofu] === 1 && /你尚有 3 份/.test(f2.note) && f2.qty === 1 && /購物車已有 1 份/.test(f2.note) && /還有 2 份登記需求/.test(f2.note),
+            'B13-2 [BR] 本人登記讀取失敗：不預選、不殘留舊資料，一般加購照常；重新讀取成功後依「登記 3 − 購物車 1」顯示尚需 2 份（詳情為購物車總份數 1）', 'N', JSON.stringify({ f0: f0.note, f1: [f1.qty, f1.note], c, f2: [f2.qty, f2.note] }));
           await Fp.context.close();
         });
         // ── 7. 清空購物車、離開頁面：伺服器端登記不變 ──

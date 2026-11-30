@@ -211,8 +211,9 @@ async function submitCheckout(page, { delivery } = {}) {
       await L.page.evaluate(() => closeSheet('cartSheet')); await sleep(300);
       await L.page.evaluate((id) => openProductDetail(id), PID); await sleep(400);
       for (let i = 0; i < 15; i++) { const dis = await L.page.$eval('.pdm-plus', (b) => b.disabled).catch(() => true); if (dis) break; await L.page.click('.pdm-plus'); }
-      const pdmMax = Number(await L.page.textContent('.pdm-qty-num'));
-      assert(pdmMax === 11, 'P1-11 商品詳情數量上限＝預購剩餘 20 − 購物車 9 = 11（與商品卡／購物車同一規則）', String(pdmMax));
+      const pdmEdit = !!(await L.page.$('.pdm-overlay.pdm-open .pdm-edit-hint'));
+      const pdmMax = Number(await L.page.textContent('.pdm-qty-num')) - (pdmEdit ? 9 : 0); // R54.4 DETAIL_CART_QTY_SYNC：調整模式顯示總份數（20）→ 換算為可再加入 11
+      assert(pdmMax === 11, 'P1-11 商品詳情數量上限＝預購剩餘 20 − 購物車 9 = 11（與商品卡／購物車同一規則；調整模式為總份數 20）', String(pdmMax));
       await L.page.click('.pdm-add-btn, .pdm-add, button.pdm-cta').catch(async () => { await L.page.evaluate(() => document.querySelector('[class*="pdm"] button:last-of-type').click()); });
       await sleep(500);
       assert(await cartQty(L.page) === 20 && L.dialogs.length === 0, 'P1-12 商品詳情加入 11 份 → 購物車 20 份（=預購上限）', `qty=${await cartQty(L.page)} dialogs=${JSON.stringify(L.dialogs)}`);
@@ -386,14 +387,19 @@ async function submitCheckout(page, { delivery } = {}) {
       const st = await L.page.evaluate((id) => {
         const btn = document.querySelector('.pdm-add-btn');
         const inc = checkCartIncrement(id, allProducts.find((x) => x.id == id), 1);
-        return { btnDisabled: !!btn.disabled, btnText: btn.textContent.trim(), badge: (document.querySelector('.pdm-badge-block') || {}).textContent || '',
+        const edit = !!document.querySelector('.pdm-overlay.pdm-open .pdm-edit-hint'); const pl = document.querySelector('.pdm-overlay.pdm-open .pdm-plus');
+        const reason = ((document.querySelector('.pdm-overlay.pdm-open .pdm-qty-reason') || {}).textContent || '').trim();
+        return { edit, btnDisabled: edit ? !!(pl && pl.disabled) : !!btn.disabled, btnText: edit ? reason : btn.textContent.trim(), badge: edit ? reason : ((document.querySelector('.pdm-badge-block') || {}).textContent || ''),
+          base: edit ? Number((document.querySelector('.pdm-qty-num') || {}).textContent || 0) : 0,
           incOk: inc.ok, incBucket: inc.bucket || null, incLimit: inc.limit == null ? null : inc.limit, pDate: document.getElementById('pDate').value };
       }, PID);
+      // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有此商品時，詳情為「調整購物車份數」——數量＝購物車總份數，上限＝總份數；
+      //   「能否增加」看＋按鈕，原因顯示在數量列；仍可減少。以下把總份數換算回「還能再加幾份」，額度期望值（案例表）完全不變。
       st.maxQty = null;
       if (!st.btnDisabled) {
         let n = 0;
         for (; n < 40; n++) { const dis = await L.page.$eval('.pdm-plus', (b) => b.disabled); if (dis) break; await L.page.click('.pdm-plus'); }
-        st.maxQty = n >= 40 ? 'unlimited(>40)' : Number(await L.page.textContent('.pdm-qty-num'));
+        st.maxQty = n >= 40 ? 'unlimited(>40)' : Number(await L.page.textContent('.pdm-qty-num')) - (st.edit ? st.base : 0);
       }
       return st;
     };
@@ -421,7 +427,7 @@ async function submitCheckout(page, { delivery } = {}) {
       const okBucket = st.incBucket === bucket && (bucket === 'today' ? st.pDate === today : st.pDate === tomorrow);
       const consistent = st.btnDisabled === !st.incOk; // 詳情可否加入 ＝ checkCartIncrement(…,1).ok
       let ok = restored === qty && okBucket && consistent && st.btnDisabled === exp.blocked;
-      if (exp.blocked) ok = ok && st.btnText === exp.label && st.badge === exp.label;
+      if (exp.blocked) ok = ok && (st.edit ? (st.btnText.includes(exp.label) && st.base === qty) : (st.btnText === exp.label && st.badge === exp.label));
       else ok = ok && st.maxQty === exp.maxQty;
       if (tag === 'PRE-AT(重現)') await L.page.screenshot({ path: path.join(shots, 'c2-preorder-at-limit.png') }).catch(() => {});
       assert(ok, `C2-${tag} 詳情：購物車 ${qty} 份 → ${exp.blocked ? '停用「' + exp.label + '」' : '可加入，上限 ' + exp.maxQty}；與 checkCartIncrement 一致`, JSON.stringify({ restored, ...st }));
@@ -429,7 +435,8 @@ async function submitCheckout(page, { delivery } = {}) {
         // 剩 1 份：詳情正常加入 1 份
         await L.page.evaluate(() => { try { ProductDetailModal.close(); } catch {} }); await sleep(200);
         await L.page.evaluate((id) => openProductDetail(id), PID); await L.page.waitForSelector('.pdm-add-btn'); await sleep(200);
-        await L.page.click('.pdm-add-btn'); await sleep(500);
+        if (await L.page.$('.pdm-overlay.pdm-open .pdm-edit-hint')) { await L.page.click('.pdm-plus'); await sleep(100); } // 調整模式：總份數＋1 後「更新購物車」
+        await L.page.click('.pdm-add-btn'); await sleep(2500);
         const after = await cartQty(L.page);
         assert(after === exp.addOne && L.dialogs.length === 0, `C2-${tag}-ADD 剩 1 份時詳情可正常加入 1 份（${qty}→${exp.addOne}）`, `qty=${after} dialogs=${JSON.stringify(L.dialogs)}`);
         const st2 = await detail(L);

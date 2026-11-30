@@ -1,0 +1,377 @@
+#!/usr/bin/env node
+// scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix.js
+// R54.4／MBV2-HF1-C6.2「補貨通知回呼摘要等待期間的開啟意圖生命週期補修」—— 新驗收
+// 同一份腳本、同一組業務斷言：先跑未修改基準（DETAIL_EDIT_TARGET_PRESERVE_RESTOCK_CALLBACK_DEDUPE_FIX），再跑修正版。
+// Web Crypto 服務邊界替身（本輪新增）：以 init script 包住 crypto.subtle.digest——hold 模式下呼叫會停在可控制的 Promise，
+//   測試先確認「已進入摘要等待」（_restockDeepLinkDone 為 true 且 digest 仍在等待），再以實際介面操作（頁首按鈕、✕），
+//   最後放行（__dgRelease）、拒絕（__dgReject）或不放行（逾時）。商品對照 /api/product-ref 以路由暫停後放行。
+//   不替換 _initRestockDeepLink、意圖檢查、取消或開清單等待測函式。
+// 本檔沿用上一輪驗收的測試骨架（SDK 替身、時鐘、資料隔離）；另加「菜單回應替身」（st.menuMod）：
+//   以真實 /api/line-menu 回應為底，只改指定商品的 line_quota.remaining 或 sale_status，模擬「最新額度降低／暫停販售」。
+// 分類：N＝本輪缺口（基準應以實際行為失敗）；G＝既有行為保護（兩版都應通過）。
+// 測試層級：[BR] 本機 Chrome（Playwright）實際點擊商品卡、詳情＋／−、底部按鈕、清單按鈕；[DB] 直接讀測試資料庫；
+//           [ST] 讀瀏覽器保存的購物車資料；[EV] 攔截前台送出的 /api/analytics/events。
+// 待測核心函式（openProductDetail、詳情元件、購物車修改、通知擷取與接續）一律不替換。
+// 模擬邊界（如實說明）：
+//   - LINE SDK 為測試替身（本檔 SDK2）：網址帶 liff.state 時 init() 依官方二次導向規則還原參數後 location.replace()。
+//     mode='cb_no_redirect'：網址同時帶登入回呼參數（code／liffClientId）時 init() 完成但不導向（重現「回呼頁沒有再導向」）。
+//     mode='sdk_fail'：SDK 載入失敗（攔截回 404）。initDelay：初始化較慢。
+//     mode='login_cb'：一次導向頁 init() 改為模擬「LINE 自動登入後返回同一網址並附加 code／state／liffClientId」（liff.state 保留），
+//       返回的回呼頁不再導向——對應手機截圖「正在開啟通知的商品…」→「載入中…」→ 停在點餐頁的流程假設（未經真機證實）。
+//   - LINE 登入：按登入只記錄返回網址，由測試寫入測試簽發的會員工作階段後導回。
+//   - 未做真機 LINE 驗收；不呼叫真實 LINE／LINE Pay／Sandbox。
+// 時鐘：伺服器、資料庫、瀏覽器同一測試時鐘，固定為台北今天（D）11:00；會員工作階段到期時間以同一時鐘計算。
+// 環境變數：R592_STEP、R592_SHOT_DIR、R592_RESULT_FILE
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const RealDate = Date;
+const TP = (h, m) => { const now = RealDate.now(); const tp = new Date(now + 8 * 3600e3); const cur = tp.getUTCHours() * 3600e3 + tp.getUTCMinutes() * 60e3 + tp.getUTCSeconds() * 1e3 + tp.getUTCMilliseconds(); return String(h * 3600e3 + m * 60e3 - cur); };
+if (process.env.C4_CLOCK_OFFSET_MS === undefined) process.env.C4_CLOCK_OFFSET_MS = TP(11, 0);
+const OFF = Number(process.env.C4_CLOCK_OFFSET_MS || 0);
+require('./lib/c4-test-clock');
+const C45 = require('./lib/c45-common');
+const { H, STORE, U, sleep } = C45;
+let chromium = null; try { ({ chromium } = require('playwright')); } catch (e) { chromium = null; }
+
+const SHOT_DIR = process.env.R592_SHOT_DIR || H.tmpDir('r592-shots');
+fs.mkdirSync(SHOT_DIR, { recursive: true });
+const ok = (cond, name, cls, detail) => H.assert(!!cond, `${name} [${cls}]`, detail);
+const STEP_RE = process.env.R592_STEP ? new RegExp(process.env.R592_STEP) : null;
+async function step(name, cls, fn) { if (STEP_RE && !STEP_RE.test(name)) return; try { await fn(); } catch (e) { H.assert(false, `${name} [${cls}]（例外）`, String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); } }
+const LIB = path.join(__dirname, 'lib');
+const CLOCK = path.join(LIB, 'c4-test-clock.js');
+const D0 = H.tmpDir('r592-lp');
+const LP = { ctrl: path.join(D0, 'ctrl.json'), state: path.join(D0, 'state.json'), log: path.join(D0, 'calls.jsonl'), real: path.join(D0, 'real.txt'), unexpected: path.join(D0, 'unexpected.txt') };
+fs.writeFileSync(LP.ctrl, '{}'); fs.writeFileSync(LP.state, JSON.stringify({ tx: {} })); fs.writeFileSync(LP.log, ''); fs.writeFileSync(LP.real, ''); fs.writeFileSync(LP.unexpected, '');
+const MSPATH = path.join(H.ROOT, 'utils', 'lineMemberSession.js');
+const SESS = new Map();
+const S = (u) => { if (!SESS.has(u)) SESS.set(u, execFileSync(process.execPath, ['-r', CLOCK, '-e', `process.stdout.write(require(${JSON.stringify(MSPATH)}).createMemberSession({store_id:'${STORE}',line_user_id:'${u}',ttl_ms:${30 * 86400e3}}))`], { env: { ...process.env } }).toString()); return SESS.get(u); };
+
+// LINE SDK 替身（模擬部分見檔頭）
+const SDK2 = `(function(){
+  function log(k){ try{ var o=JSON.parse(sessionStorage.getItem('__r590liff')||'{}'); o[k]=(o[k]||0)+1; sessionStorage.setItem('__r590liff',JSON.stringify(o)); }catch(e){} }
+  var cfg=window.__R592_LIFF||{};
+  window.liff={
+    init:function(c){
+      log('init');
+      var u=new URL(location.href); var st=u.searchParams.get('liff.state');
+      var cb=u.searchParams.has('code')||u.searchParams.has('liffClientId');
+      var delay=cfg.initDelay||0;
+      if(st!==null && !cb && cfg.mode==='login_cb'){
+        log('login_roundtrip');
+        var n=(Number(sessionStorage.getItem('__r590cbn')||0)+1); sessionStorage.setItem('__r590cbn', String(n));
+        u.searchParams.set('code','SIMCODE'+n+'x'+Date.now()); if(cfg.stateMode==='missing'){} else if(cfg.stateMode==='empty'){ u.searchParams.set('state',''); } else { u.searchParams.set('state','simstate'+n+'x'+Date.now()); } u.searchParams.set('liffClientId','2000000000'); u.searchParams.set('liffRedirectUri','x');
+        var t2=u.toString();
+        return new Promise(function(res){ setTimeout(function(){ res(); setTimeout(function(){ location.replace(t2); },40); }, delay); });
+      }
+      if(st!==null && !((cfg.mode==='cb_no_redirect' || cfg.mode==='login_cb') && cb)){
+        log('redirect');
+        u.searchParams.delete('liff.state'); u.hash='';
+        var qi=st.indexOf('?'); if(qi>=0){ new URLSearchParams(st.slice(qi+1).split('#')[0]).forEach(function(v,k){ if(!u.searchParams.has(k)) u.searchParams.append(k,v); }); }
+        var target=u.toString();
+        return new Promise(function(res){ setTimeout(function(){ res(); setTimeout(function(){ location.replace(target); },40); }, delay); });
+      }
+      if(st!==null) log('no_redirect');
+      return new Promise(function(res){ setTimeout(function(){ log('init_resolved'); res(); }, delay); });
+    },
+    ready:Promise.resolve(), isLoggedIn:function(){ return !!cfg.loggedIn; }, isInClient:function(){ return true; },
+    getIDToken:function(){ return null; }, getAccessToken:function(){ return null; },
+    getProfile:async function(){ return { userId:'Ufakeprofile', displayName:'Fake' }; },
+    getFriendship:async function(){ return { friendFlag:true }; }, requestFriendship:async function(){ return {}; },
+    login:function(o){ log('login'); try{ sessionStorage.setItem('__r590_login_redirect', (o&&o.redirectUri)||location.href); }catch(e){} },
+    logout:function(){}, openWindow:function(){}, getOS:function(){ return 'web'; }, getLanguage:function(){ return 'zh-TW'; },
+    getContext:function(){ return {}; }, isApiAvailable:function(){ return true; }
+  };
+})();`;
+
+// ── 商品 ──
+const P = { plain: 911, reg: 912, q4: 913, paused: 914, over: 915, pre: 916, conf: 917, guard: 918, dinv: 919, st: 920, rs: 921, hid: 922, rs2: 923, ev: 924, rl: 925 };
+const PRODUCTS = [
+  [911, '同步一般品', 0, 'available', { quota: 100, price: 10 }], [912, '同步登記品', 1, 'available', { quota: 100, price: 20 }],
+  [913, '同步限量四', 2, 'available', { quota: 4, price: 30 }], [914, '同步暫停品', 3, 'paused', { quota: 100, price: 40 }],
+  [915, '同步超量品', 4, 'available', { quota: 2, price: 50 }], [916, '同步預購品', 5, 'available', { quota: 100, price: 60 }],
+  [917, '同步衝突品', 6, 'available', { quota: 100, price: 70 }], [918, '同步防護品', 7, 'available', { quota: 100, price: 80 }],
+  [919, '同步失效日', 8, 'available', { quota: 100, price: 90 }], [920, '同步登記狀態', 9, 'available', { quota: 100, price: 15 }],
+  [921, '通知豬心', 10, 'available', { quota: 100, price: 25 }], [922, '通知隱藏品', 11, 'available', { quota: 100, price: 35, show_on_line: 0 }],
+  [923, '通知鳳爪', 12, 'available', { quota: 100, price: 45 }], [924, '同步事件品', 13, 'available', { quota: 100, price: 11 }],
+  [925, '同步重整品', 14, 'available', { quota: 100, price: 12 }],
+];
+const RT = { a: 'r590TrackA000000001', b: 'r590TrackB000000001', h: 'r590TrackH000000001' };
+let D1 = '', D3 = '';
+const seed = (db) => {
+  const set = (k, v) => db.run('INSERT OR REPLACE INTO settings (store_id,key,value) VALUES (?,?,?)', [STORE, k, String(v)]);
+  set('line_payment_linepay_enabled', '0');
+  db.run("UPDATE products SET line_preorder_enabled=1, line_preorder_daily=2000 WHERE store_id='store_001' AND id BETWEEN 911 AND 925");
+  db.run("UPDATE products SET line_quota_sold=100, line_preorder_daily=5 WHERE store_id='store_001' AND id=916"); // 今日售完、只能預約（預購 5 份）
+};
+const envFor = () => ({ __nodeArgs: ['-r', CLOCK, '-r', path.join(LIB, 'hf1c3-net-mock.js'), '-r', path.join(LIB, 'c4-line-mock.js'), '-r', path.join(LIB, 'c54-linepay-mock.js')],
+  C4_CLOCK_OFFSET_MS: String(OFF), C51_LINEPAY_CTRL: LP.ctrl, C51_LINEPAY_STATE: LP.state, C51_LINEPAY_LOG: LP.log, C51_LINEPAY_REAL: LP.real, C53_LINEPAY_UNEXPECTED: LP.unexpected });
+
+(async () => {
+  console.log('══════════ R54.4／MBV2-HF1-C6.2 詳情購物車總份數同步＋補貨通知接續 驗收 ══════════');
+  console.log('受測程式：' + H.ROOT + '；測試時鐘位移 ' + OFF + ' ms（台北 D 11:00）');
+  D1 = C45.twDate(1); D3 = C45.twDate(3);
+  const C = await C45.boot('r592', { products: PRODUCTS, settings: { restock_notify_enabled: '1', line_member_gate_enabled: '1', line_member_gate_mode: 'checkout', line_closed_dates: JSON.stringify([C45.twDate(3)]) }, seed, env: envFor() });
+  const dbq = async (sql, params) => { await sleep(150); for (let i = 0; ; i++) { let db = null; try { db = await H.openDbFile(C.dbf); return H.q(db, sql, params); } catch (e) { if (i > 5) throw e; await sleep(300); } finally { try { if (db) db.close(); } catch {} } } };
+  const editDb = async (fn) => { await C.s.stop(); await sleep(300); try { const db = await H.openDbFile(C.dbf); try { fn(db); H.saveDbFile(db, C.dbf); } finally { db.close(); } } finally { await C.restart(envFor()); C.tok = await H.login(C.s.base, STORE, 'pw001'); } };
+  await editDb((db) => {
+    const now = new RealDate(RealDate.now() + OFF).toISOString().replace('T', ' ').slice(0, 19);
+    for (const [k, pid] of [['a', P.rs], ['b', P.rs], ['h', P.hid]]) {
+      db.run(`INSERT INTO restock_notify_batches (batch_uuid, store_id, product_id, product_uuid, product_name_snapshot, fulfillment_mode, supply_date, notice_kind, message_text, link_url, message_hash, status, confirmed_at, completed_at, tracking_id)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ['00000000-0000-4000-9590-' + String(pid).padStart(10, '0') + ({ a: '01', b: '02', h: '03' })[k], STORE, pid, C45.puuid(pid), 'snap', 'takeout', C45.twDate(1), 'restock', 'msg' + k, 'https://example.invalid/', 'h590' + k, 'completed', now, now, RT[k]]);
+    }
+  });
+  const pub = (m, p, b) => C45.pub(C.s.base, m, p, b);
+  const reg = async (u, pid, qty) => { const r = await pub('POST', '/api/product-demand/register', { member_session: S(u), product_id: pid, desired_qty: qty, fulfillment_pref: 'any' }); if (!r.json || !r.json.success) throw new Error('reg ' + pid + ' ' + r.text.slice(0, 200)); };
+  const reqSnap = async (u) => dbq('SELECT product_id, desired_qty, status, COALESCE(settled_qty,0) AS s FROM product_demand_requests WHERE store_id=? AND line_user_id=? ORDER BY id', [STORE, u]);
+  const clicks = async (pid) => dbq('SELECT c.open_key, c.line_user_id, b.tracking_id FROM restock_notify_clicks c JOIN restock_notify_batches b ON b.batch_uuid=c.batch_uuid WHERE c.store_id=? AND c.product_id=? ORDER BY c.id', [STORE, pid]);
+  const pageUrl = (extra) => `${C.s.base}/line-order.html?store_id=${STORE}${extra || ''}`;
+  const innerQs = (pid, rt, store) => `?store_id=${store || STORE}&product_ref=${C45.puuid(pid)}&src=restock&m=takeout&d=${D1}${rt ? '&rt=' + rt : ''}`;
+  const outerLink = (pid, rt) => `${C.s.base}/line-order.html${innerQs(pid, rt)}`;
+  const liffState = (pid, rt, store) => encodeURIComponent(innerQs(pid, rt, store));
+  let cbSeq = 0;
+  const cbLink = (pid, rt, o = {}) => `${C.s.base}/line-order.html?${o.noStore ? '' : 'store_id=' + (o.outerStore || STORE) + '&'}code=TESTCODE${++cbSeq}x&state=${o.state || ('st' + cbSeq + 'abcdef')}&liffClientId=2000000000&liffRedirectUri=x&liff.state=${liffState(pid, rt, o.innerStore)}`;
+  const primaryLink = (pid, rt) => `${C.s.base}/line-order.html?liff.state=${liffState(pid, rt)}`;
+
+  const M = {}; for (let i = 1; i <= 30; i++) M[i] = U(300 + i);
+  await reg(M[2], P.reg, 3);
+  await reg(M[5], P.st, 5); await reg(M[6], P.st, 3); await reg(M[7], P.st, 5);
+  for (const i of [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]) { await reg(M[i], P.rs, 2); }
+  await reg(M[1], P.plain, 1);
+  // 回呼網址：state 'present'（每次不同）／'missing'（完全沒有）／'empty'（空字串）；code 由呼叫端指定
+  const cbUrl = (pid, rt, code, stateMode, stv) => `${C.s.base}/line-order.html?store_id=${STORE}&code=${code}${stateMode === 'missing' ? '' : '&state=' + (stateMode === 'empty' ? '' : stv)}&liffClientId=2000000000&liffRedirectUri=x&liff.state=${liffState(pid, rt)}`;
+  const fnvOld = (raw) => { let h1 = 0x811c9dc5, h2 = 0x01000193 ^ raw.length; for (let i = 0; i < raw.length; i++) { const c = raw.charCodeAt(i); h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0; h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0; h2 ^= h2 >>> 13; } return ('0000000' + h1.toString(16)).slice(-8) + ('0000000' + (h2 >>> 0).toString(16)).slice(-8); };
+
+  if (!chromium) { ok(false, 'BR0 瀏覽器工具不可用', 'G'); }
+  else {
+    const browser = await chromium.launch(C45.launchOpts());
+    const errs = []; const blocked = [];
+    const SKEY = 'line_member_session_' + STORE, CKEY = 'line_order_cart_' + STORE;
+    const sessVal = (u) => JSON.stringify({ member_session: S(u), display_name: '測試會員', is_friend: true, expires_at: RealDate.now() + OFF + 6 * 3600e3 });
+    const cartVal = (map, extra) => JSON.stringify(Object.assign({ version: 1, store_id: STORE, cart: map, order_mode: 'takeout', pickup_date: '', pickup_time: '', cart_created_at: RealDate.now() + OFF, cart_updated_at: RealDate.now() + OFF }, extra || {}));
+    const shot = async (page, name) => { try { await page.screenshot({ path: path.join(SHOT_DIR, name) }); } catch (e) {} };
+    const until = async (fn, ms = 8000) => { const t0 = RealDate.now(); for (;;) { let v = null; try { v = await fn(); } catch (e) { v = null; } if (v) return v; if (RealDate.now() - t0 > ms) return null; await sleep(150); } };
+    async function openPage(opts = {}) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await context.addInitScript((off) => { if (!off) return; const RD = Date; class Dd extends RD { constructor(...a) { if (a.length === 0) super(RD.now() + off); else super(...a); } static now() { return RD.now() + off; } } window.Date = Dd; }, OFF);
+      await context.addInitScript((hold) => { // Web Crypto 邊界：可控制的摘要
+        try { const sub = crypto.subtle; const orig = sub.digest.bind(sub); window.__dg = { calls: 0, pending: 0, released: 0 };
+          sub.digest = function (a, d) { window.__dg.calls++; let off = false; try { off = sessionStorage.getItem('__dg_off') === '1'; } catch (e) {}
+            if (!hold || off) return orig(a, d);
+            window.__dg.pending++;
+            return new Promise((res, rej) => { window.__dgRelease = () => { window.__dg.pending--; window.__dg.released++; orig(a, d).then(res, rej); }; window.__dgReject = () => { window.__dg.pending--; rej(new Error('digest rejected (test)')); }; }); };
+        } catch (e) {} }, !!opts.holdDigest);
+      await context.addInitScript(([skey, sess, ckey, cartv, liff]) => { window.__R592_LIFF = liff || {}; window.__C54_POLL_MS = 600000; try { if (!sessionStorage.getItem('__r590seed')) { sessionStorage.setItem('__r590seed', '1'); if (sess) localStorage.setItem(skey, sess); if (cartv) localStorage.setItem(ckey, cartv); } } catch (e) {} }, [SKEY, opts.u ? sessVal(opts.u) : '', CKEY, opts.cart || '', opts.liff || null]);
+      const page = await context.newPage();
+      const st = { events: [], held: [], hold: null, fail: null, mineMod: null, menuMod: null };
+      await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => { blocked.push(route.request().url().slice(0, 80)); return route.abort(); });
+      await page.route('https://static.line-scdn.net/**', (route) => (opts.liff && opts.liff.mode === 'sdk_fail') ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ status: 200, contentType: 'application/javascript', body: SDK2 }));
+      await page.route(/\/api\//, async (route) => {
+        const rq = route.request();
+        if (st.fail) { const f = st.fail(rq); if (f) return f === 'abort' ? route.abort() : route.fulfill(f); }
+        if (st.hold && st.hold(rq)) { st.held.push(route); return; }
+        if (st.menuMod && /\/api\/line-menu(\?|$)/.test(rq.url())) { const fn = st.menuMod; const resp = await route.fetch(); let body = await resp.text(); try { body = JSON.stringify(fn(JSON.parse(body))); } catch (e) {} return route.fulfill({ response: resp, body }); }
+        if (st.mineMod && /\/api\/product-demand\/mine(\?|$)/.test(rq.url())) { const fn = st.mineMod; const resp = await route.fetch(); let body = await resp.text(); try { body = JSON.stringify(fn(JSON.parse(body))); } catch (e) {} return route.fulfill({ response: resp, body }); }
+        return route.continue();
+      });
+      page.on('pageerror', (e) => errs.push((opts.tag || 'page') + ':' + e.message));
+      page.on('dialog', (dl) => dl.accept());
+      page.on('request', (r) => {
+        const u = r.url();
+        if (/\/api\/analytics\/events/.test(u) && r.method() === 'POST') { try { const b = JSON.parse(r.postData() || '{}'); st.events.push({ name: b.event_name, pid: Number(b.product_id), qty: Number(b.quantity) }); } catch (e) {} }
+      });
+      if (opts.url !== null) {
+        await page.goto(opts.url || pageUrl(), { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => typeof openProductDetail === 'function' && Array.isArray(allProducts) && allProducts.length > 0 && document.querySelectorAll('.prod-card').length > 0, null, { timeout: 20000 }).catch(() => {});
+        await sleep(opts.wait || 1500);
+      }
+      return { context, page, st };
+    }
+    const release = async (A) => { for (const h of A.st.held.splice(0)) { try { await h.continue(); } catch (e) {} } };
+    // 詳情畫面（實際 DOM）
+    const det = (A) => A.page.evaluate(() => { const ov = document.querySelector('.pdm-overlay.pdm-open'); if (!ov) return { open: false };
+      const t = (sel) => { const e = ov.querySelector(sel); return e && !e.hidden ? e.textContent.trim() : ''; };
+      const b = (sel) => { const e = ov.querySelector(sel); return e ? !!e.disabled : null; };
+      return { open: true, qty: Number(t('.pdm-qty-num') || NaN), label: t('.pdm-add-btn'), plusDis: b('.pdm-plus'), minusDis: b('.pdm-minus'), addDis: b('.pdm-add-btn'),
+        reason: t('.pdm-qty-reason'), hint: t('.pdm-edit-hint'), msg: t('.pdm-edit-msg'), qtyLabel: t('.pdm-qty-label'), note: ((ov.querySelector('.pdm-demand-note') || {}).innerText || '').replace(/\s+/g, ' ') }; });
+    const openDetailByCard = async (A, pid) => { await A.page.evaluate(() => { try { ProductDetailModal.close(); } catch (e) {} }); await sleep(200);
+      await A.page.evaluate((id) => { const c = document.getElementById('pc-' + id); if (c) c.scrollIntoView({ block: 'center' }); }, pid);
+      await A.page.click(`#pc-${pid} .prod-name`).catch(async () => { await A.page.evaluate((id) => openProductDetail(id, { entry: 'card' }), pid); });
+      await until(async () => (await det(A)).open, 4000); await sleep(350); return det(A); };
+    const plus = async (A, n = 1) => { for (let i = 0; i < n; i++) { await A.page.click('.pdm-overlay.pdm-open .pdm-plus', { timeout: 1500 }).catch(() => {}); await sleep(80); } };
+    const minus = async (A, n = 1) => { for (let i = 0; i < n; i++) { await A.page.click('.pdm-overlay.pdm-open .pdm-minus', { timeout: 1500 }).catch(() => {}); await sleep(80); } };
+    const pressBtn = async (A, wait = 1600) => { await A.page.click('.pdm-overlay.pdm-open .pdm-add-btn', { timeout: 1500 }).catch(() => {}); await sleep(wait); };
+    const closeDetail = async (A) => { await A.page.click('.pdm-overlay.pdm-open .pdm-close', { timeout: 1500 }).catch(() => {}); await sleep(300); };
+    // 購物車一致性：記憶體、保存資料、商品卡數字、底部總份數、小計
+    const cartAll = (A, pid) => A.page.evaluate(([k, id]) => { let stored = null; try { stored = (JSON.parse(localStorage.getItem(k) || 'null') || {}).cart || null; } catch (e) {}
+      const card = document.querySelector('#pc-' + id + ' .qnum');
+      return { mem: Object.fromEntries(Object.entries(cart).map(([a, v]) => [a, v.qty])), stored, card: card ? Number(card.textContent.trim()) : 0,
+        cnt: Number((document.getElementById('cartCnt') || {}).textContent || 0), sub: getCartProductSubtotal() }; }, [CKEY, pid]);
+    const consistent = (c, pid, q, price) => (c.mem[pid] || 0) === q && Number((c.stored || {})[pid] || 0) === q && c.card === q
+      && c.cnt === Object.values(c.mem).reduce((a, b) => a + b, 0) && (price == null || c.sub >= q * price);
+    const evOf = (A, pid) => A.st.events.filter((e) => e.pid === pid && (e.name === 'add_to_cart' || e.name === 'remove_from_cart')).map((e) => (e.name === 'add_to_cart' ? '+' : '-') + e.qty);
+    const ui = (page) => page.evaluate(() => { const ov = document.getElementById('demandOverlay'); const shown = !!(ov && ov.classList.contains('show'));
+      const s = (typeof _demandSheetState !== 'undefined' && _demandSheetState) || null;
+      return { shown, view: s ? s.view : null, restock: !!(s && s.restock), rows: shown ? Array.from(document.querySelectorAll('#dmList .dm-list-item')).map((r) => Number(r.dataset.pid)) : [], pin: !!document.getElementById('dmRestockBadge'),
+        pinPid: Number(((document.querySelector('.dm-restock-pin') || {}).dataset || {}).pid || 0),
+        login: !!document.getElementById('dmLoginBtn'), retry: !!document.getElementById('dmRetryList'), error: !!document.getElementById('dmListError'), timeout: !!document.getElementById('dmListTimeout'),
+        note: ((document.getElementById('dmRestockNote') || {}).innerText || '').replace(/\s+/g, ' '), notice: ((document.getElementById('restockNotice') || {}).innerText || '').replace(/\s+/g, ' '),
+        noticeBtn: !!document.getElementById('restockOpenListBtn'), url: location.search }; });
+    const shownList = (A, ms = 15000) => until(async () => { const x = await ui(A.page); return x.shown && (x.rows.length || x.login || x.note) ? x : null; }, ms);
+    const liffLog = (A) => A.page.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('__r590liff') || '{}'); } catch (e) { return {}; } });
+    const settle = async (A, ms) => { await sleep(ms || 2500); };
+
+    // 菜單回應替身：只改指定商品
+    const capTo = (pid, cap) => (j) => { (j.data.products || []).forEach((p) => { if (Number(p.id) === pid) { p.line_quota = Object.assign({}, p.line_quota || {}, { hasQuota: true, remaining: cap }); } }); return j; };
+    const pauseIt = (pid) => (j) => { (j.data.products || []).forEach((p) => { if (Number(p.id) === pid) p.sale_status = 'paused'; }); return j; };
+    // 實際背景刷新流程：最新菜單（_c62RefreshMenuForAdd）→ 本人資料刷新（_pdReloadMine → _pdDetailRefresh）
+    const bgRefresh = async (A, pid) => { await A.page.evaluate(async (id) => { await _c62RefreshMenuForAdd(id, 4000); await _pdReloadMine(); }, pid); await sleep(600); };
+    const minePrimed = (A) => until(async () => A.page.evaluate(() => typeof _pdMineValid === 'function' && _pdMineValid()), 8000);
+    // ── 本輪共用流程 ──
+    const inDigestWait = (A) => until(async () => A.page.evaluate(() => !!(window.__dg && window.__dg.pending > 0) && typeof _restockDeepLinkDone !== 'undefined' && _restockDeepLinkDone === true), 20000);
+    const rec = (A) => A.page.evaluate((k) => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return 'bad'; } }, 'restock_link_opened_' + STORE);
+    const notice = (A) => A.page.evaluate(() => { const n = document.getElementById('restockNotice'); return n ? n.innerText.replace(/\s+/g, ' ') : ''; });
+    const mineClicks = async (u) => (await clicks(P.rs)).filter((x) => x.line_user_id === u);
+    const regSnap = async (u) => dbq('SELECT product_id, desired_qty, status FROM product_demand_requests WHERE store_id=? AND line_user_id=? ORDER BY id', [STORE, u]);
+    const cartState = (A) => A.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k) || 'null') || {}; return JSON.stringify({ cart: s.cart || {}, mode: s.order_mode || '', date: s.pickup_date || '', intent: s.date_intent || null }); }, CKEY);
+    // 進入摘要等待 → 執行顧客操作 → 放行摘要 → 放行商品對照 → 等結果
+    async function digestScenario(tag, opts, during, digestAction) {
+      const A = await openPage(Object.assign({ tag, url: null, liff: { mode: 'cb_no_redirect' }, holdDigest: true }, opts));
+      A.st.hold = (rq) => /product-ref/.test(rq.url());
+      await A.page.goto(opts.cb, { waitUntil: 'domcontentloaded' });
+      const entered = await inDigestWait(A);
+      const pre = await A.page.evaluate(() => ({ stages: ((window.__RESTOCK_LINK_DIAG__ || {}).stages || []).slice(), intent: !!(typeof _restockOpenIntent !== 'undefined' && _restockOpenIntent) }));
+      await during(A);
+      if (digestAction === 'release') await A.page.evaluate(() => window.__dgRelease && window.__dgRelease());
+      else if (digestAction === 'reject') await A.page.evaluate(() => window.__dgReject && window.__dgReject());
+      await sleep(1800); // 摘要放行後（或 1.5 秒逾時後）流程前進到商品對照
+      A.st.hold = null; await release(A);
+      await sleep(4500);
+      return { A, entered: !!entered, pre };
+    }
+    const openHeaderList = async (A) => { await A.page.click('#myDemandsBtn', { timeout: 2000 }).catch(async () => { await A.page.evaluate(() => document.getElementById('myDemandsBtn').click()); }); await until(async () => (await ui(A.page)).shown, 3000); };
+    const closeList = async (A) => { await A.page.click('#dmClose', { timeout: 2000 }).catch(() => {}); await until(async () => !(await ui(A.page)).shown, 3000); };
+    try {
+      // ═════════════════════ 必須重現並修好 ═════════════════════
+      await step('DI1', 'N', async () => {
+        const u = M[11]; const cartV = cartVal({ [P.plain]: 2 }, { date_intent: { date: D1, modes: ['takeout', 'delivery'], src: 'bundle' } });
+        const r0 = await regSnap(u);
+        const { A, entered, pre } = await digestScenario('DI1', { u, cart: cartV, cb: cbUrl(P.rs, RT.a, 'CODEDI1A0001', 'missing') }, async (A) => { await openHeaderList(A); await closeList(A); }, 'release');
+        const v = await ui(A.page); const n = await notice(A); const r = await rec(A); const cl = await mineClicks(u);
+        const cs0 = JSON.parse(cartV); const cs = JSON.parse(await cartState(A)); const r1 = await regSnap(u);
+        await shot(A.page, 'di1_closed_not_reopened.png');
+        ok(entered && !v.shown && !/正在開啟|本次通知|查看我的補貨登記/.test(n) && !v.noticeBtn && !(r && r.st === 'shown') && cl.length === 0,
+          'DI1 [BR][ST][DB] 摘要等待期間：頁首開清單 → ✕ 關閉 → 摘要與商品對照完成：舊通知不重開、不顯示舊入口、去重紀錄不是 shown、不記錄開啟', 'N', JSON.stringify({ entered, pre, v: { shown: v.shown, restock: v.restock, noticeBtn: v.noticeBtn }, n, r: r && { st: r.st, a: !!r.a }, cl: cl.length }));
+        ok(JSON.stringify(cs.cart) === JSON.stringify(cs0.cart) && cs.mode === 'takeout' && JSON.stringify(r1) === JSON.stringify(r0),
+          'DI1b [ST][DB] 取消通知不改購物車、取餐方式、日期意圖與本人登記', 'G', JSON.stringify({ cs, r0, r1 }));
+        await A.context.close();
+      });
+      await step('DI2', 'N', async () => {
+        const a = M[12], b = M[13];
+        const { A, entered } = await digestScenario('DI2', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI2A0002', 'missing') }, async (A) => { await A.page.evaluate(([k, v]) => localStorage.setItem(k, v), [SKEY, sessVal(b)]); await sleep(300); }, 'release');
+        const v = await ui(A.page); const n = await notice(A); const r = await rec(A); const ca = await mineClicks(a); const cb = await mineClicks(b);
+        ok(entered && !v.shown && !/正在開啟|本次通知/.test(n) && !(r && r.st === 'shown') && ca.length === 0 && cb.length === 0,
+          'DI2 [BR][ST][DB] 摘要等待期間 A → B → 摘要與商品對照完成：舊通知不開清單、不寫 shown、A 與 B 都不記錄開啟', 'N', JSON.stringify({ entered, v: { shown: v.shown }, n, r: r && r.st, ca: ca.length, cb: cb.length }));
+        // B 之後自行開清單仍正常
+        await openHeaderList(A); await sleep(1500); const v2 = await ui(A.page); const cb2 = await mineClicks(b);
+        ok(v2.shown && !v2.restock && cb2.length === cb.length, 'DI2b [BR] 原操作失效後，B 自行從頁首開清單正常（一般清單、不算通知開啟）', 'G', JSON.stringify({ v2: { shown: v2.shown, restock: v2.restock, rows: v2.rows.length }, before: cb.length, after: cb2.length }));
+        await A.context.close();
+      });
+      // ═════════════════════ 補充保護 ═════════════════════
+      await step('DI3', 'N', async () => {
+        const a = M[14];
+        const { A, entered } = await digestScenario('DI3', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI3A0003', 'missing') }, async (A) => { await A.page.evaluate((k) => localStorage.removeItem(k), SKEY); await sleep(300); }, 'release');
+        const v = await ui(A.page); const r = await rec(A); const ca = await mineClicks(a);
+        ok(entered && !v.shown && !(r && r.st === 'shown') && ca.length === 0, 'DI3 [BR][DB] 摘要等待期間 A → 登出：原操作失效，不開清單（也不改顯示匿名登入入口）、不記錄', 'N', JSON.stringify({ entered, v: { shown: v.shown, login: v.login }, r: r && r.st, ca: ca.length }));
+        await A.context.close();
+      });
+      await step('DI4', 'N', async () => {
+        const a = M[15], b = M[16];
+        const { A, entered } = await digestScenario('DI4', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI4A0004', 'missing') }, async (A) => {
+          await A.page.evaluate(([k, v]) => localStorage.setItem(k, v), [SKEY, sessVal(b)]); await sleep(400);
+          await A.page.evaluate(([k, v]) => localStorage.setItem(k, v), [SKEY, sessVal(a)]); await sleep(300); }, 'release');
+        const v = await ui(A.page); const r = await rec(A); const ca = await mineClicks(a); const cb = await mineClicks(b);
+        ok(entered && !v.shown && !(r && r.st === 'shown') && ca.length === 0 && cb.length === 0, 'DI4 [BR][DB] 摘要等待期間 A → B → A：原操作不因切回而恢復，不開清單、不記錄', 'N', JSON.stringify({ entered, v: { shown: v.shown }, r: r && r.st, ca: ca.length, cb: cb.length }));
+        await A.context.close();
+      });
+      await step('DI5', 'G', async () => {
+        const a = M[17];
+        const { A, entered } = await digestScenario('DI5', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI5A0005', 'missing') }, async (A) => { await openHeaderList(A); }, 'release');
+        const v = await ui(A.page); const r = await rec(A); const ca = await mineClicks(a);
+        ok(entered && v.shown && !v.restock && !v.pin && !(r && r.st === 'shown') && ca.length === 0, 'DI5 [BR][DB] 摘要等待期間顧客自行開清單且不關：舊通知不搶畫面（仍是一般清單、無本次通知置頂）、不補記開啟', 'G', JSON.stringify({ entered, v: { shown: v.shown, restock: v.restock, pin: v.pin }, r: r && r.st, ca: ca.length }));
+        await A.context.close();
+      });
+      await step('DI6', 'N', async () => {
+        const a = M[18];
+        const { A, entered } = await digestScenario('DI6', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI6A0006', 'missing') }, async (A) => { await openHeaderList(A); await closeList(A); }, 'none'); // 摘要不放行（逾時）
+        const v = await ui(A.page); const r = await rec(A); const ca = await mineClicks(a);
+        ok(entered && !v.shown && !(r && r.st === 'shown') && ca.length === 0, 'DI6 [BR][DB] 顧客取消後摘要逾時：不重開、不記錄', 'N', JSON.stringify({ entered, v: { shown: v.shown }, r: r && r.st, ca: ca.length }));
+        // 取消後，新的一次通知（不同回呼）仍可開啟並計 1 次
+        await A.page.evaluate(() => sessionStorage.setItem('__dg_off', '1'));
+        await A.page.goto(cbUrl(P.rs, RT.a, 'CODEDI6B0007', 'missing'), { waitUntil: 'domcontentloaded' });
+        const v2 = await shownList(A, 20000); await settle(A); const ca2 = await mineClicks(a);
+        ok(v2 && v2.shown && v2.pin && ca2.length === ca.length + 1, 'DI6b [BR][DB] 舊操作取消後，新的通知回呼仍開清單並記錄 1 次', 'G', JSON.stringify({ v2: !!(v2 && v2.shown), before: ca.length, after: ca2.length }));
+        await A.context.close();
+      });
+      await step('DI7', 'G', async () => {
+        // 初始匿名 → 摘要等待期間首次辨識為會員 → 正常接續、計 1 次
+        const a = M[19];
+        const { A, entered } = await digestScenario('DI7', { cb: cbUrl(P.rs, RT.a, 'CODEDI7A0008', 'missing') }, async (A) => { await A.page.evaluate(([k, v]) => localStorage.setItem(k, v), [SKEY, sessVal(a)]); await sleep(300); }, 'release');
+        const v = await until(async () => { const x = await ui(A.page); return x.shown && x.rows.length ? x : null; }, 10000); await settle(A);
+        const ca = await mineClicks(a);
+        ok(entered && v && v.shown && v.pin && ca.length === 1, 'DI7 [BR][DB] 初始匿名 → 等待期間首次辨識為會員：正常開本人清單、置頂、計 1 次', 'G', JSON.stringify({ entered, v: !!(v && v.shown), ca: ca.length }));
+        await A.context.close();
+      });
+      for (const [act, tag] of [['release', 'DI8'], ['reject', 'DI9'], ['none', 'DI10']]) {
+        await step(tag, 'G', async () => {
+          const a = M[tag === 'DI8' ? 20 : tag === 'DI9' ? 21 : 22];
+          const { A, entered } = await digestScenario(tag, { u: a, cb: cbUrl(P.rs, RT.a, 'CODE' + tag + 'X0009', 'missing') }, async () => {}, act);
+          const v = await until(async () => { const x = await ui(A.page); return x.shown && x.rows.length ? x : null; }, 10000); await settle(A);
+          const ca = await mineClicks(a); const d = await A.page.evaluate(() => ((window.__RESTOCK_LINK_DIAG__ || {}).stages || []).filter((s) => /^cbid_/.test(s)));
+          ok(entered && v && v.shown && v.pin && ca.length === 1, `${tag} [BR][DB] 摘要${act === 'release' ? '正常完成' : act === 'reject' ? '被拒絕（退回 FNV 摘要）' : '逾時（1.5 秒）'}、無顧客操作：照常開清單、計 1 次`, 'G', JSON.stringify({ entered, v: !!(v && v.shown), ca: ca.length, d }));
+          await A.context.close();
+        });
+      }
+      await step('DI11', 'G', async () => {
+        // 舊摘要尚未完成時，同一分頁改開新的通知回呼（舊頁離開）：新操作開清單、只計 1 次；舊操作不覆寫新的紀錄
+        const a = M[23];
+        const A = await openPage({ tag: 'DI11', u: a, url: null, liff: { mode: 'cb_no_redirect' }, holdDigest: true });
+        await A.page.goto(cbUrl(P.rs, RT.a, 'CODEDI11OLD10', 'missing'), { waitUntil: 'domcontentloaded' });
+        const entered = await inDigestWait(A);
+        await A.page.evaluate(() => sessionStorage.setItem('__dg_off', '1'));
+        await A.page.goto(cbUrl(P.rs, RT.b, 'CODEDI11NEW11', 'missing'), { waitUntil: 'domcontentloaded' });
+        const v = await shownList(A, 20000); await settle(A, 3000);
+        const rows = await mineClicks(a); const r = await rec(A);
+        ok(entered && v && v.shown && v.pin && rows.length === 1 && rows[0].tracking_id === RT.b && r && r.st === 'shown' && String(r.k).startsWith(RT.b),
+          'DI11 [BR][DB][ST] 舊摘要未完成即改開新通知：新通知開清單、只記 1 次（新批次），去重紀錄屬於新操作', 'G', JSON.stringify({ entered, rows: rows.map((x) => x.tracking_id), r: r && { st: r.st, k: String(r.k).slice(0, 12) } }));
+        await A.context.close();
+      });
+      await step('DI12', 'N', async () => {
+        // 取消後重新整理：不再自動開啟（取消紀錄屬於本次）；之後不同新回呼仍開啟
+        const a = M[24];
+        const { A, entered } = await digestScenario('DI12', { u: a, cb: cbUrl(P.rs, RT.a, 'CODEDI12A012', 'missing') }, async (A) => { await openHeaderList(A); await closeList(A); }, 'release');
+        const r0 = await rec(A);
+        await A.page.evaluate(() => sessionStorage.setItem('__dg_off', '1'));
+        await A.page.reload({ waitUntil: 'domcontentloaded' }); await sleep(6000);
+        const v1 = await ui(A.page); const c1 = (await mineClicks(a)).length;
+        ok(entered && r0 && r0.st === 'cancelled' && !!r0.a && !v1.shown && c1 === 0, 'DI12 [BR][ST][DB] 等待期間取消 → 紀錄為本次的 cancelled（有本次 attempt）；重新整理不再自動開啟、不記錄', 'N', JSON.stringify({ entered, r0, v1: v1.shown, c1 }));
+        await A.context.close();
+      });
+    } catch (e) { H.assert(false, '（群組執行例外）', String(e && e.stack || e).split('\n').slice(0, 5).join(' | ')); }
+    const ext = Array.from(new Set(blocked.map((u) => u.replace(/^(https?:\/\/[^/]+).*/, '$1'))));
+    ok(errs.length === 0, `BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：${ext.join('、') || '無'}）`, 'G', JSON.stringify(errs.slice(0, 8)));
+    await browser.close();
+  }
+  try { await C.s.stop(); } catch {}
+  const real = fs.readFileSync(LP.real, 'utf8').split('\n').filter(Boolean).length;
+  const unexpected = fs.readFileSync(LP.unexpected, 'utf8').split('\n').filter(Boolean).length;
+  H.assert(real === 0 && unexpected === 0 && C.mf.real() === 0, 'Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次', JSON.stringify({ real, unexpected, line: C.mf.real() }));
+  const sm = H.summary();
+  const out = { root: H.ROOT, clock_offset_ms: OFF, pass: sm.passCount, fail: sm.failCount, shots: SHOT_DIR, results: sm.results.map((r) => ({ ok: r.ok, name: r.name, detail: String(r.detail || '').slice(0, 5000) })) };
+  if (process.env.R592_RESULT_FILE) fs.writeFileSync(process.env.R592_RESULT_FILE, JSON.stringify(out, null, 2));
+  console.log(`\n結果：${sm.passCount} 通過、${sm.failCount} 失敗`);
+  console.log('R592_RESULT ' + JSON.stringify({ pass: sm.passCount, fail: sm.failCount }));
+  process.exit(sm.failCount ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

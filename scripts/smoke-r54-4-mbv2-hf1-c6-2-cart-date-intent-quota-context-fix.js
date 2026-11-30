@@ -237,9 +237,11 @@ const envFor = () => ({ __nodeArgs: ['-r', CLOCK, '-r', path.join(LIB, 'hf1c3-ne
         await shot(A.page, 'a3_detail_x2_max.png');
         await detailAdd(A);
         const q2 = await qtyOf(A, P.x2);
-        ok(A.setupOk && d.open && d.qty === 1 && /預購/.test(d.reason) && (labelNum(d.label) == null || labelNum(d.label) === 1) && q === 3 && addQty(A, P.x1) - before === 1
+        // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有 2 份 → 詳情為購物車總份數（上限＝預購剩 3 的總份數），按鈕「更新購物車為 3 份」；
+        //   舊斷言要求「最多再選 1 份」。預購原因說明、實際加入差額 1、最終 3 份的檢查不變。
+        ok(A.setupOk && d.open && d.qty === 3 && /預購/.test(d.reason) && labelNum(d.label) === 3 && /更新購物車/.test(d.label) && q === 3 && addQty(A, P.x1) - before === 1
           && d2x.qty >= 5 && (labelNum(d2x.label) == null || labelNum(d2x.label) === d2x.qty) && q2 === d2x.qty && addQty(A, P.x2) === d2x.qty,
-          'A3 [BR] 商品詳情：購物車已有 2 份、預購剩 3 → 最多再選 1 份並說明預購原因、按鈕份數＝實際加入 1 份；今日 3／預購 20 商品可選超過 3 份且按鈕份數＝實際加入', 'N', JSON.stringify({ d, q, d2x, q2, ev: adds(A) }));
+          'A3 [BR] 商品詳情：購物車已有 2 份、預購剩 3 → 詳情顯示總份數、最多 3 份並說明預購原因、按鈕「更新購物車為 3 份」、實際加入差額 1 份；今日 3／預購 20 商品可選超過 3 份且按鈕份數＝實際加入', 'N', JSON.stringify({ d, q, d2x, q2, ev: adds(A) }));
         await A.context.close();
       });
       await step('A4', 'N', async () => {

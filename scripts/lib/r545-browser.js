@@ -136,6 +136,7 @@ module.exports = async function browserPart(X) {
         if (opts.pre) await opts.pre(A);
         await A.page.evaluate((id) => openProductDetail(id), pid); await sleep(500);
         const d0 = await det(A.page);
+        if (opts.adjust) await opts.adjust(A); // R54.4 DETAIL_CART_QTY_SYNC：購物車已有商品時，顧客先在詳情調整總份數再送出
         A.st.hold = (r) => /\/api\/line-menu/.test(r.url());
         await A.page.click('.pdm-overlay.pdm-open .pdm-add-btn');
         const held = await until(() => A.st.held.length > 0, 5000);
@@ -182,10 +183,15 @@ module.exports = async function browserPart(X) {
         const s = await startAdd('E7');
         const f = await finish(s.A, s.pid);
         await s.A.context.close();
-        const s2 = await startAdd('E7b', { pre: async (A) => { await A.page.evaluate((id) => { addCart(id); addCart(id); }, P.claw); await sleep(400); } });
+        // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有 2 份時詳情顯示購物車總份數 2（舊斷言：預選「再補 3」）；顧客調為 5 後送出，
+        //   延遲的最新菜單到達後購物車為 5、加購事件只記差額 3（新增檢查）。
+        let d02b = null;
+        const s2 = await startAdd('E7b', { pre: async (A) => { await A.page.evaluate((id) => { addCart(id); addCart(id); }, P.claw); await sleep(400); },
+          adjust: async (A) => { for (let i = 0; i < 3; i++) { await A.page.click('.pdm-overlay.pdm-open .pdm-plus'); await sleep(80); } d02b = await det(A.page); } });
         const f2 = await finish(s2.A, s2.pid);
-        ok(s.d0.qty === 5 && f.cart === 5 && JSON.stringify(f.ev) === '[5]' && s2.d0.qty === 3 && f2.cart === 5,
-          'E7 [BR] 同一次有效操作：延遲最新菜單後正常加入 5 份；購物車已有 2 份時預選並只補 3 份（額度不足只加實際量另見上一輪 B8）', 'G', JSON.stringify({ d0: s.d0, f, d02: s2.d0, f2 }));
+        const ev2 = f2.ev.slice(-1);
+        ok(s.d0.qty === 5 && f.cart === 5 && JSON.stringify(f.ev) === '[5]' && s2.d0.qty === 2 && d02b && d02b.qty === 5 && /更新購物車為 5 份/.test(d02b.label) && f2.cart === 5 && JSON.stringify(ev2) === '[3]',
+          'E7 [BR] 同一次有效操作：延遲最新菜單後正常加入 5 份；購物車已有 2 份時詳情顯示 2、調為 5 後只補 3 份（事件差額 3；額度不足只加實際量另見上一輪 B8）', 'G', JSON.stringify({ d0: s.d0, f, d02: s2.d0, d02b, f2 }));
         await s2.A.context.close();
       });
       // headers 已到、body 延遲：頁內包裝 fetch（只針對 /api/line-menu）

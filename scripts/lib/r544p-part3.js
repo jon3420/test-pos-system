@@ -330,11 +330,13 @@ module.exports = async function part3(X) {
       const A = await newPage({ tag: 'B13' });
       await A.page.evaluate((id) => { addCart(id); }, P.wing); await sleep(300);
       await A.page.evaluate((id) => openProductDetail(id), P.wing); await sleep(500);
-      await A.page.click('.pdm-overlay.pdm-open .pdm-plus'); const d = await det(A.page);
+      // R54.4 DETAIL_CART_QTY_SYNC 規格變更：購物車已有 1 → 詳情顯示總份數 1、上限為總份數 3（舊斷言：本次最多再加 2）；加號停用、原因可見、可減少的檢查不變
+      const d0 = await det(A.page);
+      await A.page.click('.pdm-overlay.pdm-open .pdm-plus'); await A.page.click('.pdm-overlay.pdm-open .pdm-plus'); const d = await det(A.page);
       await A.page.click('.pdm-overlay.pdm-open .pdm-minus'); const d2 = await det(A.page);
       await shot(A.page, 'b13_plus_disabled_reason.png');
-      ok(d.qty === 2 && d.plusDisabled && /最多只能再加入 2 份/.test(d.reason) && d2.qty === 1 && !d2.plusDisabled,
-        'B13 [BR] 鳳爪今日額度 3、購物車已有 1 → 詳情最多再加 2：加號停用並顯示原因；仍可減少本次選量', 'N', JSON.stringify({ d, d2 }));
+      ok(d0.qty === 1 && d.qty === 3 && d.plusDisabled && /最多可訂 3 份/.test(d.reason) && d2.qty === 2 && !d2.plusDisabled,
+        'B13 [BR] 鳳爪今日額度 3、購物車已有 1 → 詳情顯示 1、總份數最多 3：加號停用並顯示原因；仍可減少', 'N', JSON.stringify({ d0, d, d2 }));
       await A.context.close();
     });
 
