@@ -1,0 +1,814 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_RESTOCK_NOTICE_CART_ROUTING_REOPEN_FIX",
+ "baseline_zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_MEMBER_CHANGE_SYNC_INVALIDATION_FIX_APP_ROOT.zip",
+ "baseline_sha256": "ead2398d75667391a21fb7dc0683007821118a7060862265971912b2295ff960",
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "local Google Chrome via Playwright (headless)",
+  "timezone": "Asia/Taipei",
+  "clock": "server/DB/browser share one test clock fixed at Taipei D 11:00 (offset computed at start)",
+  "not_done": [
+   "LINE real device",
+   "real LINE login/SDK/notification",
+   "LINE Pay / Sandbox",
+   "production data",
+   "deployment",
+   "C6.3"
+  ]
+ },
+ "screenshots_1126_1129": "not received",
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+  "baseline": {
+   "pass": 21,
+   "fail": 23,
+   "run": "2026-12-01 23:23-23:30 Asia/Taipei"
+  },
+  "candidate": {
+   "pass": 44,
+   "fail": 0,
+   "run": "2026-12-01 23:30-23:34 Asia/Taipei"
+  },
+  "classification_changes": [
+   {
+    "case": "RP2d",
+    "from": "G",
+    "to": "N",
+    "reason": "baseline fails due to the same reproduced gap (outer_cb second click blocked)"
+   },
+   {
+    "case": "D20c",
+    "from": "N",
+    "to": "G",
+    "reason": "baseline passes vacuously (no notice exists)"
+   },
+   {
+    "case": "B10",
+    "change": "precondition accepts any first destination (cart or list) so it checks dedupe only; criteria not relaxed"
+   }
+  ],
+  "cases": [
+   {
+    "name": "RP1a [BR][DB] (outer) 第一次點通知開清單並置頂；清單「一起加入」後購物車減到 4 份（前置） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}",
+    "candidate_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}"
+   },
+   {
+    "name": "RP1b [BR][DB][EV] (outer) 同一分頁再次主動點同一則通知：開購物車、維持 4 份（不補成 7、登記 7 不變、無訂單、無加減購事件），新開啟計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s2\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"c1\":1,\"c2\":2}",
+    "candidate_detail": "{\"s2\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"c1\":1,\"c2\":2}"
+   },
+   {
+    "name": "RP1c [BR][DB] (outer) 關閉購物車後再次點同通知：仍開購物車（4 份），再計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\",\"c3\":3}",
+    "candidate_detail": "{\"screen\":\"cart\",\"c3\":3}"
+   },
+   {
+    "name": "RP1d [BR] (outer) 從購物車移除該商品後再點通知：回到清單並置頂 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\"}",
+    "candidate_detail": "{\"screen\":\"list\"}"
+   },
+   {
+    "name": "RP2a [BR][DB] (outer_cb) 第一次點通知開清單並置頂；清單「一起加入」後購物車減到 4 份（前置） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}",
+    "candidate_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}"
+   },
+   {
+    "name": "RP2b [BR][DB][EV] (outer_cb) 同一分頁再次主動點同一則通知：開購物車、維持 4 份（不補成 7、登記 7 不變、無訂單、無加減購事件），新開啟計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s2\":{\"screen\":\"none\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"\",\"phase\":\"\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"already_opened\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"c1\":1,\"c2\":1}",
+    "candidate_detail": "{\"s2\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"c1\":1,\"c2\":2}"
+   },
+   {
+    "name": "RP2c [BR][DB] (outer_cb) 關閉購物車後再次點同通知：仍開購物車（4 份），再計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"none\",\"c3\":1}",
+    "candidate_detail": "{\"screen\":\"cart\",\"c3\":3}"
+   },
+   {
+    "name": "RP2d [BR] (outer_cb) 從購物車移除該商品後再點通知：回到清單並置頂 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"none\"}",
+    "candidate_detail": "{\"screen\":\"list\"}"
+   },
+   {
+    "name": "RP3a [BR][DB] (primary) 第一次點通知開清單並置頂；清單「一起加入」後購物車減到 4 份（前置） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}",
+    "candidate_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}"
+   },
+   {
+    "name": "RP3b [BR][DB][EV] (primary) 同一分頁再次主動點同一則通知：開購物車、維持 4 份（不補成 7、登記 7 不變、無訂單、無加減購事件），新開啟計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s2\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"c1\":1,\"c2\":2}",
+    "candidate_detail": "{\"s2\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"c1\":1,\"c2\":2}"
+   },
+   {
+    "name": "RP3c [BR][DB] (primary) 關閉購物車後再次點同通知：仍開購物車（4 份），再計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\",\"c3\":3}",
+    "candidate_detail": "{\"screen\":\"cart\",\"c3\":3}"
+   },
+   {
+    "name": "RP3d [BR] (primary) 從購物車移除該商品後再點通知：回到清單並置頂 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\"}",
+    "candidate_detail": "{\"screen\":\"list\"}"
+   },
+   {
+    "name": "RP4a [BR][DB] (state_cb) 第一次點通知開清單並置頂；清單「一起加入」後購物車減到 4 份（前置） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}",
+    "candidate_detail": "{\"s1\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"v1\":{\"list\":true,\"rows\":[921],\"pin\":921},\"added\":true,\"q4\":4,\"c1\":1}"
+   },
+   {
+    "name": "RP4b [BR][DB][EV] (state_cb) 同一分頁再次主動點同一則通知：開購物車、維持 4 份（不補成 7、登記 7 不變、無訂單、無加減購事件），新開啟計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s2\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"c1\":1,\"c2\":2}",
+    "candidate_detail": "{\"s2\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"c1\":1,\"c2\":2}"
+   },
+   {
+    "name": "RP4c [BR][DB] (state_cb) 關閉購物車後再次點同通知：仍開購物車（4 份），再計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\",\"c3\":3}",
+    "candidate_detail": "{\"screen\":\"cart\",\"c3\":3}"
+   },
+   {
+    "name": "RP4d [BR] (state_cb) 從購物車移除該商品後再點通知：回到清單並置頂 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\"}",
+    "candidate_detail": "{\"screen\":\"list\"}"
+   },
+   {
+    "name": "RP5 [BR] 新分頁再次點同通知（購物車共用、分頁紀錄全新）：開購物車、4 份 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"s2\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}}}",
+    "candidate_detail": "{\"s2\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}}}"
+   },
+   {
+    "name": "RPX [DG] 基準重現紀錄（導航種類／入口／attempt／階段／去重紀錄） [RP]",
+    "class": "RP",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"RP1\":{\"form\":\"outer\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"second\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP2\":{\"form\":\"outer_cb\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"second\":{\"screen\":\"none\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"\",\"phase\":\"\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"already_opened\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,1]},\"RP3\":{\"form\":\"primary\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"second\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP4\":{\"form\":\"state_cb\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"second\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP5\":{\"form\":\"outer_new_tab\",\"second\":{\"screen\":\"list\",\"qty\":{\"921\":4},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}}}}",
+    "candidate_detail": "{\"RP1\":{\"form\":\"outer\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"second\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP2\":{\"form\":\"outer_cb\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"continue\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"second\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP3\":{\"form\":\"primary\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"second\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_outer\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP4\":{\"form\":\"state_cb\",\"first\":{\"screen\":\"list\",\"qty\":{},\"cnText\":\"\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"list\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"second\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"liff_state_cb\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"stages\":[\"entry_liff_state_cb\",\"wait_digest\",\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":\"yes\",\"cb\":\"v2:\"}},\"bundleAdded\":true,\"bundleHint\":true,\"q4\":4,\"clicks\":[1,2]},\"RP5\":{\"form\":\"outer_new_tab\",\"second\":{\"screen\":\"cart\",\"qty\":{\"921\":4},\"cnText\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"outer\",\"nav\":\"navigate\",\"attempt\":\"scoped\",\"phase\":\"shown\",\"dest\":\"cart\",\"st"
+   },
+   {
+    "name": "A1 [BR][DB][DG] 購物車沒有本次商品：開「我的補貨登記」並置頂；list_shown；不送 view_cart；計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v\":{\"list\":true,\"pin\":921},\"c\":1,\"st\":[\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\",\"url_cleanup\"]}",
+    "candidate_detail": "{\"v\":{\"list\":true,\"pin\":921},\"c\":1,\"st\":[\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\",\"url_cleanup\"]}"
+   },
+   {
+    "name": "A2 [BR] 購物車已有本次商品 4 份：開購物車摘要（不是結帳階段），維持 4 份，不開清單 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"cart\":false,\"stage\":\"cart\",\"list\":true,\"qty\":{\"921\":4}}",
+    "candidate_detail": "{\"cart\":true,\"stage\":\"cart\",\"list\":false,\"qty\":{\"921\":4}}"
+   },
+   {
+    "name": "D20a [BR] 購物車提示「本次通知商品已在購物車／古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。」，不使用「已加入」文案 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"t\":\"\",\"x\":\"\"}",
+    "candidate_detail": "{\"t\":\"本次通知商品已在購物車\",\"x\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\"}"
+   },
+   {
+    "name": "D21a [EV][DG][DB] 購物車路徑：view_cart 1 次；不送加減購／結帳事件；cart_shown（不偽造 list_shown）；同一 attempt 記為已顯示；開啟計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"vc\":0,\"ce\":[],\"st\":[\"url_cleanup\",\"attempt_new\",\"wait_ref\",\"showing\",\"list_open\",\"list_shown\"],\"rec\":{\"st\":\"shown\",\"a\":true},\"c\":1}",
+    "candidate_detail": "{\"vc\":1,\"ce\":[],\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"],\"rec\":{\"st\":\"shown\",\"a\":true},\"c\":1}"
+   },
+   {
+    "name": "A7／D20b [BR][ST] 由通知開啟的購物車可正常加減：4→5→3，購物車、保存資料、商品卡數字同步，提示份數跟著更新（不顯示舊份數）；詳情顯示 3 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v1\":{\"921\":4},\"s1\":{\"921\":4},\"card1\":4,\"n1\":\"\",\"v2\":{\"921\":4},\"card2\":4,\"n2\":\"\",\"detQty\":4}",
+    "candidate_detail": "{\"v1\":{\"921\":5},\"s1\":{\"921\":5},\"card1\":5,\"n1\":\"古法冷拌麻油豬心 5 份，請確認數量後再前往結帳。\",\"v2\":{\"921\":3},\"card2\":3,\"n2\":\"古法冷拌麻油豬心 3 份，請確認數量後再前往結帳。\",\"detQty\":3}"
+   },
+   {
+    "name": "D20c [BR] 關閉購物車後由購物車列自行開啟：不殘留本次通知提示（基準沒有此提示，屬當然通過） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"cart\":true,\"cn\":\"\"}",
+    "candidate_detail": "{\"cart\":true,\"cn\":\"\"}"
+   },
+   {
+    "name": "A3／D18 [BR][ST][DB][EV] 登記 7、購物車 4 或 1：都開購物車並保留原份數（不補足差額、不重複加入、不改其他商品）；登記與訂單不變；無加減購事件 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"q\":4,\"cart\":false,\"list\":true,\"qty\":4,\"plain\":2,\"s0\":{\"911\":2,\"921\":4},\"s1\":{\"911\":2,\"921\":4},\"reg\":[7],\"same\":true,\"o\":[8,8],\"ev\":[],\"cn\":\"\"},{\"q\":1,\"cart\":false,\"list\":true,\"qty\":1,\"plain\":2,\"s0\":{\"911\":2,\"921\":1},\"s1\":{\"911\":2,\"921\":1},\"reg\":[7],\"same\":true,\"o\":[8,8],\"ev\":[],\"cn\":\"\"}]",
+    "candidate_detail": "[{\"q\":4,\"cart\":true,\"list\":false,\"qty\":4,\"plain\":2,\"s0\":{\"911\":2,\"921\":4},\"s1\":{\"911\":2,\"921\":4},\"reg\":[7],\"same\":true,\"o\":[8,8],\"ev\":[],\"cn\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\"},{\"q\":1,\"cart\":true,\"list\":false,\"qty\":1,\"plain\":2,\"s0\":{\"911\":2,\"921\":1},\"s1\":{\"911\":2,\"921\":1},\"reg\":[7],\"same\":true,\"o\":[8,8],\"ev\":[],\"cn\":\"古法冷拌麻油豬心 1 份，請確認數量後再前往結帳。\"}]"
+   },
+   {
+    "name": "A4 [BR] 購物車只有其他商品：仍開清單並置頂本次商品（不因購物車有東西而開購物車） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"list\":true,\"cart\":false,\"pin\":921}",
+    "candidate_detail": "{\"list\":true,\"cart\":false,\"pin\":921}"
+   },
+   {
+    "name": "A6 [BR] 由商品詳情（一般選購）加入的同一商品：同樣開購物車、份數不變（與一起加入一致） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"q\":7,\"cart\":false,\"list\":true,\"qty\":{\"921\":7}}",
+    "candidate_detail": "{\"q\":7,\"cart\":true,\"list\":false,\"qty\":{\"921\":7}}"
+   },
+   {
+    "name": "D20d [BR] 商品名稱含 HTML 時提示以純文字顯示（不執行）；換成另一位會員後提示立即移除 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"cart\":false,\"cn\":\"\",\"html\":\"\",\"xss\":false,\"after\":\"\"}",
+    "candidate_detail": "{\"cart\":true,\"cn\":\"<img src=x onerror=window.__xss=1>雞翅 2 份，請確認數量後再前往結帳。\",\"html\":\"&lt;img src=x onerror=window.__xss=1&gt;雞翅 2 份，請確認數量後再前往結帳。\",\"xss\":false,\"after\":\"\"}"
+   },
+   {
+    "name": "B10 [BR][DB] 同一次開啟的重新整理、同一個登入回呼重送、返回：不重複搶開購物車或清單、不重複計數 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v0\":\"list\",\"v1\":\"none\",\"v2\":\"none\",\"v3\":\"none\",\"c\":[1,1,1,1],\"nav1\":\"\",\"nav2\":\"continue\",\"st2\":[\"entry_outer\",\"product_ref_fetch\",\"url_cleanup\",\"already_opened\"]}",
+    "candidate_detail": "{\"v0\":\"cart\",\"v1\":\"none\",\"v2\":\"none\",\"v3\":\"none\",\"c\":[1,1,1,1],\"nav1\":\"\",\"nav2\":\"continue\",\"st2\":[\"product_ref_fetch\",\"url_cleanup\",\"wait_digest\",\"cbid_v2\",\"already_opened\"]}"
+   },
+   {
+    "name": "B11 [BR][DB] 舊通知已完成後：不同通知批次（同商品）與不同商品的通知都不被舊紀錄擋住，各計 1 次（不同商品未加入 → 清單） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v0\":\"list\",\"v1\":\"list\",\"v2\":{\"list\":true,\"pin\":923},\"cb\":1,\"cc\":1}",
+    "candidate_detail": "{\"v0\":\"cart\",\"v1\":\"cart\",\"v2\":{\"list\":true,\"pin\":923},\"cb\":1,\"cc\":1}"
+   },
+   {
+    "name": "C12a [BR][DB] 購物車延遲還原：還原中不開任何畫面；還原後購物車有本次商品 4 份 → 購物車並顯示提示，計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v0\":{\"cart\":false,\"list\":false,\"phase\":\"wait_restore\"},\"v1\":{\"cart\":true,\"list\":false,\"qty\":{\"921\":4},\"cn\":\"\",\"entry\":\"查看我的補貨登記\"},\"st\":[\"attempt_new\",\"wait_restore\",\"url_cleanup\",\"product_ref_fetch\",\"wait_ref\",\"deferred\"],\"c\":0}",
+    "candidate_detail": "{\"v0\":{\"cart\":false,\"list\":false,\"phase\":\"wait_restore\"},\"v1\":{\"cart\":true,\"list\":false,\"qty\":{\"921\":4},\"cn\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\",\"entry\":\"\"},\"st\":[\"product_ref_fetch\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_attach\",\"cart_shown\"],\"c\":1}"
+   },
+   {
+    "name": "C12b [BR] 還原失敗（購物車只有其他商品）：先顯示還原說明，關閉後開清單，不開購物車 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"recov\":true,\"list\":true,\"cart\":false}",
+    "candidate_detail": "{\"recov\":true,\"list\":true,\"cart\":false}"
+   },
+   {
+    "name": "C13a [BR][DB] 等待中顧客自行開詳情加入本次商品後關閉：晚到回應不搶開；顯示入口「查看購物車」，按下開購物車並計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"q\":7,\"userMs\":3039,\"refFail\":\"\",\"v0\":{\"cart\":false,\"list\":true,\"btn\":\"\"},\"c0\":1,\"v1\":{\"cart\":false,\"list\":true,\"cn\":\"\"},\"c1\":1}",
+    "candidate_detail": "{\"q\":7,\"userMs\":3111,\"refFail\":\"\",\"v0\":{\"cart\":false,\"list\":false,\"btn\":\"查看購物車\"},\"c0\":0,\"v1\":{\"cart\":true,\"list\":false,\"cn\":\"古法冷拌麻油豬心 7 份，請確認數量後再前往結帳。\"},\"c1\":1}"
+   },
+   {
+    "name": "C13b [BR] 等待商品對照期間本次商品被移除：依最後狀態開清單 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"list\":true,\"cart\":false,\"qty\":{\"911\":1}}",
+    "candidate_detail": "{\"list\":true,\"cart\":false,\"qty\":{\"911\":1}}"
+   },
+   {
+    "name": "C13c [BR] 等待商品對照期間本次商品進入購物車：依最後狀態開購物車（2 份） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"list\":true,\"cart\":false,\"qty\":{\"911\":1,\"921\":2}}",
+    "candidate_detail": "{\"list\":false,\"cart\":true,\"qty\":{\"911\":1,\"921\":2}}"
+   },
+   {
+    "name": "C14a [BR][DB] 未登入：清單登入入口 → 登入返回後接續開本人清單並置頂，計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v0\":{\"list\":true,\"login\":true},\"v1\":{\"list\":true,\"pin\":921},\"c\":1}",
+    "candidate_detail": "{\"v0\":{\"list\":true,\"login\":true},\"v1\":{\"list\":true,\"pin\":921},\"c\":1}"
+   },
+   {
+    "name": "C14b [BR][DB] 匿名開始、等待中首次辨識為會員 A（購物車有本次商品）：接續開購物車，A 計 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"entered\":true,\"d\":1,\"cart\":false,\"list\":true,\"c\":1}",
+    "candidate_detail": "{\"entered\":true,\"d\":1,\"cart\":true,\"list\":false,\"c\":1}"
+   },
+   {
+    "name": "C15 [BR][DB] 等待中 A→B→A、登出、clear→A（購物車有本次商品）：舊意圖永久失效，不開購物車也不開清單、不寫 shown、不計數 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"name\":\"A→B→A\",\"entered\":true,\"d\":2,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0},{\"name\":\"logout\",\"entered\":true,\"d\":1,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0},{\"name\":\"clear→A\",\"entered\":true,\"d\":2,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0}]",
+    "candidate_detail": "[{\"name\":\"A→B→A\",\"entered\":true,\"d\":2,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0},{\"name\":\"logout\",\"entered\":true,\"d\":1,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0},{\"name\":\"clear→A\",\"entered\":true,\"d\":2,\"cart\":false,\"list\":false,\"entry\":\"\",\"cn\":\"\",\"st\":null,\"ca\":0,\"cb\":0}]"
+   },
+   {
+    "name": "C16a [BR][DB] 等待中顧客自行開關購物車：晚到回應不重新搶開購物車或清單，改顯示入口「查看購物車」，不計數 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"cart\":false,\"list\":true,\"btn\":\"\",\"c\":1}",
+    "candidate_detail": "{\"cart\":false,\"list\":false,\"btn\":\"查看購物車\",\"c\":0}"
+   },
+   {
+    "name": "C16b [BR][DB] 等待中顧客自行開關「我的補貨登記」：本次通知取消，不開購物車／清單、不計數 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"cart\":false,\"list\":false,\"btn\":\"\",\"c\":0}",
+    "candidate_detail": "{\"cart\":false,\"list\":false,\"btn\":\"\",\"c\":0}"
+   },
+   {
+    "name": "C17 [BR][DB] 商品對照失敗、通知商品已不公開、本人資料 401：一律清單並說明（不因購物車有商品而開購物車；不顯示別人的資料、不計數） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"refFail\":{\"list\":true,\"cart\":false,\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：12/2 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"hidden\":{\"list\":true,\"cart\":false,\"note\":\"本次通知的商品目前未在 LINE 點餐頁提供（可能已停售、隱藏或下架）。 通知對應：12/2 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"mine401\":{\"list\":true,\"cart\":false,\"rows\":[],\"login\":true,\"c\":0}}",
+    "candidate_detail": "{\"refFail\":{\"list\":true,\"cart\":false,\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：12/2 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"hidden\":{\"list\":true,\"cart\":false,\"note\":\"本次通知的商品目前未在 LINE 點餐頁提供（可能已停售、隱藏或下架）。 通知對應：12/2 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"mine401\":{\"list\":true,\"cart\":false,\"rows\":[],\"login\":true,\"c\":0}}"
+   },
+   {
+    "name": "D19 [BR][ST] 購物車已選外送與日期：通知開購物車後與顧客自行開啟相同（不被通知的外帶／明天覆寫） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"ctl\":{\"mode\":\"delivery\",\"date\":\"2026-12-01\"},\"v\":{\"cart\":false,\"mode\":\"delivery\",\"date\":\"2026-12-01\",\"stored\":\"delivery\"},\"D1\":\"2026-12-02\"}",
+    "candidate_detail": "{\"ctl\":{\"mode\":\"delivery\",\"date\":\"2026-12-01\"},\"v\":{\"cart\":true,\"mode\":\"delivery\",\"date\":\"2026-12-01\",\"stored\":\"delivery\"},\"D1\":\"2026-12-02\"}"
+   },
+   {
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：無） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[]",
+    "candidate_detail": "[]"
+   },
+   {
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}",
+    "candidate_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-upgrade-rollback.js",
+  "pass": 6,
+  "fail": 0,
+  "results": [
+   {
+    "ok": true,
+    "name": "U0 [BOOT][BR][DB] 基準：購物車已有 4 份仍開清單（缺少分流）；同一分頁第二次以登入回呼到達 → 什麼都不開、不計數（缺口重現）",
+    "detail": "{\"o1\":200,\"r1\":200,\"a\":[\"list\",\"none\",\"list\"],\"c\":[0,1,1,2],\"norm\":[\"orders\"]}"
+   },
+   {
+    "ok": true,
+    "name": "U1 [BOOT][BR][DB][ST] 候選版：沿用基準留下的購物車與開啟紀錄；新的登入回呼開購物車（4 份＋提示）各計 1 次；同一回呼重送與重新整理不重開不計數；結構、登記、購物車格式不變；未新增儲存鍵",
+    "detail": "{\"b\":[\"cart\",\"cart\",\"none\",\"none\"],\"c\":[2,3,4,4,4],\"cn\":\"升級豬心 4 份，請確認數量後再前往結帳。\",\"d\":[\"restock_notify_clicks\"],\"newKeys\":[],\"rec\":\"{\\\"k\\\":\\\"r595uTrack000000001|00000000-0000-4000-8000-000000000991|takeout|2026-12-02\\\",\\\"at\\\":1796094028093,\\\"st\\\":\\\"shown\\\",\\\"a\\\":\\\"…\\\",\\\"cb\\\":\\\"v2:…\\\"}\"}"
+   },
+   {
+    "ok": true,
+    "name": "U2 [BOOT][BR][DB] 回退：候選版留下的紀錄在基準可讀（重新整理不重開）；同一分頁再次以登入回呼點通知又什麼都不開（缺口恢復），一般連結回到開清單；購物車不變",
+    "detail": "{\"e\":[\"none\",\"none\",\"list\"],\"c\":[4,4,4,5],\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "ok": true,
+    "name": "U3 [BOOT][BR][DB] 再升級：登入回呼與一般連結都開購物車，各計 1 次；移除該商品後再點 → 清單；資料只多開啟紀錄",
+    "detail": "{\"f\":[\"cart\",\"cart\",\"list\"],\"c\":[5,6,7,8],\"cart\":{\"993\":1},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "ok": true,
+    "name": "UZ [BR] 各版本前台沒有 JavaScript 錯誤",
+    "detail": "[]"
+   },
+   {
+    "ok": true,
+    "name": "UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）",
+    "detail": "{\"line\":0,\"ext\":0}"
+   }
+  ]
+ },
+ "regression_pairs": {
+  "run": "2026-12-01 23:37 - 2026-12-02 01:08 Asia/Taipei, sequential, same scripts, baseline first",
+  "suites": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-3-restore-cancel",
+    "base": [
+     "30",
+     "0"
+    ],
+    "cand": [
+     "30",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 30,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link",
+    "base": [
+     "42",
+     "0"
+    ],
+    "cand": [
+     "42",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 42,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion",
+    "base": [
+     "42",
+     "0"
+    ],
+    "cand": [
+     "42",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 42,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix",
+    "base": [
+     "22",
+     "0"
+    ],
+    "cand": [
+     "22",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 22,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix",
+    "base": [
+     "41",
+     "0"
+    ],
+    "cand": [
+     "41",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 41,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix",
+    "base": [
+     "29",
+     "0"
+    ],
+    "cand": [
+     "29",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 29,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-first-login-async-scope-fix",
+    "base": [
+     "16",
+     "0"
+    ],
+    "cand": [
+     "16",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 16,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix",
+    "base": [
+     "42",
+     "2"
+    ],
+    "cand": [
+     "42",
+     "2"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 44,
+    "fails_both": [
+     "B10",
+     "B11b"
+    ]
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-live-snapshot-reconfirm-fix",
+    "base": [
+     "18",
+     "0"
+    ],
+    "cand": [
+     "18",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 18,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-mine-refresh-reconfirm-fix",
+    "base": [
+     "18",
+     "0"
+    ],
+    "cand": [
+     "18",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 18,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix",
+    "base": [
+     "17",
+     "0"
+    ],
+    "cand": [
+     "17",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 17,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix",
+    "base": [
+     "27",
+     "0"
+    ],
+    "cand": [
+     "27",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 27,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix",
+    "base": [
+     "34",
+     "0"
+    ],
+    "cand": [
+     "34",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 34,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-fix",
+    "base": [
+     "26",
+     "0"
+    ],
+    "cand": [
+     "26",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 26,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-member-change-sync-invalidation-fix",
+    "base": [
+     "17",
+     "0"
+    ],
+    "cand": [
+     "17",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 17,
+    "fails_both": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix",
+    "base": [
+     "11",
+     "0"
+    ],
+    "cand": [
+     "11",
+     "0"
+    ],
+    "per_assert_identical": true,
+    "n_asserts": 11,
+    "fails_both": []
+   }
+  ],
+  "not_run": [
+   "smoke-r54-4-mbv2-hf1-c6-2-restock-detail-notify-qty-capsule-bundle-fix.js (known flaky, distant)",
+   "payment-auth / settlement / migration suites (unrelated)"
+  ],
+  "known_failures_both": {
+   "payment-return-cart-flow-analytics-fix": [
+    "B10",
+    "B11b"
+   ]
+  },
+  "clock_dependent_note": "c5-restock-conversion was 38/4 on both versions in the previous round (afternoon); 42/0 on both now (after midnight)."
+ },
+ "static_audits": {
+  "static-audit-g1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-4-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-a": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-b1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-b2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-2-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-5": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-6": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-7": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-r48-popup-order-ui": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": false
+  }
+ },
+ "existing_assertions_changed": [],
+ "final_package_rerun": null
+}

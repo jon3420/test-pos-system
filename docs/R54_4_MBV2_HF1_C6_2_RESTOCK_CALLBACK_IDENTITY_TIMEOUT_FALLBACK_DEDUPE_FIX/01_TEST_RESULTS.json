@@ -1,0 +1,693 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX",
+ "baseline_zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_NOTICE_CART_ROUTING_REOPEN_FIX_APP_ROOT.zip",
+ "baseline_sha256": "a6ca1bcf20cc50885f3f4841ad81ddac03824a8ff117feba4cd97cebf151d870",
+ "baseline_source": "not re-attached this round; previous delivery file in workspace, verified by content (sha256/size/entries/path safety/per-file manifest)",
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "local Google Chrome via Playwright (headless)",
+  "timezone": "Asia/Taipei",
+  "clock": "server/DB/browser share one test clock fixed at Taipei D 11:00",
+  "boundaries_replaced": [
+   "Web Crypto crypto.subtle.digest (native/reject/hold per tab)",
+   "LINE SDK stand-in",
+   "product-ref / mine / cart-recovery API via route hold or fulfill",
+   "previous-version opened records written into sessionStorage"
+  ],
+  "not_done": [
+   "LINE real device",
+   "real LINE login/SDK/notification",
+   "LINE Pay / Sandbox",
+   "production data",
+   "deployment",
+   "C6.3"
+  ]
+ },
+ "external_audit_31_3": "not cited as this round result",
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-identity-timeout-fallback-dedupe-fix.js",
+  "baseline": {
+   "pass": 15,
+   "fail": 22,
+   "run": "2026-12-02 10:11-10:17 Asia/Taipei"
+  },
+  "candidate": {
+   "pass": 37,
+   "fail": 0,
+   "run": "2026-12-02 10:17-10:23 Asia/Taipei"
+  },
+  "classification_changes": [
+   {
+    "case": "B9",
+    "from": "G",
+    "to": "N",
+    "reason": "baseline fails at the repeated-callback step (gap A)"
+   }
+  ],
+  "note": "D20 title embeds the count of API bodies inspected, which differs between runs; it passed on both.",
+  "cases": [
+   {
+    "id": "A1O",
+    "name": "A1O [BR][DB][ST][EV] (外層通知參數＋登入回呼) 同一回呼重送：第一次原生 SHA-256、第二次摘要超過 1.5 秒 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"wait_digest\",\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "A2O",
+    "name": "A2O [BR][DB][ST][EV] (外層通知參數＋登入回呼) 同一回呼重送：第一次原生、第二次退回備援 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"wait_digest\",\"cbid_f2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "A3O",
+    "name": "A3O [BR][DB][ST][EV] (外層通知參數＋登入回呼) 同一回呼重送：第一次備援、第二次恢復原生 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"reject\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"v2:\"},\"stages\":[\"wait_digest\",\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"reject\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "A1S",
+    "name": "A1S [BR][DB][ST][EV] (liff.state 登入回呼) 同一回呼重送：第一次原生 SHA-256、第二次摘要超過 1.5 秒 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"cbid_none\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_liff_state_cb\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "A2S",
+    "name": "A2S [BR][DB][ST][EV] (liff.state 登入回呼) 同一回呼重送：第一次原生、第二次退回備援 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"cbid_f2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_liff_state_cb\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "A3S",
+    "name": "A3S [BR][DB][ST][EV] (liff.state 登入回呼) 同一回呼重送：第一次備援、第二次恢復原生 → 不自動重開、不建新 attempt／open_key、不計數、無 view_cart／加減購、購物車與登記不變、紀錄未覆寫（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"state\",\"modes\":[\"reject\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"v2:\"},\"stages\":[\"cbid_v2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"state\",\"modes\":[\"reject\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"f2:\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_liff_state_cb\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B4",
+    "name": "B4 [BR][DB] 同回呼連續使用原生摘要：正確去重（兩次重送都不重開、不計數） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"native\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"already_opened\"]},{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_v2\",\"already_opened\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"native\",\"native\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B5",
+    "name": "B5 [BR][DB] 同回呼連續使用備援：正確去重 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"reject\",\"reject\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_f2\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_outer\",\"wait_digest\",\"cbid_f2\",\"already_opened\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"reject\",\"reject\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"f2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"f2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B6",
+    "name": "B6 [BR][DB] 同回呼在原生／備援／逾時之間多次切換：6 次重送都不重開、只計 1 次、紀錄不變 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"reject\",\"native\",\"hold\",\"reject\",\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"wait_digest\",\"cbid_f2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"native\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":3,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"v2:\"},\"stages\":[\"wait_digest\",\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":4,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"wait_digest\",\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":5,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"wait_digest\",\"cbid_f2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"native\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":6,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"v2:\"},\"stages\":[\"wait_digest\",\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":7,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"wait_digest\",\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"reject\",\"native\",\"hold\",\"reject\",\"native\",\"hold\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"native\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B7／D15",
+    "name": "B7／D15 [BR][DB][ST] 真正不同的 code（原生／卡住／失敗）：每次都辨識為新開啟、開購物車維持 4 份、各計 1 次、各有新 attempt 與 open_key [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"qty\":4,\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"qty\":4,\"clicks\":2},{\"m\":\"reject\",\"screen\":\"cart\",\"qty\":4,\"clicks\":3}]",
+    "candidate_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"qty\":4,\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"qty\":4,\"clicks\":2},{\"m\":\"reject\",\"screen\":\"cart\",\"qty\":4,\"clicks\":3}]"
+   },
+   {
+    "id": "B8a",
+    "name": "B8a [BR][DB] (外層) 缺少 state：同一回呼重送（逾時／備援）不重開 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"wait_digest\",\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":3,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"wait_digest\",\"cbid_f2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B8ad",
+    "name": "B8ad [BR][DB] (外層) 缺少 state：不同 code 仍辨識為新開啟（第二次 Web Crypto 卡住也一樣），各計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]",
+    "candidate_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]"
+   },
+   {
+    "id": "B8b",
+    "name": "B8b [BR][DB] (外層) 空 state：同一回呼重送（逾時／備援）不重開 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"wait_digest\",\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":3,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"wait_digest\",\"cbid_f2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"outer\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_outer\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B8bd",
+    "name": "B8bd [BR][DB] (外層) 空 state：不同 code 仍辨識為新開啟（第二次 Web Crypto 卡住也一樣），各計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]",
+    "candidate_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]"
+   },
+   {
+    "id": "B8c",
+    "name": "B8c [BR][DB] (liff.state) 缺少 state：同一回呼重送（逾時／備援）不重開 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":2,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"\"},\"stages\":[\"cbid_none\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},{\"m\":\"reject\",\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"cart\",\"sameRec\":false,\"okSame\":false,\"clicks\":3,\"vcNew\":1,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"changed\",\"cb\":\"f2:\"},\"stages\":[\"cbid_f2\",\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}]}",
+    "candidate_detail": "{\"url_form\":\"state\",\"modes\":[\"native\",\"hold\",\"reject\"],\"first\":{\"screen\":\"cart\",\"clicks\":1,\"rec\":{\"st\":\"shown\",\"a\":true,\"cb\":\"v2:\",\"cf\":\"f2:\"},\"st\":[\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]},\"again\":[{\"m\":\"hold\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_liff_state_cb\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]},{\"m\":\"reject\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":null,\"screen\":\"none\",\"sameRec\":true,\"okSame\":true,\"clicks\":1,\"vcNew\":0,\"ce\":0,\"cartSame\":true,\"regSame\":true,\"rec\":{\"st\":\"shown\",\"a\":\"same\",\"cb\":\"v2:\"},\"stages\":[\"entry_liff_state_cb\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}]}"
+   },
+   {
+    "id": "B8cd",
+    "name": "B8cd [BR][DB] (liff.state) 缺少 state：不同 code 仍辨識為新開啟（第二次 Web Crypto 卡住也一樣），各計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]",
+    "candidate_detail": "[{\"m\":\"native\",\"screen\":\"cart\",\"clicks\":1},{\"m\":\"hold\",\"screen\":\"cart\",\"clicks\":2}]"
+   },
+   {
+    "id": "B9",
+    "name": "B9 [BR][DB] 重新整理、返回、重複登入回呼（Web Crypto 卡住）：維持去重，不重開、不計數（基準在「重複登入回呼」一步失敗＝缺口 A） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v0\":\"cart\",\"w\":[{\"cart\":false,\"list\":false,\"retry\":false},{\"cart\":false,\"list\":false,\"retry\":false},{\"cart\":true,\"list\":false,\"retry\":false}],\"c\":2}",
+    "candidate_detail": "{\"v0\":\"cart\",\"w\":[{\"cart\":false,\"list\":false,\"retry\":false},{\"cart\":false,\"list\":false,\"retry\":false},{\"cart\":false,\"list\":false,\"retry\":false}],\"c\":1}"
+   },
+   {
+    "id": "C10a",
+    "name": "C10a [BR][DB][ST] 上一版 v2 紀錄＋本頁原生摘要逾時：無法確認 → 不自動開啟、顯示「重新開啟」提示；顧客關閉後摘要晚到：不開窗、紀錄不變、不計數 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"before\":{\"notice\":\"\",\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"after\":\"cart\",\"rec\":false,\"clicks\":1,\"stages\":[\"cbid_none\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"before\":{\"notice\":\"這則補貨通知可能剛才已開啟過，暫時無法確認。\",\"retry\":true},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"after\":\"none\",\"rec\":true,\"clicks\":0,\"stages\":[\"product_ref_fetch\",\"url_cleanup\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"id_unknown_dismissed\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "C10b",
+    "name": "C10b [BR][DB][ST] 無法確認 → 原生摘要晚到且確認是同一回呼：收起提示、不開窗、紀錄不變、不計數 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"notice\":\"\",\"retry\":false,\"rec\":false,\"clicks\":1,\"stages\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"late\":{\"cart\":false,\"list\":false,\"retry\":true},\"notice\":\"\",\"retry\":false,\"rec\":true,\"clicks\":0,\"stages\":[\"url_cleanup\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"id_late_same\"]}"
+   },
+   {
+    "id": "C10c",
+    "name": "C10c [BR][DB] 上一版 v2 紀錄屬於另一個回呼：原生摘要（晚到）確認不同 → 新開啟，開購物車 4 份、計 1 次、新 attempt [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"recA\":true}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"recA\":true}"
+   },
+   {
+    "id": "C10d／C13",
+    "name": "C10d／C13 [BR][DB][EV] 只有 k／at 的舊紀錄＋同一則通知的登入回呼：無法確認 → 不自動開啟、顯示「重新開啟」；連按 3 次只開一次購物車、計 1 次、view_cart 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":0,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":1,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"id_late_unknown\",\"id_retry\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}"
+   },
+   {
+    "id": "C10e／C13",
+    "name": "C10e／C13 [BR][DB][EV] 有 st、沒有 a 與 cb 的舊紀錄＋同一則通知的登入回呼：無法確認 → 不自動開啟、顯示「重新開啟」；連按 3 次只開一次購物車、計 1 次、view_cart 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":0,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":1,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"id_late_unknown\",\"id_retry\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}"
+   },
+   {
+    "id": "C10f／C13",
+    "name": "C10f／C13 [BR][DB][EV] 有 st 與 a、沒有 cb 的舊紀錄＋同一則通知的登入回呼：無法確認 → 不自動開啟、顯示「重新開啟」；連按 3 次只開一次購物車、計 1 次、view_cart 1 次 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":0,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"cbid_v2\",\"reopen_new_click\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"screen\":\"cart\",\"qty\":4,\"clicks\":1,\"vc\":1,\"rec\":{\"st\":\"shown\",\"a\":true},\"stages\":[\"id_late_unknown\",\"id_retry\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}"
+   },
+   {
+    "id": "C10g",
+    "name": "C10g [BR][DB][ST] 上一版 f2 紀錄＋同一回呼（本頁原生摘要正常）：確認同一 → 不重開、不提示、紀錄不變 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"rec\":false,\"clicks\":1,\"stages\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":false},\"rec\":true,\"clicks\":0,\"stages\":[\"entry_outer\",\"product_ref_fetch\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_same\",\"already_opened\"]}"
+   },
+   {
+    "id": "C10h",
+    "name": "C10h [BR][DB] 上一版 v2 紀錄＋同一回呼（本頁原生摘要正常）：確認同一 → 不重開、紀錄不變 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":false},\"rec\":true,\"clicks\":0}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":false},\"rec\":true,\"clicks\":0}"
+   },
+   {
+    "id": "C10i",
+    "name": "C10i [BR][DB][ST] 仍需原生摘要的等待中顧客自行開關清單：本次取消，不顯示提示、不開窗、不建 attempt、紀錄不變、不計數（晚到亦同） [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"inWait\":true,\"w\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"retry\":false,\"same\":false,\"cl\":0,\"stages\":[\"intent_cancelled\",\"cbid_none\",\"reopen_new_click\",\"cancelled_during_digest\",\"attempt_new\",\"cancel_recorded\"]}",
+    "candidate_detail": "{\"inWait\":true,\"w\":{\"cart\":false,\"list\":false,\"retry\":false},\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"retry\":false,\"same\":true,\"cl\":0,\"stages\":[\"entry_outer\",\"product_ref_fetch\",\"url_cleanup\",\"wait_digest\",\"intent_cancelled\",\"cancelled_during_digest\"]}"
+   },
+   {
+    "id": "C11a",
+    "name": "C11a [BR][DB][ST] 無法確認的提示期間 A→B→A：提示移除、晚到結果不開窗、不記錄、紀錄不變 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryAfterChange\":false,\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"clicksA\":1,\"clicksB\":0,\"rec\":false,\"stages\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"retryAfterChange\":false,\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"clicksA\":0,\"clicksB\":0,\"rec\":true,\"stages\":[\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"member_changed\",\"intent_cancelled\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "C11b",
+    "name": "C11b [BR][DB][ST] 無法確認的提示期間 登出：提示移除、晚到結果不開窗、不記錄、紀錄不變 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryAfterChange\":false,\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"clicksA\":1,\"clicksB\":0,\"rec\":false,\"stages\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"retryAfterChange\":false,\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"clicksA\":0,\"clicksB\":0,\"rec\":true,\"stages\":[\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"member_changed\",\"intent_cancelled\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "C11c",
+    "name": "C11c [BR][DB][ST] 無法確認的提示期間 clear→A：提示移除、晚到結果不開窗、不記錄、紀錄不變 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryAfterChange\":false,\"late\":{\"cart\":true,\"list\":false,\"retry\":false},\"clicksA\":1,\"clicksB\":0,\"rec\":false,\"stages\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"retryAfterChange\":false,\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"clicksA\":0,\"clicksB\":0,\"rec\":true,\"stages\":[\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"member_changed\",\"intent_cancelled\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "C12",
+    "name": "C12 [BR][DB][ST] 按「重新開啟」後舊摘要才晚到：新操作開購物車計 1 次；晚到結果不再開窗、不覆寫新操作的紀錄 [N]",
+    "class": "N",
+    "baseline_ok": false,
+    "candidate_ok": true,
+    "baseline_detail": "{\"w\":{\"cart\":true,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"c1\":1,\"c2\":1,\"vc1\":1,\"vc2\":1,\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"newA\":true}",
+    "candidate_detail": "{\"w\":{\"cart\":false,\"list\":false,\"retry\":true},\"screen\":\"cart\",\"c1\":1,\"c2\":1,\"vc1\":1,\"vc2\":1,\"late\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"newA\":true}"
+   },
+   {
+    "id": "C14",
+    "name": "C14 [BR][DB] 匿名開始、等待中首次辨識為會員：接續開購物車、計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"cart\",\"c\":1}",
+    "candidate_detail": "{\"screen\":\"cart\",\"c\":1}"
+   },
+   {
+    "id": "D16",
+    "name": "D16 [BR][DB] 新回呼（Web Crypto 卡住）：未加入 → 清單置頂；加入 4 份 → 購物車；移除 → 清單；各計 1 次 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"v1\":\"list\",\"v2\":\"cart\",\"v3\":\"list\"}",
+    "candidate_detail": "{\"v1\":\"list\",\"v2\":\"cart\",\"v3\":\"list\"}"
+   },
+   {
+    "id": "D17",
+    "name": "D17 [BR] 購物車只有其他商品：開清單並置頂 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"screen\":\"list\"}",
+    "candidate_detail": "{\"screen\":\"list\"}"
+   },
+   {
+    "id": "D18",
+    "name": "D18 [BR] 商品對照失敗 → 清單說明（不開購物車）；購物車還原尚未完成 → 不分流，完成後依結果開購物車 [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"refFail\":{\"screen\":\"list\",\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：12/3 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"restore\":{\"duringHold\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"cn\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\"}}",
+    "candidate_detail": "{\"refFail\":{\"screen\":\"list\",\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。 通知對應：12/3 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"},\"restore\":{\"duringHold\":{\"cart\":false,\"list\":false,\"retry\":false},\"screen\":\"cart\",\"cn\":\"古法冷拌麻油豬心 4 份，請確認數量後再前往結帳。\"}}"
+   },
+   {
+    "id": "D20",
+    "name": "D20 [ST][DG][EV] 本檔 43 個測試授權碼與 state 原值都不在 localStorage／sessionStorage／診斷／送出的 API 內容（493 筆） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"hits\":[],\"stHit\":false}",
+    "candidate_detail": "{\"hits\":[],\"stHit\":false}"
+   },
+   {
+    "id": "BZ",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（外部主機皆被攔截：無） [G]",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "[]",
+    "candidate_detail": "[]"
+   },
+   {
+    "id": "Z1",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "class": "G",
+    "baseline_ok": true,
+    "candidate_ok": true,
+    "baseline_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}",
+    "candidate_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-identity-timeout-fallback-dedupe-upgrade-rollback.js",
+  "pass": 6,
+  "fail": 0,
+  "results": [
+   {
+    "ok": true,
+    "name": "U0 [BOOT][BR][DB] 基準：同一回呼第一次開購物車；備援、逾時重送又各重開一次並各計 1 次（缺口重現）",
+    "detail": "{\"a\":[\"cart\",\"cart\",\"cart\"],\"c\":[0,1,2,3],\"rec\":{\"st\":\"shown\",\"a\":\"y\",\"cb\":\"\",\"cf\":\"\"},\"norm\":[\"orders\"]}"
+   },
+   {
+    "ok": true,
+    "name": "U1 [BOOT][BR][DB][ST] 候選版：基準留下的無識別紀錄 → 同一則通知的回呼都「無法確認」（不自動開、不計數）；按「重新開啟」（連按）開購物車計 1 次並寫入 cf；之後同一回呼在備援／原生／逾時重送與重新整理都不重開，新回呼正常開；結構、登記、購物車不變；未新增儲存鍵",
+    "detail": "{\"b\":[\"retry_notice\",\"retry_notice\",true,\"none\",\"none\",\"cart\",\"none\",\"none\"],\"c\":[3,3,4,4,4,5,5,5],\"recB1\":{\"st\":\"shown\",\"a\":\"y\",\"cb\":\"\",\"cf\":\"\"},\"recU1\":{\"st\":\"shown\",\"a\":\"y\",\"cb\":\"v2:\",\"cf\":\"f2:\"},\"d\":[\"restock_notify_clicks\"],\"newKeys\":[]}"
+   },
+   {
+    "ok": true,
+    "name": "U2 [BOOT][BR][DB] 回退：候選版紀錄可讀，重新整理與原生摘要下的同一回呼都不重開；同一回呼走備援又重開並計數（缺口恢復）；新回呼正常",
+    "detail": "{\"e\":[\"none\",\"none\",\"cart\",\"cart\"],\"c\":[5,5,5,6,7],\"rec\":{\"st\":\"shown\",\"a\":\"y\",\"cb\":\"v2:\",\"cf\":\"\"},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "ok": true,
+    "name": "U3 [BOOT][BR][DB] 再升級：基準只有 v2 的紀錄＋逾時 → 「無法確認」提示（不重開）；按「重新開啟」（連按）開購物車只計 1 次；新回呼（備援）正常開啟；之後同一回呼（恢復原生）不重開",
+    "detail": "{\"f\":[\"retry_notice\",true,true,\"cart\",\"none\"],\"c\":[7,7,8,9,9],\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "ok": true,
+    "name": "UZ [BR] 各版本前台沒有 JavaScript 錯誤",
+    "detail": "[]"
+   },
+   {
+    "ok": true,
+    "name": "UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）",
+    "detail": "{\"line\":0,\"ext\":0}"
+   }
+  ]
+ },
+ "regression_pairs": {
+  "run": "2026-12-02 10:23-11:36 Asia/Taipei, sequential, same scripts, baseline first",
+  "suites": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link",
+    "base": "42/0",
+    "cand": "42/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion",
+    "base": "42/0",
+    "cand": "42/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix",
+    "base": "41/0",
+    "cand": "41/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix",
+    "base": "28/1",
+    "cand": "29/0",
+    "per_assert_identical": false,
+    "diff": [
+     "EB4"
+    ],
+    "fails_base": [
+     "EB4"
+    ],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix",
+    "base": "17/0",
+    "cand": "17/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix",
+    "base": "27/0",
+    "cand": "27/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix",
+    "base": "34/0",
+    "cand": "34/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-fix",
+    "base": "26/0",
+    "cand": "26/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-member-change-sync-invalidation-fix",
+    "base": "17/0",
+    "cand": "17/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix",
+    "base": "44/0",
+    "cand": "44/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix",
+    "base": "11/0",
+    "cand": "11/0",
+    "per_assert_identical": true,
+    "diff": [],
+    "fails_base": [],
+    "fails_cand": []
+   }
+  ],
+  "first_run_before_assertion_change": {
+   "suite": "detail-edit-target-preserve-restock-callback-dedupe-fix",
+   "baseline": "29/0",
+   "candidate": "27/2",
+   "failed": [
+    "EB4",
+    "EB9"
+   ]
+  },
+  "not_run": [
+   "payment-return-cart-flow-analytics-fix",
+   "cart-date-intent-quota-context-fix",
+   "first-login-async-scope-fix",
+   "restock-bundle-*",
+   "c3-3-restore-cancel",
+   "previous rounds upgrade-rollback scripts (superseded)"
+  ],
+  "flaky": [],
+  "digest_wait_staging_note": "digest-intent (17), member-change (17) and last round C14b/C15 used the callback digest wait as staging point; on candidate actions land at the remaining real waits (wait_sdk / held product-ref). Business assertions unchanged and pass on both."
+ },
+ "existing_assertions_changed": [
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix.js",
+   "case": "EB4",
+   "old": "legacy fixed-identity shown record + new callback -> list auto-opens, counted once",
+   "new": "no auto-open; retry prompt shown (0 opens before); pressing it opens list pinned, counted once",
+   "reason": "fixed identity (liffClientId|state) cannot distinguish callbacks -> unknown, not different; not-permanently-blocked and count-once preserved"
+  },
+  {
+   "suite": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix.js",
+   "case": "EB9",
+   "old": "diagnostic shows cbid_v2",
+   "new": "diagnostic shows cbid_v2 or cbid_f2; privacy check extended to f2 digest content",
+   "reason": "identity now always deterministic f2"
+  }
+ ],
+ "static_audits": {
+  "static-audit-g1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-4-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-a": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-b1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-5-b2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-2-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-a1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-2": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-3": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-5": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-6": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4-7": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1-4": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-g1-6-ga4-h1": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": true
+  },
+  "static-audit-g1": {
+   "baserun": "rc=0",
+   "cand": "rc=0",
+   "output_identical": true
+  },
+  "static-audit-r48-popup-order-ui": {
+   "baserun": "rc=1",
+   "cand": "rc=1",
+   "output_identical": false
+  }
+ },
+ "final_package": null,
+ "final_package_rerun": null
+}

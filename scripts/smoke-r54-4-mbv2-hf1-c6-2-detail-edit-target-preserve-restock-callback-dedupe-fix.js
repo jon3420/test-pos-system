@@ -373,9 +373,15 @@ const envFor = () => ({ __nodeArgs: ['-r', CLOCK, '-r', path.join(LIB, 'hf1c3-ne
         await A.page.goto(pageUrl(), { waitUntil: 'domcontentloaded' });
         await A.page.evaluate(([key, v]) => sessionStorage.setItem(key, v), ['restock_link_opened_' + STORE, old]);
         await A.page.goto(cbUrl(P.rs, RT.a, 'CODEOLD000333', 'missing'), { waitUntil: 'domcontentloaded' });
+        // R54.4 RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX 調整（舊斷言：新回呼自動開清單並計 1 次）：
+        //   舊格式識別只有 liffClientId｜state，無法區分不同回呼 → 本輪規則為「無法確認」，不可自動當成不同；
+        //   仍不得被永久擋住：顯示「重新開啟」，按下後開清單並計 1 次。業務保護（不被擋住、計 1 次）不放寬。
+        const first = (await until(async () => { const r = await A.page.evaluate(() => !!document.getElementById('restockRetryOpenBtn')); const x = await ui(A.page); return (r || x.shown) ? { retry: r, autoShown: x.shown } : null; }, 12000)) || { retry: false, autoShown: false };
+        const rows0 = (await clicks(P.rs)).filter((x) => x.line_user_id === u).length;
+        await A.page.evaluate(() => { const b = document.getElementById('restockRetryOpenBtn'); if (b) b.click(); });
         const v = await shownList(A, 20000); await settle(A);
         const rows = (await clicks(P.rs)).filter((x) => x.line_user_id === u);
-        ok(v && v.shown && v.pin && rows.length === 1, 'EB4 [BR][DB] 分頁內留有舊格式去重紀錄（已顯示、固定識別）：新回呼仍開清單並計 1 次', 'N', JSON.stringify({ v: !!(v && v.shown), rows: rows.length }));
+        ok(first.retry && !first.autoShown && rows0 === 0 && v && v.shown && v.pin && rows.length === 1, 'EB4 [BR][DB] 分頁內留有舊格式去重紀錄（已顯示、固定識別、無法區分回呼）＋新回呼：不自動開啟但不被永久擋住——顯示「重新開啟」，按下後開清單並計 1 次', 'N', JSON.stringify({ first, rows0, v: !!(v && v.shown), rows: rows.length }));
         await A.context.close();
       });
       for (const [sm, mi] of [['missing', 25], ['empty', 26]]) {
@@ -445,7 +451,9 @@ const envFor = () => ({ __nodeArgs: ['-r', CLOCK, '-r', path.join(LIB, 'hf1c3-ne
         await shownList(A, 20000); await settle(A);
         await A.page.goto(pageUrl('&restock_diag=1'), { waitUntil: 'domcontentloaded' }); await sleep(2500);
         const txt = await A.page.evaluate(() => ((document.getElementById('restockDiagPanel') || {}).innerText || ''));
-        ok(/cbid_v2/.test(txt) && /list_shown/.test(txt) && !/CODEDIAG|v2:[0-9a-f]{8}/.test(txt), 'EB9 [BR] 手機診斷：顯示回呼識別種類（cbid_v2）與 list_shown，不含授權碼或摘要內容', 'N', txt.slice(0, 500));
+        // R54.4 RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX 調整（舊斷言：cbid_v2）：識別一律改用確定性 f2，診斷種類為 cbid_f2；
+        //   「不含授權碼或摘要內容」的檢查不變，並加上 f2 摘要內容。
+        ok(/cbid_(v2|f2)/.test(txt) && /list_shown/.test(txt) && !/CODEDIAG|v2:[0-9a-f]{8}|f2:[0-9a-f]{8}/.test(txt), 'EB9 [BR] 手機診斷：顯示回呼識別種類（cbid_v2／cbid_f2）與 list_shown，不含授權碼或摘要內容', 'N', txt.slice(0, 500));
         await A.context.close();
       });
     } catch (e) { H.assert(false, '（群組執行例外）', String(e && e.stack || e).split('\n').slice(0, 5).join(' | ')); }
