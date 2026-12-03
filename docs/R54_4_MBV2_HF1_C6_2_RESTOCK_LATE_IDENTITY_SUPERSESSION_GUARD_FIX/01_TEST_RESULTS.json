@@ -1,0 +1,617 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_RESTOCK_LATE_IDENTITY_SUPERSESSION_GUARD_FIX",
+ "diag_version_marker": "R54.4-C6.2-ALR2",
+ "baseline_zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX_APP_ROOT.zip",
+ "baseline_sha256": "3246e4afef2a87f671666a92e731b5ea8fad47609ca3ee2f11f67ab5584c8ac4",
+ "baseline_source": "not re-attached this round; used the same-named file in the workspace (/mnt/user-data/outputs, delivered by the previous round) after verifying sha256, size 39020885, 1508 files, 1601 entries, path safety, 1505 manifest entries + 3 self references",
+ "not_mixed": "The previous round reported 30/0 on its own new suite; the separate reviewer Node VM audit (63/0 protections, 19/1 lifecycle) is a different test set and is NOT included or summed here.",
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "local Google Chrome via Playwright (headless)",
+  "timezone": "Asia/Taipei",
+  "clock": "server/DB/browser share one test clock fixed at Taipei D 11:00",
+  "test_layer": "real-source browser tests (not Node VM). [REQ] = browser-sent /api/product-demand/track/open requests; [DB] = restock_notify_clicks rows in the test database; the two are reported separately.",
+  "controlled_boundaries": [
+   "newer opened record written into sessionStorage (controlled storage boundary standing in for another document / newer notice in the same tab) — NOT two real LINE documents",
+   "lifecycle events dispatched on page (pagehide/pageshow/visibilitychange) — event simulation",
+   "document.visibilityState override",
+   "Web Crypto digest hold/release",
+   "route hold: /api/product-demand/product-ref, /api/product-demand/mine",
+   "LINE SDK stand-in (no redirect)",
+   "C1/C2: first getElementById(\"restockNotice\") throws TypeError (DOM boundary)"
+  ],
+  "not_replaced": [
+   "_restockIntentValid",
+   "_restockIdLate",
+   "_restockRetryOpen",
+   "_restockErrRetry",
+   "_initRestockDeepLink",
+   "routing",
+   "cancel",
+   "opened record / open_key / track open"
+  ],
+  "not_done": [
+   "Android / iPhone real device",
+   "real LINE in-app browser, SDK, login, notification",
+   "two real LINE documents in one tab",
+   "real bfcache freeze",
+   "LINE Pay / Sandbox",
+   "production data",
+   "deployment",
+   "C6.3"
+  ]
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-late-identity-supersession-guard-fix.js",
+  "baseline": {
+   "pass": 19,
+   "fail": 14,
+   "run_end": "2026-12-02 22:45 Asia/Taipei"
+  },
+  "candidate": {
+   "pass": 33,
+   "fail": 0,
+   "run_end": "2026-12-02 22:41 Asia/Taipei"
+  },
+  "labels": {
+   "reproduced": "reviewer-reproduced scenario",
+   "new_protection": "extended protection added this round",
+   "control_or_existing": "valid controls / existing protections"
+  },
+  "first_records_kept": [
+   {
+    "run": "first baseline run of an earlier draft of this suite (before any candidate run)",
+    "result": "20 pass / 13 fail",
+    "difference": "X1 passed because its route hold pattern (/product-demand\\/mine$/) did not match the request URL (query string), so the path was not exercised; B1 then wrote the newer record and clicked in separate round trips. Both are test defects fixed before any candidate run; the final suite was rerun in full on the baseline (19/14)."
+   }
+  ],
+  "cases": [
+   {
+    "id": "A1",
+    "label": "reproduced",
+    "class_by_baseline": "N",
+    "name": "A1 [BR][ST][REQ][DB] 已重現情境（外層）：較新紀錄 shown、相同 key、不同 attempt／回呼識別；摘要在恢復前完成：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [R]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"id_late_diff\",\"init_start\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A2",
+    "label": "reproduced",
+    "class_by_baseline": "N",
+    "name": "A2 [BR][ST][REQ][DB] 同上（liff.state 回呼入口）：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [R]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A3",
+    "label": "new_protection",
+    "class_by_baseline": "G",
+    "name": "A3 [BR][ST][REQ][DB] 新增保護（外層）：較新紀錄為 pending：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":true},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"id_late_same\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A4",
+    "label": "new_protection",
+    "class_by_baseline": "G",
+    "name": "A4 [BR][ST][REQ][DB] 新增保護（外層）：較新紀錄為 cancelled：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":true},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"id_late_same\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A5",
+    "label": "new_protection",
+    "class_by_baseline": "N",
+    "name": "A5 [BR][ST][REQ][DB] 新增保護（liff.state）：較新紀錄為 pending：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A6",
+    "label": "new_protection",
+    "class_by_baseline": "N",
+    "name": "A6 [BR][ST][REQ][DB] 新增保護（liff.state）：較新紀錄為 cancelled：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A7",
+    "label": "new_protection",
+    "class_by_baseline": "G",
+    "name": "A7 [BR][ST][REQ][DB] 新增保護（外層）：較新的是「不同通知 key」：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"id_late_same\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A8",
+    "label": "new_protection",
+    "class_by_baseline": "N",
+    "name": "A8 [BR][ST][REQ][DB] 新增保護（liff.state）：較新的是「不同通知 key」：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A9",
+    "label": "new_protection",
+    "class_by_baseline": "N",
+    "name": "A9 [BR][ST][REQ][DB] 新增保護（外層）：摘要在恢復後才完成：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"id_late_diff\",\"init_start\",\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"init_start\",\"wait_digest\",\"url_cleanup\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "A10",
+    "label": "new_protection",
+    "class_by_baseline": "N",
+    "name": "A10 [BR][ST][REQ][DB] 新增保護（liff.state）：摘要在恢復後才完成：舊通知不開畫面、不建 attempt、較新紀錄與 open_key 逐位元組不變、開啟請求／DB 點擊／view_cart 增量 0、購物車 4 份與登記 7 份不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":true},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":1,\"q\":4,\"rq\":7,\"last\":[\"attempt_new\",\"wait_sdk\",\"sdk_no_redirect\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"rq\":7,\"last\":[\"product_ref_fetch\",\"init_start\",\"wait_digest\",\"cbid_f2\",\"cbcmp_unknown\",\"id_unknown\",\"superseded_late\",\"id_unknown_invalidated\"]}"
+   },
+   {
+    "id": "B1",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "B1 [BR][ST][REQ][DB] (外層) 被取代後（恢復同時）立即點舊按鈕：無效（不開畫面、不建 attempt、紀錄與 open_key 不變、請求／點擊增量 0），舊提示已移除 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dAttempt\":1}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "B2",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "B2 [BR][ST][REQ][DB] (liff.state) 被取代後連點舊按鈕：無效（不開畫面、不建 attempt、紀錄與 open_key 不變、請求／點擊增量 0），舊提示已移除 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dAttempt\":1}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "B3",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "B3 [BR][ST][REQ][DB] (外層) 被取代、提示已移除後呼叫保留的舊事件處理器（含已脫離畫面的按鈕）：無效（不開畫面、不建 attempt、紀錄與 open_key 不變、請求／點擊增量 0），舊提示已移除 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dAttempt\":1}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"retryLeft\":false,\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "C1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C1 [BR][ST][REQ][DB] 有效控制組：初始化例外後經過 pagehide→pageshow，按「重新開啟」（連按）承接原 attempt 開清單，只建 1 個 attempt、請求 1 次、點擊 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"has\":true,\"screen\":\"list\",\"sameA\":true,\"st\":\"shown\",\"track\":1,\"clicks\":1,\"vc\":0}",
+    "candidate_detail": "{\"has\":true,\"screen\":\"list\",\"sameA\":true,\"st\":\"shown\",\"track\":1,\"clicks\":1,\"vc\":0}"
+   },
+   {
+    "id": "C2",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "C2 [BR][ST][REQ][DB] 初始化例外後，同一分頁較新的通知已寫入新 attempt：按舊「重新開啟」不承接、不新建、不偷用新 attempt，不開畫面、紀錄不變、增量 0 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"has\":true,\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"recSame\":false,\"keysSame\":false,\"dAttempt\":1,\"dTrack\":1,\"dClicks\":1,\"last\":[\"attempt_new\",\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\"]}",
+    "candidate_detail": "{\"has\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dAttempt\":0,\"dTrack\":0,\"dClicks\":0,\"last\":[\"product_ref_fetch\",\"init_start\",\"attempt_new\",\"init_error\",\"url_cleanup\",\"superseded_err_retry\"]}"
+   },
+   {
+    "id": "D1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "D1 [BR][ST][REQ][DB] 外層一般開啟：恢復時尚未到檢查點（商品對照仍在等待）：舊操作不開、較新紀錄（shown）不變、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}",
+    "candidate_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}"
+   },
+   {
+    "id": "D2",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "D2 [BR][ST][REQ][DB] 外層一般開啟：已在檢查點暫停後才被取代：舊操作不開、較新紀錄（shown）不變、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}",
+    "candidate_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}"
+   },
+   {
+    "id": "D3",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "D3 [BR][ST][REQ][DB] liff.state 新開啟：較新紀錄 cancelled：舊操作不開、較新紀錄（cancelled）不變、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}",
+    "candidate_detail": "{\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0}"
+   },
+   {
+    "id": "X1",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "X1 [BR][ST][REQ][DB] 清單已開啟、本人資料仍在載入時被較新紀錄取代：資料到達後不寫 shown、不送開啟請求、不計數 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"shownOnScreen\":true,\"rows\":[921],\"held\":1,\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"last\":[\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"url_cleanup\",\"list_shown\"]}",
+    "candidate_detail": "{\"shownOnScreen\":true,\"rows\":[921],\"held\":1,\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"last\":[\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"url_cleanup\",\"superseded_shown\"]}"
+   },
+   {
+    "id": "X2",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "X2 [BR][ST][REQ][DB] 被取代後顧客自行開關清單：舊操作的取消紀錄不覆寫較新紀錄、不自動開啟、增量 0 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"recSame\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0}",
+    "candidate_detail": "{\"recSame\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0}"
+   },
+   {
+    "id": "V1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "V1 [BR][ST][REQ][DB] 有效控制組：外層：摘要在恢復前完成（確認為不同回呼） → 恢復後依最新購物車開購物車（4 份），只建 1 個 attempt、請求 1 次、點擊 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"screen\":\"cart\",\"qty\":4,\"track\":1,\"clicks\":1,\"vc\":1,\"st\":\"shown\"}",
+    "candidate_detail": "{\"prompt\":true,\"screen\":\"cart\",\"qty\":4,\"track\":1,\"clicks\":1,\"vc\":1,\"st\":\"shown\"}"
+   },
+   {
+    "id": "V2",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "V2 [BR][ST][REQ][DB] 有效控制組：liff.state：摘要在恢復後完成 → 恢復後依最新購物車開清單並置頂，只建 1 個 attempt、請求 1 次、點擊 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"screen\":\"list\",\"track\":1,\"clicks\":1,\"vc\":0,\"st\":\"shown\"}",
+    "candidate_detail": "{\"prompt\":true,\"screen\":\"list\",\"track\":1,\"clicks\":1,\"vc\":0,\"st\":\"shown\"}"
+   },
+   {
+    "id": "V3",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "V3 [BR][ST][REQ][DB] 有效控制組：外層：等待中加入 4 份 → 恢復後依最新購物車開購物車（4 份），只建 1 個 attempt、請求 1 次、點擊 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"screen\":\"cart\",\"qty\":4,\"track\":1,\"clicks\":1,\"vc\":1,\"st\":\"shown\"}",
+    "candidate_detail": "{\"prompt\":true,\"screen\":\"cart\",\"qty\":4,\"track\":1,\"clicks\":1,\"vc\":1,\"st\":\"shown\"}"
+   },
+   {
+    "id": "V4",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "V4 [BR][ST][REQ][DB] 有效控制組：liff.state：等待中移除通知商品 → 恢復後依最新購物車開清單並置頂，只建 1 個 attempt、請求 1 次、點擊 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"screen\":\"list\",\"track\":1,\"clicks\":1,\"vc\":0,\"st\":\"shown\"}",
+    "candidate_detail": "{\"prompt\":true,\"screen\":\"list\",\"track\":1,\"clicks\":1,\"vc\":0,\"st\":\"shown\"}"
+   },
+   {
+    "id": "V5",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "V5 [BR][REQ][DB] 有效控制組（主流程）：暫停後恢復開購物車 1 次 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"screen\":\"cart\",\"track\":1,\"clicks\":1,\"vc\":1}",
+    "candidate_detail": "{\"screen\":\"cart\",\"track\":1,\"clicks\":1,\"vc\":1}"
+   },
+   {
+    "id": "U1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "U1 [BR][REQ][DB] (外層) 顧客按 ✕ 關閉提示後，晚到摘要與恢復不重開、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"track\":0,\"clicks\":0,\"vc\":0}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"track\":0,\"clicks\":0,\"vc\":0}"
+   },
+   {
+    "id": "U2",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "U2 [BR][REQ][DB] (liff.state) 顧客自行開關清單後，晚到摘要與恢復不重開、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"track\":0,\"clicks\":0,\"vc\":0}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"track\":0,\"clicks\":0,\"vc\":0}"
+   },
+   {
+    "id": "M1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "M1 [BR][REQ][DB] 「無法確認」等待中換會員 A→B，晚到摘要與恢復後不復活、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}"
+   },
+   {
+    "id": "M2",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "M2 [BR][REQ][DB] 「無法確認」等待中登出，晚到摘要與恢復後不復活、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}"
+   },
+   {
+    "id": "M3",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "M3 [BR][REQ][DB] 「無法確認」等待中快速 A→B→A，晚到摘要與恢復後不復活、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}",
+    "candidate_detail": "{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"all\":0,\"track\":0}"
+   },
+   {
+    "id": "DG",
+    "label": "control_or_existing",
+    "class_by_baseline": "N",
+    "name": "DG [DG] 診斷版本 ALR2；停止原因「superseded」可區分主流程／晚到摘要／重新開啟／初始化重試；不含授權碼 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"expectVer\":\"R54.4-C6.2-ALR2\",\"late\":{\"ver\":\"R54.4-C6.2-ALR1\",\"stop\":\"done\",\"st\":[]},\"retry\":{\"ver\":\"R54.4-C6.2-ALR1\",\"stop\":\"done\",\"st\":[]},\"err\":{\"ver\":\"R54.4-C6.2-ALR1\",\"stop\":\"done\",\"st\":[]},\"main\":{\"ver\":\"R54.4-C6.2-ALR1\",\"stop\":\"superseded\",\"st\":[\"stop_superseded\"]},\"leak\":[]}",
+    "candidate_detail": "{\"expectVer\":\"R54.4-C6.2-ALR2\",\"late\":{\"ver\":\"R54.4-C6.2-ALR2\",\"stop\":\"superseded\",\"st\":[\"superseded_late\"]},\"retry\":{\"ver\":\"R54.4-C6.2-ALR2\",\"stop\":\"superseded\",\"st\":[\"superseded_retry\"]},\"err\":{\"ver\":\"R54.4-C6.2-ALR2\",\"stop\":\"superseded\",\"st\":[\"superseded_err_retry\"]},\"main\":{\"ver\":\"R54.4-C6.2-ALR2\",\"stop\":\"superseded\",\"st\":[\"superseded_main\",\"stop_superseded\"]},\"leak\":[]}"
+   },
+   {
+    "id": "BZ",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（含未處理的 Promise rejection；外部主機皆被攔截：無） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "[]",
+    "candidate_detail": "[]"
+   },
+   {
+    "id": "Z1",
+    "label": "control_or_existing",
+    "class_by_baseline": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}",
+    "candidate_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-late-identity-supersession-guard-upgrade-rollback.js",
+  "pass": 6,
+  "fail": 0,
+  "results": [
+   {
+    "name": "U0 [BOOT][BR][DB][ST] 基準 ALR1：已重現情境重開並覆寫較新紀錄、多計 1 次（缺口存在）；有效控制組開購物車 1 次",
+    "ok": true,
+    "detail": "{\"a\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":false,\"dClicks\":1,\"dTrack\":1},\"b\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":null,\"dClicks\":1,\"dTrack\":1},\"norm\":[\"orders\"]}"
+   },
+   {
+    "name": "U1 [BOOT][BR][DB][ST] 升級 ALR2：讀取基準留下的紀錄；已重現情境不開、較新紀錄不變、保留的舊重試處理器無效、增量 0；有效控制組開 1 次；結構、登記、購物車與格式不變；未新增儲存鍵；檢視頁同時顯示 ALR1／ALR2 紀錄",
+    "ok": true,
+    "detail": "{\"a1\":{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false},\"recSame\":true,\"dClicks\":0,\"dTrack\":0},\"b1\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":null,\"dClicks\":1,\"dTrack\":1},\"d\":[\"restock_notify_clicks\"],\"newKeys\":[]}"
+   },
+   {
+    "name": "U2 [BOOT][BR][DB] 回退 ALR1：讀取 ALR2 寫入的紀錄與診斷不出錯；缺口恢復（重開並覆寫）；有效控制組正常；購物車不變",
+    "ok": true,
+    "detail": "{\"a2\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":false,\"dClicks\":1,\"dTrack\":1},\"b2\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":null,\"dClicks\":1,\"dTrack\":1},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "name": "U3 [BOOT][BR][DB] 再升級 ALR2：已重現情境受保護、有效控制組開 1 次；登記與購物車不變",
+    "ok": true,
+    "detail": "{\"a3\":{\"prompt\":true,\"ever\":{\"cart\":false,\"list\":false},\"recSame\":true,\"dClicks\":0,\"dTrack\":0},\"b3\":{\"prompt\":true,\"ever\":{\"cart\":true,\"list\":false},\"recSame\":null,\"dClicks\":1,\"dTrack\":1},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "name": "UZ [BR] 各版本前台沒有 JavaScript 錯誤",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）",
+    "ok": true,
+    "detail": "{\"line\":0,\"ext\":0}"
+   }
+  ]
+ },
+ "regression_pairs": [
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-android-lifecycle-resume-fix.js",
+   "baseline": {
+    "pass": 30,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 30,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-identity-timeout-fallback-dedupe-fix.js",
+   "baseline": {
+    "pass": 37,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 37,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+   "baseline": {
+    "pass": 44,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 44,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-member-change-sync-invalidation-fix.js",
+   "baseline": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix.js",
+   "baseline": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix.js",
+   "baseline": {
+    "pass": 11,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 11,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix.js",
+   "baseline": {
+    "pass": 41,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 41,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix.js",
+   "baseline": {
+    "pass": 29,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 29,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix.js",
+   "baseline": {
+    "pass": 26,
+    "fail": 1,
+    "failed": [
+     "❌ A10 [BR] 切到外帶的時段回應被延遲、顧客又切回外送：晚到的外帶回應不覆蓋，最後仍是外送（今日） [G]"
+    ]
+   },
+   "candidate": {
+    "pass": 27,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix.js",
+   "baseline": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   }
+  }
+ ],
+ "regression_not_run": [
+  "unrelated suites (payments, LINE Pay, settlement, admin, POS, multi-store) — no dependency on the changed code paths"
+ ],
+ "existing_assertions_changed": [],
+ "regression_reruns": [
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix.js",
+   "uses_real_clock": true,
+   "baseline_runs": [
+    {
+     "start": "2026-12-02 ~23:51",
+     "result": "26/1",
+     "failed": [
+      "A10"
+     ]
+    },
+    {
+     "start": "2026-12-03 ~00:00",
+     "result": "23/4",
+     "failed": [
+      "A2",
+      "A4",
+      "A10",
+      "A11"
+     ]
+    },
+    {
+     "start": "2026-12-03 ~00:03",
+     "result": "27/0"
+    }
+   ],
+   "candidate_runs": [
+    {
+     "start": "2026-12-02 ~23:17",
+     "result": "27/0"
+    },
+    {
+     "start": "2026-12-03 ~00:06",
+     "result": "27/0",
+     "note": "per-assertion identical to baseline rerun 2"
+    }
+   ],
+   "assessment": "midnight date-boundary instability of a real-clock suite on the unmodified baseline; first records kept"
+  }
+ ]
+}

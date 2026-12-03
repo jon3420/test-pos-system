@@ -1,0 +1,401 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_RESTOCK_NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX",
+ "diag_version_marker": "R54.4-C6.2-ALR4",
+ "baseline_zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_DEFERRED_ENTRY_SUPERSESSION_GUARD_FIX_APP_ROOT.zip",
+ "baseline_sha256": "a17aa52c44c0f9fd1e6721a5c437d6f66f96dad72af660aa7e027f0ac9b93685",
+ "baseline_source": "not re-attached this round; used the same-named workspace file (/mnt/user-data/outputs, delivered by the previous round) after verifying sha256, size 39266840, 1520 files, 1615 entries, path safety, 1517 manifest entries + 3 self references",
+ "not_mixed": "Reviewer Node VM checks (63/0, 20/0, 13/0, entry checks 12/2) and the previous delivery suite (34) are different tests; not included or summed; none is a real-device result.",
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "local Google Chrome via Playwright (headless)",
+  "timezone": "Asia/Taipei",
+  "clock": "new suite: server/DB/browser share one test clock fixed at Taipei D 11:00",
+  "test_layer": "real-source browser tests using the page’s real notice, entry and event handlers (not Node VM). [DOM] newer notice element identity, text and its own control; [ST] sessionStorage byte comparison; [REQ] browser-sent /api/product-demand/track/open; [DB] restock_notify_clicks rows in the test database; [EV] browser-sent view_cart. Reported separately.",
+  "controlled_boundaries": [
+   "DOM: real view/✕ (and retry/✕) elements and their onclick handlers retained and later invoked with handler.call(original element); the newer notice is shown with the existing _restockNotice(), reusing the same container (not removed first)",
+   "storage: newer opened record written into sessionStorage (stands in for a newer notice/document in the same tab) — NOT two real LINE documents",
+   "restore state: _identityRestore.pending set directly (C6)",
+   "lifecycle events dispatched (C3)",
+   "route hold: /api/product-demand/product-ref",
+   "LINE SDK stand-in (no redirect)",
+   "Web Crypto digest hold (N1)",
+   "N2: first getElementById(\"restockNotice\") throws TypeError (DOM boundary)"
+  ],
+  "not_replaced": [
+   "_restockNotice",
+   "_restockNoticeWithList",
+   "_restockEntryClick",
+   "_restockEntryValid",
+   "_restockIdUnknown",
+   "_restockIdLate",
+   "_restockInitFailed",
+   "_restockErrRetry",
+   "_restockRetryOpen",
+   "routing",
+   "opened record / open_key / track open"
+  ],
+  "not_done": [
+   "Android / iPhone real device",
+   "real LINE in-app browser, SDK, login, notification",
+   "two real LINE documents in one tab",
+   "LINE Pay / Sandbox",
+   "production data",
+   "deployment",
+   "C6.3"
+  ]
+ },
+ "new_acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-reuse-stale-handler-cleanup-fix.js",
+  "baseline": {
+   "pass": 8,
+   "fail": 11,
+   "run_end": "2026-12-03 14:22 Asia/Taipei"
+  },
+  "candidate": {
+   "pass": 19,
+   "fail": 0,
+   "run_end": "2026-12-03 14:24 Asia/Taipei"
+  },
+  "first_records_kept": "first and only baseline/candidate runs of the final suite; no earlier draft runs and no reruns",
+  "cases": [
+   {
+    "id": "R1",
+    "label": "reproduced_container_reuse",
+    "class_by_baseline": "N",
+    "name": "R1 [BR][DOM][ST][REQ][DB][EV] 同一容器重用（較新提示）＋較新紀錄 shown 後，觸發保留的舊「查看」：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [R]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "R2",
+    "label": "reproduced_container_reuse",
+    "class_by_baseline": "N",
+    "name": "R2 [BR][DOM][ST][REQ][DB][EV] 同一容器重用＋較新紀錄 shown 後，觸發保留的舊「✕」：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [R]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "P1",
+    "label": "extended_protection",
+    "class_by_baseline": "N",
+    "name": "P1 [BR][DOM][ST][REQ][DB][EV] 同一容器重用＋較新紀錄 pending，分別觸發舊「查看」與舊「✕」：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "P2",
+    "label": "extended_protection",
+    "class_by_baseline": "N",
+    "name": "P2 [BR][DOM][ST][REQ][DB][EV] 同一容器重用＋較新紀錄 cancelled，分別觸發舊「查看」與舊「✕」：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "P3",
+    "label": "extended_protection",
+    "class_by_baseline": "N",
+    "name": "P3 [BR][DOM][ST][REQ][DB][EV] 同一容器重用但開啟紀錄尚未改變，分別觸發舊「查看」與舊「✕」：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"recSame\":false,\"keysSame\":false,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "P4",
+    "label": "extended_protection",
+    "class_by_baseline": "N",
+    "name": "P4 [BR][DOM][ST][REQ][DB][EV] 同一容器重用後，舊按鈕已脫離畫面：保留的處理器連續觸發、點脫離的按鈕：較新提示的元素、文字與控制完整保留且仍可操作；舊事件不開窗、紀錄與 open_key 逐位元組不變、attempt／開啟請求／DB 點擊／view_cart 增量 0、購物車與登記份數不變 [P]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"works\":false,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}",
+    "candidate_detail": "{\"deferred\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"works\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"keysSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0,\"q\":4,\"q2\":0,\"rq\":7}"
+   },
+   {
+    "id": "K1",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "K1 [BR][DOM] （ALR3 原案例）舊容器先移除、再建立新容器：舊入口失效時不移除較新的提示 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"still\":\"較新的提示（測試）\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false}}",
+    "candidate_detail": "{\"deferred\":true,\"still\":\"較新的提示（測試）\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false}}"
+   },
+   {
+    "id": "C1",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C1 [BR][ST][REQ][DB][EV] 合法「查看」：依最新購物車開購物車（維持 4 份）一次；之後保留的舊查看／✕ 不重開、不改紀錄 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"screen\":\"cart\",\"qty\":4,\"pin\":0,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":0,\"st\":\"shown\",\"sameA\":true}",
+    "candidate_detail": "{\"deferred\":true,\"screen\":\"cart\",\"qty\":4,\"pin\":0,\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":0,\"st\":\"shown\",\"sameA\":true}"
+   },
+   {
+    "id": "C2",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C2 [BR][ST][REQ][DB][EV] 合法「查看」：依最新購物車開登記清單並置頂一次；之後保留的舊查看／✕ 不重開、不改紀錄 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"screen\":\"list\",\"pin\":921,\"dTrack\":1,\"dClicks\":1,\"dVc\":0,\"dAttempt\":0,\"st\":\"shown\",\"sameA\":true}",
+    "candidate_detail": "{\"deferred\":true,\"screen\":\"list\",\"pin\":921,\"dTrack\":1,\"dClicks\":1,\"dVc\":0,\"dAttempt\":0,\"st\":\"shown\",\"sameA\":true}"
+   },
+   {
+    "id": "C3",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C3 [BR][DOM][ST][REQ][DB][EV] 合法「✕」：只取消本入口並移除自己的提示（紀錄 cancelled）；之後舊查看／✕、離頁再恢復都不復活、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"gone\":true,\"st\":\"cancelled\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}",
+    "candidate_detail": "{\"deferred\":true,\"gone\":true,\"st\":\"cancelled\",\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "C4",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C4 [BR][DOM][ST][REQ][DB][EV] 入口已完成（開過一次），容器被較新提示重用：舊查看／✕ 不改寫狀態、較新提示保留、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}",
+    "candidate_detail": "{\"deferred\":true,\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "C5",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "N",
+    "name": "C5 [BR][DOM][ST][REQ][DB][EV] 入口延後後會員已變動（A→B），容器被較新提示重用：舊查看／✕ 不改寫狀態、較新提示保留、增量 0 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":false,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}",
+    "candidate_detail": "{\"deferred\":true,\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "C6",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "C6 [BR][ST][REQ][DB][EV] （ALR3 保留）還原等待中被取代：開窗前停止、紀錄不變、增量 0 [C]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"deferred\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}",
+    "candidate_detail": "{\"deferred\":true,\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "N1",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "N",
+    "name": "N1 [BR][DOM][ST][REQ][DB][EV] 「無法確認／重新開啟」提示的容器被重用：舊「重新開啟」／✕、晚到摘要都不刪較新提示、不開窗、紀錄不變、增量 0 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"prompt\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}",
+    "candidate_detail": "{\"prompt\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "N2",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "N",
+    "name": "N2 [BR][DOM][ST][REQ][DB][EV] 「補貨通知暫時無法開啟」提示的容器被重用：舊「重新開啟」／✕ 不刪較新提示、不承接、不開窗、紀錄不變、增量 0 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"has\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":false,\"text\":\"\",\"hasText\":false,\"ctrl\":false},\"ever\":{\"cart\":true,\"list\":false,\"retry\":false},\"recSame\":false,\"rec\":\"pending\",\"dTrack\":1,\"dClicks\":1,\"dVc\":1,\"dAttempt\":0}",
+    "candidate_detail": "{\"has\":true,\"reuse\":{\"same\":true,\"text\":\"較新的提示（測試）\"},\"st\":{\"kept\":true,\"text\":\"較新的提示（測試）\",\"hasText\":true,\"ctrl\":true},\"ever\":{\"cart\":false,\"list\":false,\"retry\":false},\"recSame\":true,\"rec\":\"pending\",\"dTrack\":0,\"dClicks\":0,\"dVc\":0,\"dAttempt\":0}"
+   },
+   {
+    "id": "VER",
+    "label": "version_check",
+    "class_by_baseline": "version_check",
+    "name": "VER [DG] 版本檢查：診斷版本為 R54.4-C6.2-ALR4 [V]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"expectVer\":\"R54.4-C6.2-ALR4\",\"view\":\"R54.4-C6.2-ALR3\",\"x\":\"R54.4-C6.2-ALR3\"}",
+    "candidate_detail": "{\"expectVer\":\"R54.4-C6.2-ALR4\",\"view\":\"R54.4-C6.2-ALR4\",\"x\":\"R54.4-C6.2-ALR4\"}"
+   },
+   {
+    "id": "DG",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "N",
+    "name": "DG [DG] 舊控制的事件留下 notice_stale_* 診斷，且沒有任何開窗 [C]",
+    "baseline": "fail",
+    "candidate": "pass",
+    "baseline_detail": "{\"view\":[\"url_cleanup\",\"dest_cart\",\"deferred\",\"user_acted\",\"superseded_entry\"],\"x\":[\"dest_cart\",\"deferred\",\"user_acted\",\"superseded_cancel\",\"notice_dismissed\"]}",
+    "candidate_detail": "{\"view\":[\"url_cleanup\",\"dest_cart\",\"deferred\",\"user_acted\",\"notice_stale_entry_view\"],\"x\":[\"url_cleanup\",\"dest_cart\",\"deferred\",\"user_acted\",\"notice_stale_entry_dismiss\"]}"
+   },
+   {
+    "id": "BZ",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "BZ [BR] 前台沒有 JavaScript 錯誤（含未處理的 Promise rejection；外部主機皆被攔截：無） [G]",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "[]",
+    "candidate_detail": "[]"
+   },
+   {
+    "id": "Z1",
+    "label": "valid_control_or_existing",
+    "class_by_baseline": "G",
+    "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+    "baseline": "pass",
+    "candidate": "pass",
+    "baseline_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}",
+    "candidate_detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+   }
+  ]
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-reuse-stale-handler-cleanup-upgrade-rollback.js",
+  "pass": 6,
+  "fail": 0,
+  "results": [
+   {
+    "name": "U0 [BOOT][BR][DB][ST][EV] 基準 ALR3：容器重用後保留的舊查看／✕ 刪除較新提示（缺口存在）；合法查看開 1 次；合法 ✕ 取消本入口",
+    "ok": true,
+    "detail": "{\"a\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":false,\"recSt\":null,\"recSame\":true,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"b\":{\"btn\":true,\"ever\":{\"cart\":true,\"list\":false},\"kept\":null,\"recSt\":null,\"recSame\":null,\"dClicks\":1,\"dTrack\":1,\"dVc\":1},\"c\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":\"cancelled\",\"recSame\":null,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"norm\":[\"orders\"]}"
+   },
+   {
+    "name": "U1 [BOOT][BR][DB][ST][EV] 升級 ALR4：讀取基準留下的紀錄；容器重用後舊查看／✕ 不刪較新提示、不開窗、紀錄不變、增量 0；合法查看開 1 次；合法 ✕ 取消本入口；結構、登記、購物車與格式不變；未新增儲存鍵；檢視頁同時顯示 ALR3／ALR4 紀錄",
+    "ok": true,
+    "detail": "{\"a1\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":null,\"recSame\":true,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"b1\":{\"btn\":true,\"ever\":{\"cart\":true,\"list\":false},\"kept\":null,\"recSt\":null,\"recSame\":null,\"dClicks\":1,\"dTrack\":1,\"dVc\":1},\"c1\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":\"cancelled\",\"recSame\":null,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"d\":[\"restock_notify_clicks\"],\"newKeys\":[]}"
+   },
+   {
+    "name": "U2 [BOOT][BR][DB][EV] 回退 ALR3：讀取 ALR4 寫入的紀錄與診斷不出錯；容器重用缺口恢復（舊事件刪除較新提示）；合法查看／✕ 正常；購物車不變",
+    "ok": true,
+    "detail": "{\"a2\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":false,\"recSt\":null,\"recSame\":true,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"b2\":{\"btn\":true,\"ever\":{\"cart\":true,\"list\":false},\"kept\":null,\"recSt\":null,\"recSame\":null,\"dClicks\":1,\"dTrack\":1,\"dVc\":1},\"c2\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":\"cancelled\",\"recSame\":null,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "name": "U3 [BOOT][BR][DB][EV] 再升級 ALR4：容器重用舊事件受保護、合法查看開 1 次、合法 ✕ 取消本入口；登記與購物車不變",
+    "ok": true,
+    "detail": "{\"a3\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":null,\"recSame\":true,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"b3\":{\"btn\":true,\"ever\":{\"cart\":true,\"list\":false},\"kept\":null,\"recSt\":null,\"recSame\":null,\"dClicks\":1,\"dTrack\":1,\"dVc\":1},\"c3\":{\"btn\":true,\"ever\":{\"cart\":false,\"list\":false},\"kept\":true,\"recSt\":\"cancelled\",\"recSame\":null,\"dClicks\":0,\"dTrack\":0,\"dVc\":0},\"d\":[\"restock_notify_clicks\"]}"
+   },
+   {
+    "name": "UZ [BR] 各版本前台沒有 JavaScript 錯誤",
+    "ok": true,
+    "detail": "[]"
+   },
+   {
+    "name": "UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）",
+    "ok": true,
+    "detail": "{\"line\":0,\"ext\":0}"
+   }
+  ]
+ },
+ "regression_pairs": [
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-deferred-entry-supersession-guard-fix.js",
+   "baseline": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-late-identity-supersession-guard-fix.js",
+   "baseline": {
+    "pass": 33,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 33,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+   "baseline": {
+    "pass": 44,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 44,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-android-lifecycle-resume-fix.js",
+   "baseline": {
+    "pass": 30,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 30,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-identity-timeout-fallback-dedupe-fix.js",
+   "baseline": {
+    "pass": 37,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 37,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix.js",
+   "baseline": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 17,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix.js",
+   "baseline": {
+    "pass": 11,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 11,
+    "fail": 0,
+    "failed": []
+   }
+  },
+  {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix.js",
+   "baseline": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   },
+   "candidate": {
+    "pass": 34,
+    "fail": 0,
+    "failed": []
+   }
+  }
+ ],
+ "regression_not_run": [
+  "member-change-sync-invalidation, detail-cart-qty-sync, detail-edit-target-preserve, date-intent-lifecycle: do not exercise notice controls changed this round",
+  "unrelated suites (payments, LINE Pay, settlement, admin, POS, multi-store)"
+ ],
+ "existing_assertions_changed": []
+}

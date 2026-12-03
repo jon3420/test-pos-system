@@ -813,7 +813,25 @@ try{ const _P=(_restockLiffCb && _restockLiffCb.cbP) || _restockOuterCbP;
 // R54.4 RESTOCK_LIFF_RESUME_FIX：登入回呼頁同樣改用 liff.state 內經驗證的 store_id（內外層衝突時不採用內層）。
 const LINE_STORE_ID = new URLSearchParams(window.location.search).get('store_id') || (_restockLiffPrimary && _restockLiffPrimary.storeId) || (_restockLiffCb && !_restockLiffCb.conflict && _restockLiffCb.storeId) || 'store_001';
 // C4.5：補貨通知連結診斷（只在記憶體；只有階段與次數，不含網址、權杖、會員 session 或任何識別碼）
-const _restockLinkDiag={ role:_restockLiffPrimary?'liff_primary':'page', liff_init:0, shop_fetch:0, product_ref_fetch:0, product_open:0, url_cleanup:0, fallback:'', stages:[] };
+// R54.4 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：固定版本標記（確認手機實際執行哪一版）、平台分類、LIFF／瀏覽器環境、
+//   生命週期事件（lc）、離頁狀態（leave）、停止原因（stop）與初始化錯誤類型（err）。只有原因碼，不含網址、識別或憑證；
+//   平台分類只供診斷，不作為任何權限、取消或去重判斷的依據。
+const RESTOCK_DIAG_VER='R54.4-C6.2-ALR4'; // R54.4 RESTOCK_NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX（ALR3：DEFERRED_ENTRY_SUPERSESSION_GUARD_FIX；ALR2：LATE_IDENTITY_SUPERSESSION_GUARD_FIX）
+function _rlPlatform(){
+  try{ const ua=String((navigator && navigator.userAgent) || ''); if(!ua) return 'unknown';
+    if(/Android/i.test(ua)) return 'android';
+    if(/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && Number(navigator.maxTouchPoints||0)>1)) return 'ios';
+    return 'other'; }catch(e){ return 'unknown'; }
+}
+function _rlEnvBase(){ try{ return /\sLine\//i.test(String(navigator.userAgent||'')) ? 'line_ua' : 'web_ua'; }catch(e){ return 'unknown_ua'; } }
+const _restockLinkDiag={ role:_restockLiffPrimary?'liff_primary':'page', liff_init:0, shop_fetch:0, product_ref_fetch:0, product_open:0, url_cleanup:0, fallback:'', stages:[],
+  ver:RESTOCK_DIAG_VER, plat:_rlPlatform(), env:_rlEnvBase()+'/liff_unknown', lc:[], leave:'n', stop:'', err:'' };
+// LIFF 環境在 SDK 初始化（會員 Gate）結束後才取得；之前一律標示 liff_unknown
+function _rlEnvUpdate(){
+  try{ const l=window.liff; let s='liff_none';
+    if(l && typeof l.isInClient==='function'){ try{ s=l.isInClient() ? 'liff_client' : 'liff_external'; }catch(e){ s='liff_unknown'; } }
+    _restockLinkDiag.env=_rlEnvBase()+'/'+s; _rlDiagPersist(); }catch(e){}
+}
 try{ Object.defineProperty(window,'__RESTOCK_LINK_DIAG__',{ get:()=>JSON.parse(JSON.stringify(_restockLinkDiag)) }); }catch(e){}
 function _rlDiag(stage){ try{ _restockLinkDiag.stages.push(stage); if(_restockLinkDiag.stages.length>30) _restockLinkDiag.stages.shift(); }catch(e){}
   // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：真機診斷用——只保存非敏感原因碼（導覽種類、階段、階段序列），不含網址、權杖、會員或追蹤識別
@@ -832,13 +850,57 @@ function _rlDiagPersist(){
     let arr=[]; try{ arr=JSON.parse(localStorage.getItem(k)||'[]'); if(!Array.isArray(arr)) arr=[]; }catch(e){ arr=[]; }
     const now=Date.now(); arr=arr.filter(x=>x && now-Number(x.at||0)<24*3600e3);
     if(!_rlDiagId) _rlDiagId=now.toString(36)+Math.random().toString(36).slice(2,6);
-    const rec={ id:_rlDiagId, at:now, role:d.role, entry:d.entry, flags:d.flags||'', nav:d.nav||'', phase:d.phase||'', ref_fail:d.ref_fail||'', fallback:d.fallback||'', stages:d.stages.slice(-20) };
+    const rec={ id:_rlDiagId, at:now, role:d.role, entry:d.entry, flags:d.flags||'', nav:d.nav||'', phase:d.phase||'', ref_fail:d.ref_fail||'', fallback:d.fallback||'', stages:d.stages.slice(-20),
+      ver:d.ver||'', plat:d.plat||'', env:d.env||'', leave:d.leave||'', stop:d.stop||'', err:d.err||'', lc:(d.lc||[]).slice(-14) }; // R54.4 ANDROID_LIFECYCLE_RESUME_FIX
     const i=arr.findIndex(x=>x.id===_rlDiagId); if(i>=0) arr[i]=rec; else arr.push(rec);
     localStorage.setItem(k, JSON.stringify(arr.slice(-6)));
   }catch(e){}
 }
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：頁面生命週期（離頁中／恢復）
+//   舊版：pagehide／beforeunload 把 _pageLeaving 設為 true 後永遠不重設。同一份文件之後仍存在（pageshow 恢復、
+//   beforeunload 後沒有離開、只有 pagehide 卻仍在執行）時，通知自動開啟被當成「頁面離開」而無聲結束，停在 pending。
+//   新做法：_pageLeaving 只代表「目前正在離開」——
+//     1. 真正離開並導向其他文件：文件被卸載（或凍結），程式不再執行；等待中的通知操作「暫停」，舊結果不開窗、不記錄。
+//     2. 同一份文件被保留後恢復（pageshow）：清除離頁狀態，暫停中的有效操作接續一次。
+//     3. 離頁訊號後文件仍在執行且可見（beforeunload 4 秒、pagehide 1.5 秒後計時器仍執行）：判定沒有離開，清除離頁狀態。
+//        真正卸載或凍結的文件計時器不會執行，因此這個判定不會讓已離開的文件復活。
+//   通知操作只在「仍有效」（未取消、未完成、未被取代、會員未變）時接續；不因 focus／pageshow／visibilitychange 開新的操作。
+// ══════════════════════════════════════════════════════════════════════
 let _pageLeaving=false;
-try{ window.addEventListener('pagehide',()=>{ _pageLeaving=true; }); window.addEventListener('beforeunload',()=>{ _pageLeaving=true; }); }catch(e){}
+const _pageLife={ leaving:false, reason:'', at:0, waiters:[], timer:null, t0:Date.now(), cycles:0 }; // cycles：離頁訊號次數
+function _pageLifeVis(){ try{ return String(document.visibilityState||'unknown'); }catch(e){ return 'unknown'; } }
+// 生命週期事件（只記事件名、persisted、可見狀態與相對毫秒）
+function _rlLc(s){ try{ const a=_restockLinkDiag.lc; a.push(s+'@+'+Math.max(0,Date.now()-_pageLife.t0)); if(a.length>16) a.shift(); _rlDiagPersist(); }catch(e){} }
+function _pageLeaveSet(reason){
+  _pageLeaving=true; _pageLife.leaving=true; _pageLife.reason=reason; _pageLife.at=Date.now(); _pageLife.cycles++;
+  try{ _restockLinkDiag.leave='y:'+reason; }catch(e){}
+  _rlLc('leave:'+reason);
+  try{ if(!_pageLife.timer) _pageLife.timer=setInterval(_pageLifeProbe, 400); }catch(e){}
+}
+function _pageLeaveClear(reason){
+  if(!_pageLife.leaving) return false;
+  _pageLeaving=false; _pageLife.leaving=false; _pageLife.reason='';
+  try{ if(_pageLife.timer){ clearInterval(_pageLife.timer); _pageLife.timer=null; } }catch(e){}
+  try{ _restockLinkDiag.leave='n:'+reason; }catch(e){}
+  _rlLc('resume:'+reason);
+  const ws=_pageLife.waiters.splice(0); ws.forEach((f)=>{ try{ f(reason); }catch(e){} });
+  return true;
+}
+// 存活判定：離頁訊號之後計時器仍執行、且頁面可見 → 這份文件沒有離開
+function _pageLifeProbe(){
+  if(!_pageLife.leaving){ try{ if(_pageLife.timer){ clearInterval(_pageLife.timer); _pageLife.timer=null; } }catch(e){} return; }
+  const grace=_pageLife.reason==='beforeunload' ? 4000 : 1500;
+  if(Date.now()-_pageLife.at>=grace && _pageLifeVis()==='visible') _pageLeaveClear('alive_'+_pageLife.reason);
+}
+// 等待恢復（真正離開的文件永遠不會恢復，暫停中的操作也就不會再執行）
+function _pageLifeWaitResume(){ return new Promise((r)=>{ if(!_pageLife.leaving) return r('none'); _pageLife.waiters.push(r); }); }
+try{
+  window.addEventListener('pagehide',(e)=>{ const p=!!(e && e.persisted); _rlLc('pagehide:p'+(p?1:0)+':'+_pageLifeVis()); _pageLeaveSet(p?'pagehide_bfcache':'pagehide'); });
+  window.addEventListener('beforeunload',()=>{ _rlLc('beforeunload:'+_pageLifeVis()); if(!_pageLife.leaving || _pageLife.reason==='beforeunload') _pageLeaveSet('beforeunload'); });
+  window.addEventListener('pageshow',(e)=>{ const p=!!(e && e.persisted); _rlLc('pageshow:p'+(p?1:0)+':'+_pageLifeVis()); if(_pageLife.leaving) _pageLeaveClear(p?'pageshow_bfcache':'pageshow'); });
+  document.addEventListener('visibilitychange',()=>{ const v=_pageLifeVis(); _rlLc('vis:'+v); if(_pageLife.leaving && v==='visible') _pageLifeProbe(); });
+}catch(e){}
 
 // H1.4.10 Phase 4B：Recovery Token 立即從 URL 讀入短期記憶體，再馬上從網址
 // 移除（history.replaceState），降低 browser history／複製網址／referrer／
@@ -6482,6 +6544,8 @@ async function init(){
       try{ if(_restockLink) Promise.resolve(_memberGateInitPromise).catch(()=>{}).then(()=>_restockWaitGateOverlay(0)).then((ok)=>{ if(ok && !_pageLeaving) _restockCleanupUrl(); }); }catch(e){}
       // C5：會員 Gate 結束後（背景辨識可能已完成），補貨通知開啟紀錄補上已驗證會員
       try{ Promise.resolve(_memberGateInitPromise).catch(()=>{}).then(()=>{ setTimeout(_restockReidentify, 0); }); }catch(e){}
+      // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：LIFF 環境（SDK 初始化結束後才可判斷；只供補貨通知診斷）
+      try{ if(_restockLink) Promise.resolve(_memberGateInitPromise).catch(()=>{}).then(()=>{ _rlEnvUpdate(); }); }catch(e){}
       // fix18-05: 依 coupon_feature_enabled 顯示/隱藏優惠券區塊
       couponFeatureEnabled = shopData.coupon_feature_enabled === true;
       const couponAreaEl = document.getElementById('couponArea');
@@ -6631,7 +6695,7 @@ async function init(){
     document.getElementById('loading').style.display='none';
     document.getElementById('content').style.display='block';
     // R54.4／MBV2-HF1-C4：商品直達（背景執行，不阻擋首屏；不改購物車、姓名、日期、取餐方式）
-    try{ _initRestockDeepLink(_memberGateInitPromise); }catch(e){}
+    _restockRunDeepLink(_memberGateInitPromise); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：接住非同步例外（見 _restockRunDeepLink）
     renderLastOrderCard();
     updateCutoffBanner();
     // R54.4／MBV2-HF1-C6.2：付款返回後的延續（背景、不阻擋首屏、不改變取餐方式／日期）
@@ -9881,7 +9945,7 @@ function _ensureDemandOverlay(){
 function closeDemandSheet(){
   _restockIntentCancel('closed'); // 顧客主動關閉：較早尚未完成的通知自動開啟失效
   // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：由通知開啟、尚未以有效資料顯示就被關閉 → 記為「已取消」（重新整理不再自動開啟）
-  try{ const s0=_demandSheetState; if(s0 && s0.view==='list' && s0.restock && !s0.restock.shown) _restockMarkState(s0.restock.link, 'cancelled'); }catch(e){}
+  try{ const s0=_demandSheetState; if(s0 && s0.view==='list' && s0.restock && !s0.restock.shown) _restockCtxMark(s0.restock, 'cancelled', 'cancel'); }catch(e){} // ALR2：只寫回屬於本次的紀錄
   const ov=document.getElementById('demandOverlay');
   if(ov) ov.classList.remove('show');
   _demandSheetState=null;
@@ -10084,7 +10148,7 @@ function _renderMyDemandsList(msg, isErr){
   const rb=panel.querySelector('#dmRetryList'); if(rb) rb.onclick=()=>{ const tm=!!(lst && lst.timedOut); openMyDemandsSheet(rs?{ restock:rs, forceReload:tm }:(tm?{ forceReload:true }:undefined)); };
   const cs=panel.querySelector('#dmContinueShop'); if(cs) cs.onclick=closeDemandSheet;
   if(rs && loggedIn && valid) _restockListShown(lst); // 以目前會員的有效資料實際顯示後才記錄開啟
-  else if(rs && !loggedIn && !rs.displayed){ rs.displayed=true; _restockMarkState(rs.link, 'displayed'); _rlDiag('list_login_entry'); } // R54.4：登入入口已呈現（不算開啟成效）
+  else if(rs && !loggedIn && !rs.displayed){ rs.displayed=true; if(_restockCtxMark(rs, 'displayed', 'displayed')) _rlDiag('list_login_entry'); } // R54.4：登入入口已呈現（不算開啟成效）
   panel.querySelectorAll('.dm-manage-btn').forEach(b=>{ b.onclick=(e)=>{ e.stopPropagation(); openDemandSheet(b.getAttribute('data-pid'),'my_list'); }; });
   const bb=panel.querySelector('#dmBundleBtn'); if(bb) bb.onclick=_pdListBundleClick; // C6.2；R54.4：按下前重新計算
 }
@@ -10312,8 +10376,16 @@ async function _revokeDemandConsent(){
 //   - 找不到、已隱藏、停售或已無額度：明確提示。開啟商品不視為訂單轉換。
 // ══════════════════════════════════════════════════════════════════════
 const RESTOCK_MODE_LABEL={ takeout:'外帶自取', delivery:'外送' };
+// R54.4 RESTOCK_NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX（ALR4）：提示容器會被下一則提示重用（同一個元素、內容換新）。
+//   重用時清除上一則提示的歸屬標記（data-intent 等），舊控制（查看／重新開啟／✕）也已隨 innerHTML 脫離；
+//   舊事件只有在「目前的 #restockNotice 仍包含這一個控制」時才可動作（_restockNoticeCtrlLive），否則不刪提示、不開窗、不寫紀錄。
+function _restockNoticeCtrlLive(el, ctrl){
+  try{ return !!(el && ctrl && el.isConnected && el.id==='restockNotice' && document.getElementById('restockNotice')===el && el.contains(ctrl)); }catch(e){ return false; }
+}
+function _restockNoticeStale(kind){ _rlDiag('notice_stale_'+kind); } // 舊控制的事件晚到：無副作用，只留診斷
 function _restockNotice(text){
   let el=document.getElementById('restockNotice');
+  if(el){ try{ delete el.dataset.intent; delete el.dataset.idUnknown; delete el.dataset.initErr; }catch(e){} } // ALR4：重用時不沿用上一則的歸屬
   if(!el){
     el=document.createElement('div'); el.id='restockNotice'; el.setAttribute('role','status');
     el.style.cssText='margin:8px 12px;padding:10px 12px;border-radius:10px;background:#FFF8E1;border:1px solid #FFE082;color:#5D4037;font-size:13px;line-height:1.5;display:flex;gap:8px;align-items:flex-start';
@@ -10520,11 +10592,12 @@ function _restockMarkState(link, st){
 function _restockGateMayIntercept(){
   try{ const c=_lineMemberGateConfig; return !!(c && c.liff_id && c.gate_enabled && c.gate_mode==='entry' && !LineMemberGate.getMemberSession(LINE_STORE_ID)); }catch(e){ return false; }
 }
+// R54.4 ANDROID_LIFECYCLE_RESUME_FIX：離頁中「暫停」而不是失敗——真正離開的文件不再執行；同一文件恢復後接續等待
 function _restockWaitGateOverlay(maxMs){
   return new Promise((resolve)=>{
     const t0=Date.now();
     const tick=()=>{
-      if(_pageLeaving) return resolve(false);
+      if(_pageLeaving) return setTimeout(tick,200);
       if(!document.getElementById('lineMemberGate')) return resolve(true);
       if(maxMs && Date.now()-t0>maxMs) return resolve(true);
       setTimeout(tick,200);
@@ -10572,11 +10645,12 @@ function _restockScreenBusy(){
 function _restockSystemOverlay(){
   try{ return !!(document.getElementById('lineMemberGate') || document.getElementById('recoveryNoticeOverlay')); }catch(e){ return false; }
 }
-// 等待必要流程畫面關閉（顧客按登入離開本頁 → false；本次開啟已失效 → false）
+// 等待必要流程畫面關閉（本次開啟已失效 → false；離頁中暫停，真正離開的文件不再執行）
 function _restockWaitSystemOverlay(alive){
   return new Promise((resolve)=>{
     const tick=()=>{
-      if(_pageLeaving || !alive()) return resolve(false);
+      if(!alive()) return resolve(false);
+      if(_pageLeaving) return setTimeout(tick,200);
       if(!_restockSystemOverlay()) return resolve(true);
       setTimeout(tick,200);
     };
@@ -10587,7 +10661,8 @@ function _restockWaitSystemOverlay(alive){
 function _restockWaitIdentityRestore(alive){
   return new Promise((resolve)=>{
     const tick=()=>{
-      if(_pageLeaving || !alive()) return resolve(false);
+      if(!alive()) return resolve(false);
+      if(_pageLeaving) return setTimeout(tick,200); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：離頁中暫停
       if(!_identityRestore.pending) return resolve(true);
       setTimeout(tick,200);
     };
@@ -10599,14 +10674,65 @@ function _restockNoticeWithList(text, ctx){
   try{
     const el=document.getElementById('restockNotice'); if(!el) return;
     const b=document.createElement('button'); b.type='button'; b.id='restockOpenListBtn';
+    _restockEntryArm(ctx, b); // ALR3：初始化已交棒給這個入口（intent 已 done）；入口自己的有效性從這裡開始
     // R54.4 RESTOCK_NOTICE_CART_ROUTING_REOPEN_FIX：入口文字依目前購物車；按下當下再判斷一次目的地
     b.textContent=(_restockCartReady() && _restockDestFor(ctx)==='cart') ? '查看購物車' : '查看我的補貨登記';
     b.style.cssText='border:1.5px solid #06C755;background:#fff;color:#06C755;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap';
-    b.onclick=()=>{ try{ el.remove(); }catch(e){} _restockEntryClick(ctx); };
+    // ALR4：先確認這個按鈕仍在目前的提示裡、且入口仍有效，才移除自己的提示並開啟（失效時 _restockEntryKill 只移除仍含本按鈕的提示）
+    b.onclick=()=>{
+      if(!_restockNoticeCtrlLive(el, b)){ _restockNoticeStale('entry_view'); return; }
+      if(!_restockEntryValid(ctx, 'entry')){ if(ctx && ctx.entryDone) _rlDiag('entry_ignored_done'); return; }
+      try{ el.remove(); }catch(e){} _restockEntryClick(ctx); };
     el.insertBefore(b, el.lastElementChild);
     // 顧客關閉通知入口＝取消本次通知開啟（重新整理不再自動開啟；顧客再點通知仍會開啟）
-    const x=el.lastElementChild; if(x) x.onclick=()=>{ try{ el.remove(); }catch(e){} _restockMarkState(ctx && ctx.link, 'cancelled'); _rlDiag('notice_dismissed'); };
+    const x=el.lastElementChild; if(x) x.onclick=()=>{
+      if(!_restockNoticeCtrlLive(el, x)){ _restockNoticeStale('entry_dismiss'); return; } // ALR4：舊 ✕ 不動較新的提示與紀錄
+      try{ el.remove(); }catch(e){}
+      if(ctx && !ctx.entryDead && !ctx.entryDone){ ctx.entryDead='cancelled'; _restockCtxMark(ctx, 'cancelled', 'cancel'); } // ALR3：顧客關閉入口＝本入口永久失效
+      _rlDiag('notice_dismissed'); };
   }catch(e){}
+}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_DEFERRED_ENTRY_SUPERSESSION_GUARD_FIX（ALR3）：延後開啟入口的有效性
+//   主流程轉為「延後入口」時 intent 已 done＝初始化已交棒給入口；之後這次通知只由 ctx 代表，不能沿用 _restockIntentValid()
+//   （done 會讓正常入口全部失效）。入口有自己的狀態：
+//     ctx.entryDead：'superseded'／'cancelled'／'member_changed'（永久失效，之後任何紀錄變動、恢復可見、舊事件晚到都不能復活）
+//     ctx.entryDone：入口已開啟過一次（保留的舊處理器再觸發不重開）
+//     ctx.entryBusy：同一入口同時只處理一次（連點）
+//   檢查點：入口開始時、還原等待的每一次檢查（含離頁中）、等待結束後、開購物車／清單（畫面副作用）之前。
+//   歸屬沿用 ALR2 的 ctx.sig（開啟紀錄完整內容）；會員沿用意圖的規則：只允許一次「未登入 → 登入」的首次辨識，
+//   其他任何改變（換會員、登出、A→B→A、清空後寫回）＝失效。停止時只移除仍是本入口按鈕的提示，不動其他通知、context 或登入接續。
+// ══════════════════════════════════════════════════════════════════════
+let _restockEntrySeq=0;
+function _restockEntryArm(ctx, btn){
+  if(!ctx) return;
+  ctx.entryBtn=btn||null;
+  if(ctx.entryArmed) return;
+  ctx.entryArmed=true; ctx.entryId='e'+(++_restockEntrySeq);
+  const myKey='line_member_session_'+LINE_STORE_ID;
+  _c62MemOnChange(function(k, prev, next){
+    if(ctx.entryDead || ctx.entryDone) return 'remove';
+    if(k!==myKey) return;
+    if(!ctx.ms && !ctx.entryFirstId && !prev && next){ ctx.entryFirstId=true; ctx.ms=next; return; } // 首次辨識（只允許一次）
+    _restockEntryKill(ctx, 'member_changed', 'entry_member_changed'); return 'remove';
+  });
+}
+function _restockEntryKill(ctx, why, stage){
+  if(!ctx || ctx.entryDead) return;
+  ctx.entryDead=why;
+  try{ const b=ctx.entryBtn; const el=document.getElementById('restockNotice'); if(b && el && el.contains(b)) el.remove(); }catch(e){}
+  try{ _restockLinkDiag.stop=why; }catch(e){}
+  _rlDiag(stage);
+}
+function _restockEntryValid(ctx, where){
+  if(!ctx || ctx.entryDead || ctx.entryDone) return false;
+  if(!_restockCtxOwns(ctx)){ ctx.superseded=ctx.superseded||where; _restockEntryKill(ctx, 'superseded', 'superseded_'+where); return false; }
+  const ms=_currentMemberSession()||null;
+  if(ms!==(ctx.ms||null)){
+    if(!ctx.ms && !ctx.entryFirstId && ms){ ctx.entryFirstId=true; ctx.ms=ms; }
+    else { _restockEntryKill(ctx, 'member_changed', 'entry_member_changed'); return false; }
+  }
+  return true;
 }
 let _restockListCtx=null;
 // ══════════════════════════════════════════════════════════════════════
@@ -10629,7 +10755,9 @@ function _restockIntentCancel(reason){
   // R54.4 RESTOCK_CALLBACK_DIGEST_INTENT_LIFECYCLE_FIX：取消紀錄只屬於被取消的這一次——本次 attempt 尚未確定（例如回呼摘要等待中）
   //   時先不寫，等 _initRestockDeepLink 確定「這一次」的 attempt 後再記；不借用上一次的 attempt、不改寫較新的紀錄。
   if(it.link && (reason==='closed' || reason==='manual_open')){
-    if(it.attemptSet) _restockMarkState(it.link, 'cancelled'); else it.pendingCancelMark=true;
+    // ALR2：紀錄已被較新的操作改寫 → 不寫取消（不覆寫較新的紀錄）
+    if(!_restockOwns(it)){ it.superseded=it.superseded||'cancel'; _restockLinkDiag.stop='superseded'; _rlDiag('superseded_cancel'); return; }
+    if(it.attemptSet){ _restockMarkState(it.link, 'cancelled'); _restockOwnSync(it); } else it.pendingCancelMark=true;
   }
 }
 // R54.4 RESTOCK_CALLBACK_DIGEST_INTENT_LIFECYCLE_FIX：會員變動以「觀察到的每一次改變」判斷，不只比對等待結束時的值——
@@ -10657,14 +10785,46 @@ function _restockWatchMember(it){
     _restockIntentCancel('identity');
     return 'remove';
   });
-  const t=setInterval(()=>{ if(!it || it.cancelled || it.done || it!==_restockOpenIntent){ clearInterval(t); return; } _restockObserveMember(it); if(it.memberChanged) _restockIntentAlive(it); }, 100);
+  const t=setInterval(()=>{ if(!it || it.cancelled || it.done || it!==_restockOpenIntent){ clearInterval(t); return; } _restockObserveMember(it); if(it.memberChanged) _restockIntentValid(it); }, 100);
 }
-function _restockIntentAlive(it){
-  if(!it || it.cancelled || it.done || it!==_restockOpenIntent || _pageLeaving) return false;
+// R54.4 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：「仍有效」與「目前沒有離頁」分開判斷——
+//   _restockIntentValid：未取消、未完成、未被取代、會員未變（離頁中仍可能有效，恢復後接續）。
+//   _restockIntentAlive：仍有效且目前沒有離頁（保留給既有呼叫端的語意）。
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_LATE_IDENTITY_SUPERSESSION_GUARD_FIX（ALR2）：同一次通知操作的「歸屬」
+//   每個通知操作記住開啟紀錄（restock_link_opened_<店別>）的完整內容 it.sig：建立時取一次，之後只在本操作自己寫入
+//   （確定 attempt、記下取消）後更新。紀錄內容與 it.sig 不同＝被本分頁其他文件／較新的通知改寫 → 本操作被取代，永久失效。
+//   這個檢查放在 _restockIntentValid() 裡，主流程檢查點、晚到摘要（_restockIdLate）、「無法確認」的重新開啟（_restockRetryOpen）、
+//   初始化失敗的重新開啟（_restockErrRetry）與取消寫入都經過同一個判斷；不再以「目前紀錄」重新比對，不把較新的紀錄當成自己的起點。
+//   已決定開啟之後（ctx）也一樣：ctx.sig 不符 → 不寫 shown／displayed／cancelled、不送開啟請求、不消耗登入接續紀錄。
+//   不新增儲存鍵、不改紀錄格式；只在記憶體比對。
+// ══════════════════════════════════════════════════════════════════════
+function _restockRecSig(){ try{ return String(sessionStorage.getItem(RESTOCK_OPENED_KEY)||''); }catch(e){ return ''; } }
+function _restockOwns(it){ return !it || typeof it.sig!=='string' || _restockRecSig()===it.sig; }
+function _restockOwnSync(it){ if(it){ it.sig=_restockRecSig(); if(it.ctx) it.ctx.sig=it.sig; } }
+function _restockSupersede(it, where){
+  if(!it) return;
+  const first=!it.superseded;
+  it.superseded=where||'main'; it.cancelled=true; it.reason='superseded';
+  try{ const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove(); }catch(e){}
+  if(first){ try{ _restockLinkDiag.stop='superseded'; }catch(e){} _rlDiag('superseded_'+it.superseded); }
+}
+function _restockCtxOwns(ctx){ return !ctx || typeof ctx.sig!=='string' || _restockRecSig()===ctx.sig; }
+// 已決定開啟後的寫入（shown／displayed／cancelled）：只在紀錄仍屬於本次時寫入，寫入後更新比對基準
+function _restockCtxMark(ctx, st, where){
+  if(!ctx || !ctx.link) return false;
+  if(!_restockCtxOwns(ctx)){ if(!ctx.superseded){ ctx.superseded=where||st; try{ _restockLinkDiag.stop='superseded'; }catch(e){} _rlDiag('superseded_'+(where||st)); } return false; }
+  _restockMarkState(ctx.link, st); ctx.sig=_restockRecSig();
+  return true;
+}
+function _restockIntentValid(it, where){
+  if(!it || it.cancelled || it.done || it!==_restockOpenIntent) return false;
+  if(!_restockOwns(it)){ _restockSupersede(it, where||'main'); return false; } // ALR2：被取代 → 永久失效
   _restockObserveMember(it);
   if(it.memberChanged){ _restockIntentCancel('identity'); return false; } // 等待期間換會員／登出（含切換後又切回）：不替另一個身分開啟
   return true;
 }
+function _restockIntentAlive(it){ return !_pageLeaving && _restockIntentValid(it); }
 // ══════════════════════════════════════════════════════════════════════
 // R54.4／MBV2-HF1-C6.2 RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX：回呼識別「無法確認」
 //   只會在上一版留下的紀錄（只有 v2 而本頁拿不到原生摘要、或沒有任何識別）遇到同一則通知時發生。
@@ -10684,21 +10844,24 @@ function _restockIdUnknown(it, link, outer, gatePromise){
     el.dataset.intent=String(it.gen); el.dataset.idUnknown='1';
     const b=document.createElement('button'); b.type='button'; b.id='restockRetryOpenBtn'; b.textContent='重新開啟';
     b.style.cssText='border:1.5px solid #06C755;background:#fff;color:#06C755;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap';
-    b.onclick=()=>{ if(b.disabled) return; b.disabled=true; if(!_restockRetryOpen(it, gatePromise, 'retry')){ try{ el.remove(); }catch(e){} } };
+    it.noticeCtrl=b;
+    b.onclick=()=>{ if(!_restockNoticeCtrlLive(el, b)){ _restockNoticeStale('id_retry'); return; } // ALR4
+      if(b.disabled) return; b.disabled=true; if(!_restockRetryOpen(it, gatePromise, 'retry')){ try{ el.remove(); }catch(e){} } };
     el.insertBefore(b, el.lastElementChild);
-    const x=el.lastElementChild; if(x) x.onclick=()=>{ try{ el.remove(); }catch(e){} if(it===_restockOpenIntent && !it.done) it.cancelled=true; _rlDiag('id_unknown_dismissed'); };
+    const x=el.lastElementChild; if(x) x.onclick=()=>{ if(!_restockNoticeCtrlLive(el, x)){ _restockNoticeStale('id_dismiss'); return; } // ALR4
+      try{ el.remove(); }catch(e){} if(it===_restockOpenIntent && !it.done) it.cancelled=true; _rlDiag('id_unknown_dismissed'); };
   }
   _restockIdLate(it, link, outer, gatePromise);
 }
 // 顧客按「重新開啟」或晚到結果確認是不同回呼：結束舊操作，以新的一次明確開啟重新執行（同一次只會發生一次）
 function _restockRetryOpen(it, gatePromise, why){
   if(!it || it.retried) return false;
-  if(!_restockIntentAlive(it)) return false;
+  if(!_restockIntentValid(it, why==='retry' ? 'retry' : 'late')) return false; // ALR1：離頁訊號不使顧客的明確點擊失效；ALR2：被取代則永久失效
   it.retried=true; it.cancelled=true;
   const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
   _rlDiag(why==='retry' ? 'id_retry' : 'id_late_diff');
   _restockForceNew=true; _restockNavKind='navigate'; _restockDeepLinkDone=false;
-  try{ _initRestockDeepLink(gatePromise); }catch(e){}
+  _restockRunDeepLink(gatePromise);
   return true;
 }
 async function _restockIdLate(it, link, outer, gatePromise){
@@ -10710,9 +10873,10 @@ async function _restockIdLate(it, link, outer, gatePromise){
     await new Promise(r=>setTimeout(r,250));
     if(it.retried) return;
     const el=document.getElementById('restockNotice');
-    const mine=!!(el && el.dataset.intent===String(it.gen));
-    if(!_restockIntentAlive(it)){ if(mine) el.remove(); if(!it.retried) _rlDiag('id_unknown_invalidated'); return; }
+    const mine=!!(el && el.dataset.intent===String(it.gen) && (!it.noticeCtrl || el.contains(it.noticeCtrl))); // ALR4：容器重用後不再屬於本提示
+    if(!_restockIntentValid(it, 'late')){ if(mine) el.remove(); if(!it.retried) _rlDiag('id_unknown_invalidated'); return; } // ALR2：離頁中也每次檢查歸屬
     if(!mine){ it.done=true; return; } // 提示已被關閉或取代
+    if(_pageLeaving) continue; // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：離頁中保留提示、暫不處理晚到結果（恢復後接續）
     if(settled && !handled){
       handled=true;
       let nk='unknown'; try{ nk=(outer ? _restockOuterCbNavKind : _restockLiffStateNavKind)(link, true); }catch(e){}
@@ -10724,6 +10888,59 @@ async function _restockIdLate(it, link, outer, gatePromise){
       _rlDiag('id_late_unknown');
     }
   }
+}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：通知初始化的非同步例外
+//   舊版以同步 try/catch 呼叫 async 函式，初始化中途的例外變成未處理的 Promise rejection，畫面無聲停在 pending。
+//   新做法：一律經由 _restockRunDeepLink() 啟動並接住例外——診斷留下錯誤類型與發生階段（不含 message／stack）；
+//   本次仍有效、尚未顯示 → 顯示「補貨通知暫時無法開啟」＋「重新開啟」（連點只處理第一次）。
+//   重新開啟＝同一次開啟的必要接續：承接原 attempt 與 open_key（不新建、不另計點擊）；換會員、已取消、已顯示 → 不顯示、不接續。
+// ══════════════════════════════════════════════════════════════════════
+let _restockContinueA=null; // 重試時承接的 attempt（只在本頁記憶體）
+let _restockContinueSig=null; // ALR2：承接時預期的開啟紀錄內容（只在本頁記憶體）
+function _restockRunDeepLink(gatePromise){
+  let p=null;
+  try{ p=_initRestockDeepLink(gatePromise); }catch(e){ _restockInitFailed(e, gatePromise); return; }
+  try{ Promise.resolve(p).catch((e)=>{ _restockInitFailed(e, gatePromise); }); }catch(e){}
+}
+function _restockErrType(e){ const n=String((e && e.name) || 'Error'); return /^[A-Za-z]{1,32}$/.test(n) ? n : 'Error'; }
+function _restockInitFailed(e, gatePromise){
+  try{
+    const st=_restockLinkDiag.stages||[];
+    const at=String(st.length ? st[st.length-1] : 'start').replace(/[^A-Za-z0-9_]/g,'').slice(0,24) || 'start';
+    _restockLinkDiag.err=_restockErrType(e)+'@'+at; _restockLinkDiag.stop='init_exception'; _rlDiag('init_error');
+  }catch(e2){}
+  const it=_restockOpenIntent;
+  if(!it || it.cancelled || it.retried || (it.ctx && it.ctx.shown)) return;
+  if(!_restockOwns(it)){ _restockSupersede(it, 'err'); return; } // ALR2：已被取代 → 不提供重新開啟
+  try{ _restockObserveMember(it); }catch(e2){}
+  if(it.memberChanged) return;
+  try{
+    _restockNotice('補貨通知暫時無法開啟。');
+    const el=document.getElementById('restockNotice'); if(!el) return;
+    el.dataset.intent=String(it.gen); el.dataset.initErr='1';
+    const b=document.createElement('button'); b.type='button'; b.id='restockErrRetryBtn'; b.textContent='重新開啟';
+    b.style.cssText='border:1.5px solid #06C755;background:#fff;color:#06C755;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap';
+    b.onclick=()=>{ if(!_restockNoticeCtrlLive(el, b)){ _restockNoticeStale('err_retry'); return; } // ALR4
+      if(b.disabled) return; b.disabled=true; try{ el.remove(); }catch(e3){} _restockErrRetry(it, gatePromise); };
+    el.insertBefore(b, el.lastElementChild);
+    const x=el.lastElementChild; if(x) x.onclick=()=>{ if(!_restockNoticeCtrlLive(el, x)){ _restockNoticeStale('err_dismiss'); return; } // ALR4
+      try{ el.remove(); }catch(e3){}
+      if(it===_restockOpenIntent && !it.cancelled){ it.cancelled=true; it.reason='closed'; if(it.attemptSet && it.link && _restockOwns(it)){ _restockMarkState(it.link, 'cancelled'); _restockOwnSync(it); } }
+      _restockLinkDiag.stop='cancelled'; _rlDiag('init_error_dismissed'); };
+  }catch(e2){}
+}
+function _restockErrRetry(it, gatePromise){
+  if(!it || it.retried || it!==_restockOpenIntent || it.cancelled) return false;
+  if(!_restockOwns(it)){ _restockSupersede(it, 'err_retry'); return false; } // ALR2：保留的舊按鈕事件晚到也重新驗證
+  _restockObserveMember(it); if(it.memberChanged) return false;
+  it.retried=true; it.cancelled=true; it.reason='retry';
+  _restockContinueA = it.attemptSet ? (_restockAttemptId || null) : null;
+  _restockContinueSig = it.sig; // ALR2：承接時核對紀錄仍是原操作的那一筆
+  _rlDiag('init_retry');
+  _restockDeepLinkDone=false;
+  _restockRunDeepLink(gatePromise);
+  return true;
 }
 // ══════════════════════════════════════════════════════════════════════
 // R54.4／MBV2-HF1-C6.2 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：通知開啟的階段（it.phase，只在記憶體；診斷用非敏感原因碼）
@@ -10754,13 +10971,47 @@ async function _initRestockDeepLink(gatePromise){
   const ms0=_currentMemberSession()||null;
   const it={ gen:++_restockOpenGenSeq, ms0, lastMs:ms0, memberChanged:false, cancelled:false, done:false, phase:'start', link, attemptSet:false };
   _restockOpenIntent=it;
+  _restockLinkDiag.stop=''; _rlDiag('init_start'); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：通知初始化開始（之後 attempt_new／attempt_continue、停止原因）
   _restockWatchMember(it);
   const setPhase=(ph)=>{ it.phase=ph; _restockLinkDiag.phase=ph; _rlDiag(ph); };
   const showWaiting=()=>{ _restockNotice('正在開啟你的補貨登記…'); const n0=document.getElementById('restockNotice'); if(n0) n0.dataset.intent=String(it.gen); };
-  const dead=()=>{ if(_restockIntentAlive(it)) return false; if(!it.cancelled && it===_restockOpenIntent) it.cancelled=true; const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove(); return true; };
-  const alive=()=>_restockIntentAlive(it);
+  // R54.4 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：提前結束一律留下非敏感原因碼（stop）
+  //   cancelled 顧客取消／superseded 被較新的操作取代／member_changed 會員變動／done 已完成
+  const stopReason=()=>{ if(it!==_restockOpenIntent || it.reason==='superseded') return 'superseded'; if(it.memberChanged || it.reason==='identity') return 'member_changed'; if(it.done && !it.cancelled) return 'done'; return 'cancelled'; };
+  const dead=()=>{
+    if(_restockIntentValid(it)) return false;
+    const why=stopReason();
+    if(!it.cancelled && it===_restockOpenIntent) it.cancelled=true;
+    const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
+    if(!it.stopLogged){ it.stopLogged=true; _restockLinkDiag.stop=why; _rlDiag('stop_'+why); }
+    return true;
+  };
+  // 離頁中：暫停（不取消）。真正離開的文件不會再執行；同一文件恢復後，確認仍有效且沒有被同一分頁的其他文件
+  //   （較新的通知點擊、登入接續）改寫本通知的開啟紀錄，才接續一次。已取消、已完成、換會員、被取代 → 不復活。
+  //   檢查點之間若曾發生離頁（不論恢復時是否剛好停在檢查點），就比對本通知的開啟紀錄是否已被其他文件改寫；
+  //   本流程自己的寫入只發生在兩個檢查點之間的同步程式（確定 attempt），因此每個檢查點結束時更新比對基準。
+  const recSig=()=>{ try{ return String(sessionStorage.getItem(RESTOCK_OPENED_KEY)||''); }catch(e){ return ''; } };
+  it.sig=recSig(); it.lcSeen=_pageLife.cycles;
+  // ALR2：歸屬檢查已併入 _restockIntentValid()（不論是否發生過離頁）；比對基準只在本操作自己寫入後更新（_restockOwnSync）
+  const gone=async(where)=>{
+    for(;;){
+      if(!(_pageLeaving && _restockIntentValid(it))) break;
+      _restockLinkDiag.stop='leaving'; _rlDiag('suspend_'+where);
+      await _pageLifeWaitResume();
+      if(_restockLinkDiag.stop==='leaving') _restockLinkDiag.stop='';
+      _rlDiag('resume_'+where);
+    }
+    if(dead()) return true;
+    return false;
+  };
+  const alive=()=>_restockIntentValid(it);
   // 確定本次開啟（attempt）的範圍；只在本次仍有效、或本次已被顧客取消（取消紀錄要歸屬於這一次）時呼叫
   const settleAttempt=()=>{
+    // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：初始化例外後顧客按「重新開啟」＝同一次開啟的必要接續——承接原 attempt（不新建、不另計）
+    const cont=_restockContinueA, csig=_restockContinueSig; _restockContinueA=null; _restockContinueSig=null;
+    if(cont){ const o=_restockReadOpened();
+      if(o && o.k===_restockKeyOf(link) && o.a===cont && (typeof csig!=='string' || recSig()===csig)){ _restockAttemptId=cont; it.attemptSet=true; _rlDiag('attempt_resume'); try{ _restockLinkDiag.attempt='scoped'; }catch(e){} return true; }
+      _restockSupersede(it, 'err_retry'); return false; } // ALR2：原 attempt 已不在紀錄中 → 不新建、不偷用其他通知的 attempt
     if(resumed) _restockAttemptId=pendAttempt || _restockInheritAttempt(link);
     else if(_restockIsContinuation()){
       _restockAttemptId=_restockInheritAttempt(link);
@@ -10769,7 +11020,9 @@ async function _initRestockDeepLink(gatePromise){
     }
     else _restockAttemptId=_restockBeginAttempt(link);
     it.attemptSet=true;
+    _restockOwnSync(it); // ALR2：本操作自己的寫入（建立 pending）不算被取代
     try{ _restockLinkDiag.attempt=_restockAttemptId ? 'scoped' : 'legacy'; }catch(e){}
+    return true;
   };
   // 本次在 attempt 確定前就被顧客取消：判斷這次是新開啟或同一次的延續後，只為「這一次」記下取消
   const finishEarlyCancel=()=>{
@@ -10777,7 +11030,8 @@ async function _initRestockDeepLink(gatePromise){
     if(link.invalid || !link.ref) return;
     if(_restockNavKind==='unknown' || _restockNavKind==='need_v2') return; // 無法確認是否同一回呼：不建立 attempt、不改寫既有紀錄
     if(!resumed && _restockAlreadyOpened()) return; // 同一次早已顯示：沿用原紀錄
-    settleAttempt(); _restockMarkState(link, 'cancelled'); _rlDiag('cancel_recorded');
+    if(!_restockOwns(it)){ _rlDiag('superseded_cancel'); return; } // ALR2：已被取代 → 不建立 attempt、不寫取消
+    if(!settleAttempt()) return; _restockMarkState(link, 'cancelled'); _restockOwnSync(it); _rlDiag('cancel_recorded');
   };
   // R54.4 RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX：登入回呼頁以確定性識別判斷「同一回呼」或「新的點擊」，
   //   不再等待原生摘要；只有上一版留下只有 v2 的紀錄才等原生摘要（最多 1.5 秒）。仍無法確認 → 'unknown'。
@@ -10790,6 +11044,7 @@ async function _initRestockDeepLink(gatePromise){
       setPhase('wait_digest');
       const P = cbOuterPath ? _restockOuterCbP : (_restockLiffCb && _restockLiffCb.cbP);
       try{ const v=String(await Promise.race([P, new Promise(r=>setTimeout(()=>r(''),1500))])||''); if(v.indexOf('v2:')===0) _restockCbV2=v; }catch(e){}
+      if(await gone('digest')){ _rlDiag('cancelled_during_digest'); finishEarlyCancel(); return; }
       nk=navFn(link, true);
       _restockNavKind=nk;
       if(dead()){ _rlDiag('cancelled_during_digest'); finishEarlyCancel(); return; }
@@ -10802,68 +11057,73 @@ async function _initRestockDeepLink(gatePromise){
     if(dead()){ _rlDiag('cancelled_during_digest'); finishEarlyCancel(); return; }
   }
   try{ _restockLinkDiag.nav=_restockNavKind; }catch(e){}
-  if(link.invalid || !link.ref){ it.done=true; if(link.conflict) _rlDiag('store_conflict'); _restockNotice('通知連結無效，你可以從頁首「我的補貨登記」或商品列表查看。'); return; }
+  if(link.invalid || !link.ref){ it.done=true; _restockLinkDiag.stop='invalid_link'; if(link.conflict) _rlDiag('store_conflict'); _restockNotice('通知連結無效，你可以從頁首「我的補貨登記」或商品列表查看。'); return; }
   // R54.4 RESTOCK_CALLBACK_IDENTITY_TIMEOUT_FALLBACK_DEDUPE_FIX：無法確認是否同一回呼——不自動開啟、不建立 attempt、
   //   不覆寫既有紀錄、不計數；顯示可操作的提示（重新開啟＝顧客明確的新開啟），並在背景接收晚到的原生摘要。
-  if(_restockNavKind==='unknown'){ setPhase('id_unknown'); _restockIdUnknown(it, link, cbOuterPath, gatePromise); return; }
-  if(!resumed && _restockAlreadyOpened()){ it.done=true; _rlDiag('already_opened'); return; }
+  if(_restockNavKind==='unknown'){ setPhase('id_unknown'); _restockLinkDiag.stop='id_unknown'; _restockIdUnknown(it, link, cbOuterPath, gatePromise); return; }
+  if(!resumed && _restockAlreadyOpened()){ it.done=true; _restockLinkDiag.stop='already_opened'; _rlDiag('already_opened'); return; }
   // R54.4 RESTOCK_REOPEN_LOGIN_ATTEMPT_FIX：確定本次開啟（attempt）的範圍
-  settleAttempt();
-  if(it.pendingCancelMark){ _restockMarkState(link, 'cancelled'); }
-  if(dead()) return;
+  if(!_restockIntentValid(it)){ dead(); return; } // ALR2：建立 attempt 之前再確認一次（含歸屬）
+  if(!settleAttempt()){ dead(); return; }
+  if(it.pendingCancelMark){ _restockMarkState(link, 'cancelled'); _restockOwnSync(it); }
+  // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：以下每個等待之後的檢查都改為 gone()——離頁中暫停、恢復後接續；失效才結束（並留下原因碼）
+  if(await gone('attempt')) return;
   // Recovery／Handoff 還原優先：不同時開啟清單；還原流程結束後接續（原本在這裡直接 return，之後不再接續）
   if(_identityRestore.pending){
     setPhase('wait_restore');
     if(!(await _restockWaitIdentityRestore(alive))){ dead(); return; }
-    if(dead()) return;
+    if(await gone('restore')) return;
   }
   showWaiting();
   _restockStartRefFetch();
   // R54.4 RESTOCK_LIFF_RESUME_FIX：通知取自 liff.state 的登入回呼頁——SDK 可能在 liff.init() 後導向最終頁。
   //   先等會員 Gate（含 liff.init）結束，再觀察一小段時間：已離開本頁 → 交給最終頁（本頁不開啟、不記錄）；沒有導向 → 本頁接續開啟。
+  //   R54.4 ANDROID_LIFECYCLE_RESUME_FIX：離頁訊號後文件仍在（沒有真的導向）→ 恢復後本頁接續，不再停在 pending。
   if(link.via==='liff_state' && gatePromise){
     setPhase('wait_sdk');
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,10000))]); }catch(e){}
     await new Promise((resolve)=>{ const t0=Date.now(); const tick=()=>{ if(_pageLeaving || Date.now()-t0>1500) return resolve(); setTimeout(tick,100); }; tick(); });
-    if(_pageLeaving){ _rlDiag('sdk_redirected'); return; }
-    if(dead()) return;
+    if(_pageLeaving) _rlDiag('sdk_redirected');
+    if(await gone('sdk')) return;
     _rlDiag('sdk_no_redirect');
   }
   if(gatePromise && _restockGateMayIntercept()){
     setPhase('wait_gate');
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,8000))]); }catch(e){}
-    if(dead()) return;
-    if(!(await _restockWaitGateOverlay(0))) return; // 顧客按登入離開本頁：返回後的最終頁才開啟
+    if(await gone('gate')) return;
+    if(!(await _restockWaitGateOverlay(0))) return; // 顧客按登入離開本頁：文件卸載後不再執行，返回後的最終頁才開啟
   }
-  if(dead()) return;
+  if(await gone('gate_overlay')) return;
   // 尚未登入：先等背景會員辨識（有界），避免先顯示登入入口又立即切換
   if(!_currentMemberSession() && gatePromise){
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,4000))]); }catch(e){}
-    if(dead()) return;
+    if(await gone('member')) return;
   }
   setPhase('wait_ref');
   const rr=_restockRefPromise ? await Promise.race([_restockRefPromise, new Promise(r=>setTimeout(()=>r({ ok:false, timeout:true }),6000))]) : { ok:false };
-  if(dead()) return; // 舊回應（成功、失敗、非 JSON 或逾時）在意圖失效後到達：不開啟、不標記、不記錄
+  if(await gone('ref')) return; // 舊回應（成功、失敗、非 JSON 或逾時）在意圖失效後到達：不開啟、不標記、不記錄
   const d=rr && rr.ok && rr.json && rr.json.success ? rr.json.data : null;
   const refState = !d ? 'error' : (d.found ? 'found' : 'not_available');
   if(!d) _restockLinkDiag.ref_fail=rr && rr.timeout ? 'timeout' : 'error';
   const ctx={ link, pid: d && d.found ? Number(d.product_id) : null, refState, resumed, tracked:false, shown:false };
+  it.ctx=ctx;
   // 登入／好友 Gate 或還原結果提示仍在畫面上（例如 LIFF 初始化較慢、Gate 在等待上限之後才出現）：
   // 不把本次通知降級成入口、不記為已開啟；等畫面關閉後接續（顧客按登入離開本頁 → 返回後接續）
   if(_restockSystemOverlay()){
     setPhase('wait_overlay');
     { const nw=document.getElementById('restockNotice'); if(nw && nw.dataset.intent===String(it.gen)) nw.remove(); } // 全畫面提示期間不另顯示「正在開啟」
-    if(!(await _restockWaitSystemOverlay(alive))){ if(!_pageLeaving) dead(); return; }
-    if(dead()) return;
+    if(!(await _restockWaitSystemOverlay(alive))){ dead(); return; }
+    if(await gone('overlay')) return;
   }
   // R54.4 RESTOCK_NOTICE_CART_ROUTING_REOPEN_FIX：目的畫面在真正開啟前才依「最新」購物車判斷（不用等待前的快照）；
   //   還原尚未結束時不判斷（不把還原中的購物車當成空的）——上方已等還原結束，這裡再確認一次。
   if(!_restockCartReady()){
     setPhase('wait_restore');
     if(!(await _restockWaitIdentityRestore(alive))){ dead(); return; }
-    if(dead()) return;
+    if(await gone('restore2')) return;
   }
   it.done=true;
+  ctx.sig=it.sig; // ALR2：已決定開啟之後，shown／displayed／cancelled 與開啟請求仍核對歸屬
   _restockListCtx=ctx;
   const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
   ctx.ms=_currentMemberSession()||null;
@@ -10959,31 +11219,43 @@ function _restockOpenCart(ctx, opts){
 }
 function _restockCartShown(ctx){
   if(!ctx || ctx.tracked) return;
+  ctx.tracked=true;
+  if(!_restockCtxMark(ctx, 'shown', 'shown')) return; // ALR2：已被取代 → 不寫 shown、不送開啟請求、不消耗登入接續紀錄
   _restockListPendingConsume();
-  ctx.tracked=true; ctx.shown=true;
-  _restockMarkState(ctx.link, 'shown'); _restockLinkDiag.phase='shown'; _rlDiag('cart_shown');
+  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlDiag('cart_shown');
   try{ if(ctx.pid && ctx.link && ctx.link.rt){ _restockLinkDiag.cart_tracked=(_restockLinkDiag.cart_tracked||0)+1; _restockTrackOpen(Number(ctx.pid)); } }catch(e){}
 }
 // 通知入口（延後）：按下當下才判斷目的地（還原中先等待；不把還原中的購物車當成空的）
+// ALR3：開窗之前完成有效性與歸屬檢查（入口開始、還原等待期間與結束後、開啟之前）；失效即停止，不先開畫面
 async function _restockEntryClick(ctx){
-  if(!_restockCartReady()){
-    try{ toast('正在確認購物車，請稍候…'); }catch(e){}
-    const ms=_currentMemberSession()||null;
-    if(!(await _restockWaitIdentityRestore(()=>(_currentMemberSession()||null)===ms))) return;
-  }
-  const dest=_restockDestFor(ctx);
-  _restockLinkDiag.dest=dest; _rlDiag('entry_dest_'+dest);
-  if(dest==='cart' && _restockOpenCart(ctx)) return;
-  openMyDemandsSheet({ restock:ctx });
+  if(!ctx) return;
+  if(ctx.entryBusy){ _rlDiag('entry_busy'); return; }
+  if(!_restockEntryValid(ctx, 'entry')){ if(ctx.entryDone) _rlDiag('entry_ignored_done'); return; }
+  ctx.entryBusy=true;
+  try{
+    if(!_restockCartReady()){
+      try{ toast('正在確認購物車，請稍候…'); }catch(e){}
+      _rlDiag('entry_wait_restore');
+      if(!(await _restockWaitIdentityRestore(()=>_restockEntryValid(ctx, 'entry_wait')))) return;
+      if(!_restockEntryValid(ctx, 'entry_wait')) return;
+    }
+    const dest=_restockDestFor(ctx); // 依當下最新購物車
+    if(!_restockEntryValid(ctx, 'entry_open')) return;
+    _restockLinkDiag.dest=dest; _rlDiag('entry_dest_'+dest);
+    ctx.entryDone=true;
+    if(dest==='cart' && _restockOpenCart(ctx)) return;
+    openMyDemandsSheet({ restock:ctx });
+  } finally { ctx.entryBusy=false; }
 }
 // 清單以目前會員的有效資料實際顯示後：記錄一次開啟（本次通知的商品），並結束登入接續
 function _restockListShown(st){
   const ctx=st && st.restock; if(!ctx) return;
-  _restockListPendingConsume();
   if(ctx.tracked) return;
   ctx.tracked=true;
+  if(!_restockCtxMark(ctx, 'shown', 'shown')) return; // ALR2：已被取代 → 不寫 shown、不送開啟請求、不消耗登入接續紀錄
+  _restockListPendingConsume();
   // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：實際顯示後才寫入去重紀錄（重新整理／返回／登入返回不再重複開啟）
-  ctx.shown=true; _restockMarkState(ctx.link, 'shown'); _restockLinkDiag.phase='shown'; _rlDiag('list_shown');
+  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlDiag('list_shown');
   try{ if(ctx.pid && ctx.link && ctx.link.rt){ _restockLinkDiag.list_tracked=(_restockLinkDiag.list_tracked||0)+1; _restockTrackOpen(Number(ctx.pid)); } }catch(e){}
 }
 function _restockHintTextFor(link){
@@ -13375,7 +13647,10 @@ if(POPUP_ENTRY_CONTEXT.entryContext!=='popup') loadGoogleMapsScript();
     const show=()=>{
       let arr=[]; try{ arr=JSON.parse(localStorage.getItem(_RL_DIAG_LS+LINE_STORE_ID)||'[]'); if(!Array.isArray(arr)) arr=[]; }catch(e){ arr=[]; }
       const fmt=(x)=>{ const t=new Date(Number(x.at)||0); const hh=String(t.getHours()).padStart(2,'0'), mm=String(t.getMinutes()).padStart(2,'0'), ss=String(t.getSeconds()).padStart(2,'0');
-        return `${t.getMonth()+1}/${t.getDate()} ${hh}:${mm}:${ss}｜${x.role}｜入口 ${x.entry}｜參數 ${x.flags||'-'}｜導覽 ${x.nav||'-'}｜階段 ${x.phase||'-'}${x.ref_fail?'｜對照 '+x.ref_fail:''}${x.fallback?'｜備援 '+x.fallback:''}\n  ${(x.stages||[]).join(' > ')}`; };
+        // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：版本（沒有＝舊版）、平台、環境、離頁狀態、停止原因、錯誤類型與生命週期事件
+        return `${t.getMonth()+1}/${t.getDate()} ${hh}:${mm}:${ss}｜${x.role}｜入口 ${x.entry}｜參數 ${x.flags||'-'}｜導覽 ${x.nav||'-'}｜階段 ${x.phase||'-'}${x.ref_fail?'｜對照 '+x.ref_fail:''}${x.fallback?'｜備援 '+x.fallback:''}`
+          +`\n  版本 ${x.ver||'舊版（無標記）'}｜平台 ${x.plat||'-'}｜環境 ${x.env||'-'}｜離頁 ${x.leave||'-'}｜停止 ${x.stop||'-'}${x.err?'｜錯誤 '+x.err:''}`
+          +`\n  ${(x.stages||[]).join(' > ')}${(x.lc&&x.lc.length)?'\n  生命週期 '+x.lc.join(' > '):''}`; };
       const txt=arr.length ? arr.slice().reverse().map(fmt).join('\n') : '（24 小時內沒有補貨通知開啟紀錄）';
       const el=document.createElement('div'); el.id='restockDiagPanel';
       el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:45vh;overflow:auto;background:#263238;color:#eceff1;border-radius:10px;padding:10px;font:12px/1.5 monospace;white-space:pre-wrap;box-shadow:0 4px 16px rgba(0,0,0,.3)';
