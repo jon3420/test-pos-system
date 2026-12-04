@@ -5,6 +5,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <meta name="theme-color" content="#06C755">
 <title>LINE 點餐</title>
+<script>
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX（ALR5）：補貨通知頁的公開資料提前併行讀取。
+//   只用在兩種補貨通知頁：LIFF 一次導向頁（條件與主程式 _restockLiffPrimary 相同）與帶外層通知參數的最終頁。
+//   文件仍在下載、解析主程式時，先送出「不依賴任何頁面狀態」的公開讀取：店家設定、菜單、營業行事曆、商品對照；
+//   一次導向頁另外開始載入 LIFF SDK。這裡只發出讀取、不寫任何儲存、不初始化 LIFF、不導向、不送 Analytics；
+//   結果由主程式在原本的時間點取用（店別不同、頁面種類不同或已取用過就不使用，改走原本的讀取）。
+(function(){
+  try{
+    var t0=Math.round(performance.now());
+    var path=String(location.pathname||'');
+    if(path==='/popup-order' || /\/popup-order\/?$/.test(path)) return;
+    var p=new URLSearchParams(location.search||'');
+    var has=function(ks){ for(var i=0;i<ks.length;i++){ if(p.has(ks[i])) return true; } return false; };
+    var kind='', store='', ref='';
+    if(p.has('liff.state')){
+      if(has(['recovery_token','recovery_handoff','cart_token','code','state','linepay','product_ref'])) return;
+      var st=String(p.get('liff.state')||''); var qi=st.indexOf('?'); if(qi<0) return;
+      var inner=new URLSearchParams(st.slice(qi+1).split('#')[0]);
+      if(!inner.has('product_ref') || inner.get('src')!=='restock') return;
+      kind='primary'; store=p.get('store_id') || String(inner.get('store_id')||'') || 'store_001';
+    } else {
+      if(p.get('src')!=='restock' || !p.has('product_ref')) return;
+      if(has(['recovery_token','recovery_handoff','cart_token','linepay','order_tok','popup_session'])) return;
+      kind='final'; store=p.get('store_id') || 'store_001';
+      ref=String(p.get('product_ref')||'').trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref)) ref='';
+    }
+    var E={ kind:kind, storeId:store, t0:t0, tm:[] };
+    var now=function(){ return Math.round(performance.now()); };
+    var get=function(u,o){ return fetch(u+(u.indexOf('?')>=0?'&':'?')+'store_id='+encodeURIComponent(store), Object.assign({ headers:{ 'Content-Type':'application/json' } }, o||{})); };
+    var timed=function(name, pr){ var s=now(); pr.then(function(){ E.tm.push(name+':'+s+'+'+(now()-s)+':ok'); }, function(){ E.tm.push(name+':'+s+'+'+(now()-s)+':err'); }); pr.catch(function(){}); return pr; };
+    E.shop=timed('e_shop', get('/api/line-shop',{ cache:'no-store' }).then(function(r){ return r.json(); }));
+    if(kind==='primary'){
+      E.sdk=timed('e_sdk', new Promise(function(res,rej){
+        if(window.liff) return res(window.liff);
+        var s=document.createElement('script'); s.src='https://static.line-scdn.net/liff/edge/2/sdk.js';
+        s.onload=function(){ res(window.liff); }; s.onerror=function(){ rej(new Error('LIFF SDK 載入失敗')); };
+        (document.head||document.documentElement).appendChild(s);
+      }));
+    } else {
+      E.menu=timed('e_menu', get('/api/line-menu').then(function(r){ return r.json(); }));
+      E.cal=timed('e_cal', get('/api/settings/business-calendar').then(function(r){ return r.json(); }).catch(function(){ return { success:false }; }));
+      if(ref){ E.ref=ref; E.refP=timed('e_ref', get('/api/product-demand/product-ref?ref='+encodeURIComponent(ref),{ cache:'no-store' }).then(function(x){ return x.json(); }).then(function(j){ return { ok:true, json:j }; }).catch(function(){ return { ok:false }; })); }
+    }
+    window.__rlEarly=E;
+  }catch(e){}
+})();
+</script>
 <style>
 :root{--g:#06C755;--gd:#00A344;--bg:#f5f5f5;--card:#fff;--text:#222;--sub:#888;--bd:#eee;--shadow:0 2px 10px rgba(0,0,0,.10);--r:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -816,7 +864,7 @@ const LINE_STORE_ID = new URLSearchParams(window.location.search).get('store_id'
 // R54.4 RESTOCK_ANDROID_LIFECYCLE_RESUME_FIX：固定版本標記（確認手機實際執行哪一版）、平台分類、LIFF／瀏覽器環境、
 //   生命週期事件（lc）、離頁狀態（leave）、停止原因（stop）與初始化錯誤類型（err）。只有原因碼，不含網址、識別或憑證；
 //   平台分類只供診斷，不作為任何權限、取消或去重判斷的依據。
-const RESTOCK_DIAG_VER='R54.4-C6.2-ALR4'; // R54.4 RESTOCK_NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX（ALR3：DEFERRED_ENTRY_SUPERSESSION_GUARD_FIX；ALR2：LATE_IDENTITY_SUPERSESSION_GUARD_FIX）
+const RESTOCK_DIAG_VER='R54.4-C6.2-ALR5'; // R54.4 RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX（ALR4：NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX；ALR3：DEFERRED_ENTRY_SUPERSESSION_GUARD_FIX；ALR2：LATE_IDENTITY_SUPERSESSION_GUARD_FIX）
 function _rlPlatform(){
   try{ const ua=String((navigator && navigator.userAgent) || ''); if(!ua) return 'unknown';
     if(/Android/i.test(ua)) return 'android';
@@ -825,7 +873,31 @@ function _rlPlatform(){
 }
 function _rlEnvBase(){ try{ return /\sLine\//i.test(String(navigator.userAgent||'')) ? 'line_ua' : 'web_ua'; }catch(e){ return 'unknown_ua'; } }
 const _restockLinkDiag={ role:_restockLiffPrimary?'liff_primary':'page', liff_init:0, shop_fetch:0, product_ref_fetch:0, product_open:0, url_cleanup:0, fallback:'', stages:[],
-  ver:RESTOCK_DIAG_VER, plat:_rlPlatform(), env:_rlEnvBase()+'/liff_unknown', lc:[], leave:'n', stop:'', err:'' };
+  ver:RESTOCK_DIAG_VER, plat:_rlPlatform(), env:_rlEnvBase()+'/liff_unknown', lc:[], leave:'n', stop:'', err:'', tm:[] };
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX（ALR5）：補貨通知開啟的階段計時
+//   - 單調時鐘：performance.now()（自「本頁文件開始載入」起算的毫秒，不受手機日期或校時影響）。只量同一份文件內的耗時；
+//     一次導向頁與最終頁各自一筆紀錄，不拼接成跨文件總耗時；也不涵蓋 LINE 開啟視窗之前、上一頁的時間。
+//   - 格式：「名稱:開始毫秒+耗時毫秒:結果」，最多 24 筆；只有固定的階段名稱與結果碼（ok／err／timeout／dead…），
+//     不含網址、授權碼、會員憑證、通知識別或購物車內容。結束時才記，與既有診斷一起寫入（不另外高頻寫入儲存）。
+//   - 「畫面開始出現」與「必要資料已就緒、可正常操作」分開：vis（商品頁顯示）、open（購物車／清單開始顯示）、
+//     shown（購物車摘要已顯示，或本人清單已以有效資料顯示）。
+// ══════════════════════════════════════════════════════════════════════
+const _rlSc=(function(){ try{ return Math.round(performance.now()); }catch(e){ return -1; } })(); // 主程式開始執行
+function _rlNow(){ try{ return Math.round(performance.now()); }catch(e){ return -1; } }
+function _rlTm(name, start, res){
+  try{ const a=_restockLinkDiag.tm; if(!Array.isArray(a) || a.length>=24) return;
+    const s=Math.round(Number(start)); const now=_rlNow();
+    a.push(String(name).slice(0,16)+':'+(s>=0?s:'-')+'+'+(s>=0&&now>=0?Math.max(0,now-s):'-')+(res?':'+String(res).slice(0,12):'')); }catch(e){}
+}
+function _rlTmAt(name, res){ _rlTm(name, _rlNow(), res); } // 時間點（耗時 0）
+// 文件載入摘要（只有毫秒與位元組數）：re 下載完成、di 文件解析完成、sc 主程式開始、tz 傳輸、ez 壓縮後、dz 解壓後大小
+function _rlNavSummary(){
+  try{ const n=(performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null; if(!n) return 'sc='+_rlSc;
+    const r=(x)=>Math.round(Number(x)||0);
+    let sdk=''; try{ const e=performance.getEntriesByType('resource').filter(x=>/static\.line-scdn\.net\/liff\//.test(x.name)).slice(-1)[0]; if(e) sdk=' sdk='+r(e.startTime)+'+'+r(e.responseEnd-e.startTime); }catch(e){}
+    return 'rs='+r(n.responseStart)+' re='+r(n.responseEnd)+' sc='+_rlSc+' di='+r(n.domInteractive)+' tz='+r(n.transferSize)+' ez='+r(n.encodedBodySize)+' dz='+r(n.decodedBodySize)+sdk; }catch(e){ return 'sc='+_rlSc; }
+}
 // LIFF 環境在 SDK 初始化（會員 Gate）結束後才取得；之前一律標示 liff_unknown
 function _rlEnvUpdate(){
   try{ const l=window.liff; let s='liff_none';
@@ -852,6 +924,8 @@ function _rlDiagPersist(){
     if(!_rlDiagId) _rlDiagId=now.toString(36)+Math.random().toString(36).slice(2,6);
     const rec={ id:_rlDiagId, at:now, role:d.role, entry:d.entry, flags:d.flags||'', nav:d.nav||'', phase:d.phase||'', ref_fail:d.ref_fail||'', fallback:d.fallback||'', stages:d.stages.slice(-20),
       ver:d.ver||'', plat:d.plat||'', env:d.env||'', leave:d.leave||'', stop:d.stop||'', err:d.err||'', lc:(d.lc||[]).slice(-14) }; // R54.4 ANDROID_LIFECYCLE_RESUME_FIX
+    // ALR5：階段計時與文件載入摘要（見 _rlTm）；提前讀取（e_*）的計時一併附上
+    try{ const ee=(window.__rlEarly && Array.isArray(window.__rlEarly.tm)) ? window.__rlEarly.tm.slice(0,6) : []; rec.tm=ee.concat((d.tm||[]).slice(-24)).slice(0,30); rec.nv=_rlNavSummary(); }catch(e){}
     const i=arr.findIndex(x=>x.id===_rlDiagId); if(i>=0) arr[i]=rec; else arr.push(rec);
     localStorage.setItem(k, JSON.stringify(arr.slice(-6)));
   }catch(e){}
@@ -1321,6 +1395,21 @@ function _getCheckoutParamsFromUrl(){
 }
 // 舊名稱保留（其他地方可能還在呼叫），內部改呼叫新函式，行為不變但邏輯集中一處。
 function _getCartTokenFromUrl(){ return _getCheckoutParamsFromUrl().cartToken || ''; }
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX（ALR5）：「會員身分已確定」訊號
+//   會員 Gate 依序做：LIFF 初始化 →（登入返回的）驗證 → 進站 Gate 判斷 → 背景會員辨識 → 歷史好友同步 → 好友狀態更新／引導 → Handoff 還原。
+//   補貨通知與本人資料只需要「這次是哪一位會員（或確定沒有會員）」，本機實測原本卻要等整段（含歷史好友同步）才接續。
+//   這裡在「背景會員辨識結束、歷史好友同步之前」發出訊號；以下情況不提前（維持等整段 Gate）：
+//     - 本頁帶 Handoff cart_token（還原在 Gate 內，且需要權威還原）；
+//     - 免登入的好友模式（friend_entry／friend_checkout／*_required：引導畫面在 Gate 後段才決定）；
+//     - checkout 模式剛完成登入返回自動驗證（Gate 後段會重新開啟結帳畫面）。
+//   _lineMemberIdentityP＝Promise.race(訊號, 整個 Gate)：最晚與整個 Gate 同時，不會比原本更晚；Gate 例外、沒有 LIFF ID、
+//   Gate 未啟用等提早結束的路徑，等同 Gate 結束。只供等待使用，不改變會員 Gate 本身的任何步驟或逾時。
+// ══════════════════════════════════════════════════════════════════════
+let _lineMemberIdentityP=null, _lineMemberIdentityGate=null, _lineMemberIdSig=null, _lineMemberIdResolve=null;
+function _lineMemberIdentitySignal(){ if(!_lineMemberIdSig) _lineMemberIdSig=new Promise((r)=>{ _lineMemberIdResolve=r; }); return _lineMemberIdSig; }
+function _lineMemberIdentitySettle(){ try{ _lineMemberIdentitySignal(); if(_lineMemberIdResolve) _lineMemberIdResolve(); }catch(e){} }
+function _lineMemberIdentityWait(gatePromise){ return (_lineMemberIdentityP && gatePromise && gatePromise===_lineMemberIdentityGate) ? _lineMemberIdentityP : gatePromise; }
 async function _initLineMemberGateFromShopData(d){
   _lineMemberGateConfig=_buildLineMemberGateConfig(d);
   const checkoutParams=_getCheckoutParamsFromUrl();
@@ -1370,6 +1459,12 @@ async function _initLineMemberGateFromShopData(d){
       if(passiveResult && passiveResult.ok){ _linkLineMemberContext('liff_auto_identify_success'); }
     }catch(e){ /* 被動辨識失敗絕不可阻擋點餐流程 */ }
   }
+  // ALR5：會員身分已確定（見 _lineMemberIdentityP）。歷史好友同步等後段步驟照舊執行，只是補貨通知與本人資料不再等它們。
+  try{
+    const _cbR=gateState && gateState.loginCallbackResult;
+    const _reopenCheckout=_lineMemberGateConfig.gate_mode==='checkout' && _cbR && _cbR.ok && _cbR.autoVerified;
+    if(!cartToken && !isFriendOnlyMode && !_reopenCheckout) _lineMemberIdentitySettle();
+  }catch(e){}
   // H1.4.10 HISTORICAL-FRIEND-FIRST-TOUCH：一次性、opportunistic backfill，
   // 補齊「早於 POS 會員系統就已加入官方帳號、但從未進過 LIFF」的歷史好友。
   // 不強制登入、失敗一律 fail-open，絕不阻擋點餐流程；函式內部本身已判斷
@@ -6498,11 +6593,15 @@ async function init(){
     try{ _pdStartConfigFetch(); }catch(e){}
     // C4.5：補貨通知直達的商品識別查詢與店家／菜單並行（不額外排隊、不阻擋首屏）
     try{ _restockStartRefFetch(); }catch(e){}
+    // ALR5：帶外層通知參數的最終頁，沿用文件開頭已提前送出的同一店別讀取（同一組 API、同一快取設定）；其他頁面照舊。
+    const _e1=_restockLink ? _rlEarlyTake('final') : null;
+    const _tFirst=_rlNow();
     const[sr,mr,bcr]=await Promise.all([
-      apiFetch('/api/line-shop',{cache:'no-store'}).then(r=>r.json()),
-      apiFetch('/api/line-menu').then(r=>r.json()),
-      apiFetch('/api/settings/business-calendar').then(r=>r.json()).catch(()=>({success:false}))
+      (_e1 && _e1.shop) || apiFetch('/api/line-shop',{cache:'no-store'}).then(r=>r.json()),
+      (_e1 && _e1.menu) || apiFetch('/api/line-menu').then(r=>r.json()),
+      (_e1 && _e1.cal) || apiFetch('/api/settings/business-calendar').then(r=>r.json()).catch(()=>({success:false}))
     ]);
+    if(_restockLink) _rlTm('first',_tFirst,_e1?'ok_e':'ok');
     bizCalendarList = (bcr && bcr.success && Array.isArray(bcr.data)) ? bcr.data : [];
     _shopRequestSucceeded = !!(sr && sr.success && sr.data);
     let _memberGateInitPromise=Promise.resolve(); // R54.4／MBV2-HF1-C3.1：作用域修正
@@ -6539,6 +6638,9 @@ async function init(){
       // R54.4／MBV2-HF1-C3.1：宣告移到 if(sr.success) 之前（見 init() 開頭）；原本宣告在本區塊內，
       // 區塊外的 await 取不到變數（ReferenceError 被 catch 吃掉），實際上從未等待。
       try{ _memberGateInitPromise=_initLineMemberGateFromShopData(shopData); }catch(e){}
+      // ALR5：會員身分已確定（見 _lineMemberIdentityP）——最晚與整個會員 Gate 結束同時；只用於補貨通知與本人資料的等待
+      try{ _lineMemberIdentityGate=_memberGateInitPromise; _lineMemberIdentityP=Promise.race([_lineMemberIdentitySignal(), Promise.resolve(_memberGateInitPromise).catch(()=>{})]);
+        if(_restockLink){ const tg=_rlNow(); _lineMemberIdentityP.then(()=>_rlTm('gate_id',tg,_currentMemberSession()?'member':'none')); Promise.resolve(_memberGateInitPromise).then(()=>_rlTm('gate',tg,'ok'),()=>_rlTm('gate',tg,'err')); } }catch(e){}
       // C4.5：直達參數的網址整理放在會員 Gate（含 liff.init()）結束之後（LINE 官方：URL 變更須在 liff.init() 完成後）
       //       進站登入畫面顯示中時延到畫面關閉（顧客按 LINE 登入離開本頁時，返回網址仍保留直達參數）。
       try{ if(_restockLink) Promise.resolve(_memberGateInitPromise).catch(()=>{}).then(()=>_restockWaitGateOverlay(0)).then((ok)=>{ if(ok && !_pageLeaving) _restockCleanupUrl(); }); }catch(e){}
@@ -6668,7 +6770,9 @@ async function init(){
     buildCats();renderMenu();
     // hotfix22-F：還原永久保留的購物車（不設 24hr 到期），需在 allProducts/日期時段/付款方式
     // 都已建立好之後執行，才能正確重新驗證商品是否仍存在、日期時段是否仍合法。
+    const _tRc=_rlNow();
     await restoreCart();
+    if(_restockLink) _rlTm('cart_rst',_tRc,'ok');
     // H1.4.10 Phase 4B：既有正常 restoreCart() 已完成，現在才等 LINE 會員
     // Gate（含 Phase 1 Passive Identify）初始化完成，接著才觸發 Recovery
     // bootstrap——這樣如果這次是 Recovery 連結，它的還原結果會是最後、
@@ -6694,6 +6798,7 @@ async function init(){
     })();
     document.getElementById('loading').style.display='none';
     document.getElementById('content').style.display='block';
+    if(_restockLink) _rlTmAt('vis','ok'); // ALR5：商品頁開始顯示
     // R54.4／MBV2-HF1-C4：商品直達（背景執行，不阻擋首屏；不改購物車、姓名、日期、取餐方式）
     _restockRunDeepLink(_memberGateInitPromise); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：接住非同步例外（見 _restockRunDeepLink）
     renderLastOrderCard();
@@ -9098,12 +9203,14 @@ async function _initProductDemand(gatePromise){
   if(_pdIdentityOk && _currentMemberSession()) early=_pdReloadMine();
   _refreshAllDemandRows();
   // 需要的會員驗證（LINE 會員 Gate 初始化／登入導回處理）完成後，再確認 session 並處理登入導回恢復
-  try{ await gatePromise; }catch(e){}
+  // ALR5：本人資料只等「會員身分已確定」（_lineMemberIdentityWait：最晚與整個 Gate 同時）；登入導回恢復仍等整個 Gate 結束。
+  try{ await _lineMemberIdentityWait(gatePromise); }catch(e){}
   _pdIdentityOk=true;
   if(early){ try{ await early; }catch(e){} }
   const ms=_currentMemberSession();
   if(ms && (_pdMineSettledFor!==ms || _pdMineState==='error')) await _pdReloadMine();
   else _refreshAllDemandRows();
+  try{ await gatePromise; }catch(e){}
   try{ await _pdCfgPromise; }catch(e){} // 恢復表單需要確認入口條件
   _tryResumePendingDemand();
   if(_pdPendingGet() && !_pdResumeDone) _startPendingWatch();
@@ -10395,6 +10502,10 @@ function _restockNotice(text){
 }
 let _restockDeepLinkDone=false;
 let _restockRefPromise=null;
+// ALR5：取用文件開頭提前送出的公開讀取（見 <head> 的 window.__rlEarly）。只有頁面種類與店別都相符時才用，每一項只取用一次。
+function _rlEarlyTake(kind){
+  try{ const e=window.__rlEarly; if(!e || e.kind!==kind || e.storeId!==LINE_STORE_ID || e.taken) return null; e.taken=true; return e; }catch(e){ return null; }
+}
 // C4.5：一次導向頁的處理（見 _restockLiffPrimary）。回傳 true＝SDK 已導向，本頁不再初始化。
 function _restockMemoLiffInit(liff){
   // 同一頁面只真正執行一次 liff.init()（之後會員 Gate 再呼叫時沿用同一個 Promise）
@@ -10408,24 +10519,37 @@ async function _restockLiffPrimaryRedirect(){
   const loadingText=(t)=>{ try{ const el=document.querySelector('#loading p'); if(el) el.textContent=t; }catch(e){} };
   loadingText('正在開啟通知的商品…');
   const withTimeout=(pr,ms,code)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error(code)),ms))]);
+  // ALR5：店家設定（取得 LIFF ID）與 LIFF SDK 載入互不依賴——同時開始，SDK 不再排在店家設定之後。
+  //   文件開頭已提前送出的同一店別讀取（window.__rlEarly）直接沿用，不重複讀取（也不重試：失敗時與原本相同，改在本頁顯示）。
+  //   逾時規則不變：店家設定 8 秒、SDK 在取得 LIFF ID 後 8 秒、初始化 10 秒，都從原本的時間點起算。
+  const early=_rlEarlyTake('primary');
+  const sdkLoad=()=>(window.LineMemberGate && typeof LineMemberGate.loadLiffSdk==='function') ? LineMemberGate.loadLiffSdk() : _popupRecoveryLiffSdkPromise();
+  const tShop=_rlNow(), tSdk=_rlNow();
+  let sdkP=null;
   try{
     _restockLinkDiag.shop_fetch++;
-    const sr=await withTimeout(apiFetch('/api/line-shop',{cache:'no-store'}).then(r=>r.json()),8000,'shop_timeout');
+    const shopP=(early && early.shop) || apiFetch('/api/line-shop',{cache:'no-store'}).then(r=>r.json());
+    sdkP=(early && early.sdk) ? early.sdk : Promise.resolve().then(sdkLoad);
+    sdkP.then(()=>_rlTm('sdk',tSdk,early&&early.sdk?'ok_e':'ok'),()=>_rlTm('sdk',tSdk,'err')); sdkP.catch(()=>{});
+    let sr;
+    try{ sr=await withTimeout(shopP,8000,'shop_timeout'); _rlTm('shop',tShop,early&&early.shop?'ok_e':'ok'); }catch(e1){ _rlTm('shop',tShop,'err'); throw e1; }
     const liffId=sr && sr.success && sr.data && sr.data.line_member_liff_id;
     if(!liffId) throw new Error('liff_not_configured');
-    const sdk=(window.LineMemberGate && typeof LineMemberGate.loadLiffSdk==='function') ? LineMemberGate.loadLiffSdk() : _popupRecoveryLiffSdkPromise();
-    const liff=await withTimeout(sdk,8000,'sdk_timeout');
+    const liff=await withTimeout(sdkP,8000,'sdk_timeout');
     if(!liff || typeof liff.init!=='function') throw new Error('sdk_unavailable');
     _restockMemoLiffInit(liff);
     _restockLinkDiag.liff_init++; _rlDiag('liff_init');
-    await withTimeout(liff.init({ liffId }),10000,'init_timeout');
+    const tInit=_rlNow();
+    try{ await withTimeout(liff.init({ liffId }),10000,'init_timeout'); _rlTm('liffinit',tInit,'ok'); }catch(e2){ _rlTm('liffinit',tInit,'err'); throw e2; }
     _rlDiag('liff_init_done');
     // SDK 完成初始化後會導向最終頁；等待離開本頁（最多 3 秒）
+    const tLeave=_rlNow();
     const left=await new Promise((resolve)=>{
       if(_pageLeaving) return resolve(true);
       const t0=Date.now();
       const iv=setInterval(()=>{ if(_pageLeaving){ clearInterval(iv); resolve(true); } else if(Date.now()-t0>3000){ clearInterval(iv); resolve(false); } },50);
     });
+    _rlTm('redirect',tLeave,left?'left':'none');
     if(left){ _rlDiag('primary_redirected'); return true; }
     throw new Error('no_redirect');
   }catch(e){
@@ -10440,8 +10564,12 @@ function _restockStartRefFetch(){
   if(_restockRefPromise || !_restockLink || _restockLink.invalid || !_restockLink.ref) return;
   if(_pageNeedsIdentityRestore() && !_identityRestore.ended) return; // 還原優先：還原流程結束後（_initRestockDeepLink 接續時）才讀取
   _restockLinkDiag.product_ref_fetch++; _rlDiag('product_ref_fetch');
-  _restockRefPromise=apiFetch('/api/product-demand/product-ref?ref='+encodeURIComponent(_restockLink.ref),{cache:'no-store'})
+  // ALR5：文件開頭已提前送出同一店別、同一商品對照 → 沿用（每頁只取用一次）；否則照原本讀取
+  let e=null; try{ const x=window.__rlEarly; if(x && x.kind==='final' && x.refP && !x.refTaken && x.ref===_restockLink.ref && x.storeId===LINE_STORE_ID){ x.refTaken=true; e=x; } }catch(e2){ e=null; }
+  const tR=_rlNow();
+  _restockRefPromise=e ? e.refP : apiFetch('/api/product-demand/product-ref?ref='+encodeURIComponent(_restockLink.ref),{cache:'no-store'})
     .then(x=>x.json()).then(j=>({ ok:true, json:j })).catch(()=>({ ok:false }));
+  _restockRefPromise.then((r)=>_rlTm('ref',tR,(r && r.ok ? 'ok' : 'err')+(e?'_e':'')));
 }
 // ── R54.4／MBV2-HF1-C5.1：本次頁面載入屬於「同一次開啟的延續」還是「使用者新的一次開啟」──
 //   reload／back_forward（重新整理、返回）與 LINE 登入返回（line_gate_return，或 LIFF 登入回呼的 code＋liffClientId）
@@ -10971,7 +11099,7 @@ async function _initRestockDeepLink(gatePromise){
   const ms0=_currentMemberSession()||null;
   const it={ gen:++_restockOpenGenSeq, ms0, lastMs:ms0, memberChanged:false, cancelled:false, done:false, phase:'start', link, attemptSet:false };
   _restockOpenIntent=it;
-  _restockLinkDiag.stop=''; _rlDiag('init_start'); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：通知初始化開始（之後 attempt_new／attempt_continue、停止原因）
+  _restockLinkDiag.stop=''; _rlTmAt('dl_start','ok'); _rlDiag('init_start'); // R54.4 ANDROID_LIFECYCLE_RESUME_FIX（ALR5：dl_start＝通知流程開始）：通知初始化開始（之後 attempt_new／attempt_continue、停止原因）
   _restockWatchMember(it);
   const setPhase=(ph)=>{ it.phase=ph; _restockLinkDiag.phase=ph; _rlDiag(ph); };
   const showWaiting=()=>{ _restockNotice('正在開啟你的補貨登記…'); const n0=document.getElementById('restockNotice'); if(n0) n0.dataset.intent=String(it.gen); };
@@ -10997,7 +11125,9 @@ async function _initRestockDeepLink(gatePromise){
     for(;;){
       if(!(_pageLeaving && _restockIntentValid(it))) break;
       _restockLinkDiag.stop='leaving'; _rlDiag('suspend_'+where);
+      const tSu=_rlNow(); // ALR5：離頁暫停的實際時間
       await _pageLifeWaitResume();
+      _rlTm('susp_'+where,tSu,'resume');
       if(_restockLinkDiag.stop==='leaving') _restockLinkDiag.stop='';
       _rlDiag('resume_'+where);
     }
@@ -11043,7 +11173,9 @@ async function _initRestockDeepLink(gatePromise){
     if(nk==='need_v2'){
       setPhase('wait_digest');
       const P = cbOuterPath ? _restockOuterCbP : (_restockLiffCb && _restockLiffCb.cbP);
+      const tDg=_rlNow();
       try{ const v=String(await Promise.race([P, new Promise(r=>setTimeout(()=>r(''),1500))])||''); if(v.indexOf('v2:')===0) _restockCbV2=v; }catch(e){}
+      _rlTm('w_digest',tDg,_restockCbV2?'v2':'none');
       if(await gone('digest')){ _rlDiag('cancelled_during_digest'); finishEarlyCancel(); return; }
       nk=navFn(link, true);
       _restockNavKind=nk;
@@ -11071,7 +11203,9 @@ async function _initRestockDeepLink(gatePromise){
   // Recovery／Handoff 還原優先：不同時開啟清單；還原流程結束後接續（原本在這裡直接 return，之後不再接續）
   if(_identityRestore.pending){
     setPhase('wait_restore');
-    if(!(await _restockWaitIdentityRestore(alive))){ dead(); return; }
+    const tRs=_rlNow();
+    if(!(await _restockWaitIdentityRestore(alive))){ _rlTm('w_restore',tRs,'dead'); dead(); return; }
+    _rlTm('w_restore',tRs,'ok');
     if(await gone('restore')) return;
   }
   showWaiting();
@@ -11081,26 +11215,40 @@ async function _initRestockDeepLink(gatePromise){
   //   R54.4 ANDROID_LIFECYCLE_RESUME_FIX：離頁訊號後文件仍在（沒有真的導向）→ 恢復後本頁接續，不再停在 pending。
   if(link.via==='liff_state' && gatePromise){
     setPhase('wait_sdk');
+    const tSd=_rlNow();
     try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,10000))]); }catch(e){}
+    _rlTm('w_sdk',tSd,'ok');
+    const tOb=_rlNow();
     await new Promise((resolve)=>{ const t0=Date.now(); const tick=()=>{ if(_pageLeaving || Date.now()-t0>1500) return resolve(); setTimeout(tick,100); }; tick(); });
+    _rlTm('w_sdk_obs',tOb,_pageLeaving?'left':'stay');
     if(_pageLeaving) _rlDiag('sdk_redirected');
     if(await gone('sdk')) return;
     _rlDiag('sdk_no_redirect');
   }
+  // ALR5：以下兩段會員等待改等「會員身分已確定」（_lineMemberIdentityWait：最晚與整個 Gate 同時），上限 8 秒／4 秒不變；
+  //   進站 Gate 畫面（登入／好友）在身分確定時已同步顯示，之後仍由 _restockWaitGateOverlay／_restockSystemOverlay 等它關閉。
+  const idWait=_lineMemberIdentityWait(gatePromise);
+  const timedWait=async(name, pr, ms)=>{ const t=_rlNow(); let to=false;
+    try{ await Promise.race([Promise.resolve(pr).catch(()=>{}), new Promise(r=>setTimeout(()=>{ to=true; r(); },ms))]); }catch(e){}
+    _rlTm(name,t,to?'timeout':(_currentMemberSession()?'member':'none')); };
   if(gatePromise && _restockGateMayIntercept()){
     setPhase('wait_gate');
-    try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,8000))]); }catch(e){}
+    await timedWait('w_gate', idWait, 8000);
     if(await gone('gate')) return;
+    const tOv=_rlNow();
     if(!(await _restockWaitGateOverlay(0))) return; // 顧客按登入離開本頁：文件卸載後不再執行，返回後的最終頁才開啟
+    if(_rlNow()-tOv>=50) _rlTm('w_gate_ov',tOv,'ok');
   }
   if(await gone('gate_overlay')) return;
   // 尚未登入：先等背景會員辨識（有界），避免先顯示登入入口又立即切換
   if(!_currentMemberSession() && gatePromise){
-    try{ await Promise.race([Promise.resolve(gatePromise).catch(()=>{}), new Promise(r=>setTimeout(r,4000))]); }catch(e){}
+    await timedWait('w_member', idWait, 4000);
     if(await gone('member')) return;
   }
   setPhase('wait_ref');
+  const tRef=_rlNow();
   const rr=_restockRefPromise ? await Promise.race([_restockRefPromise, new Promise(r=>setTimeout(()=>r({ ok:false, timeout:true }),6000))]) : { ok:false };
+  _rlTm('w_ref',tRef,rr && rr.timeout ? 'timeout' : (rr && rr.ok ? 'ok' : 'err'));
   if(await gone('ref')) return; // 舊回應（成功、失敗、非 JSON 或逾時）在意圖失效後到達：不開啟、不標記、不記錄
   const d=rr && rr.ok && rr.json && rr.json.success ? rr.json.data : null;
   const refState = !d ? 'error' : (d.found ? 'found' : 'not_available');
@@ -11112,14 +11260,18 @@ async function _initRestockDeepLink(gatePromise){
   if(_restockSystemOverlay()){
     setPhase('wait_overlay');
     { const nw=document.getElementById('restockNotice'); if(nw && nw.dataset.intent===String(it.gen)) nw.remove(); } // 全畫面提示期間不另顯示「正在開啟」
-    if(!(await _restockWaitSystemOverlay(alive))){ dead(); return; }
+    const tOv2=_rlNow();
+    if(!(await _restockWaitSystemOverlay(alive))){ _rlTm('w_overlay',tOv2,'dead'); dead(); return; }
+    _rlTm('w_overlay',tOv2,'ok');
     if(await gone('overlay')) return;
   }
   // R54.4 RESTOCK_NOTICE_CART_ROUTING_REOPEN_FIX：目的畫面在真正開啟前才依「最新」購物車判斷（不用等待前的快照）；
   //   還原尚未結束時不判斷（不把還原中的購物車當成空的）——上方已等還原結束，這裡再確認一次。
   if(!_restockCartReady()){
     setPhase('wait_restore');
-    if(!(await _restockWaitIdentityRestore(alive))){ dead(); return; }
+    const tRs2=_rlNow();
+    if(!(await _restockWaitIdentityRestore(alive))){ _rlTm('w_restore2',tRs2,'dead'); dead(); return; }
+    _rlTm('w_restore2',tRs2,'ok');
     if(await gone('restore2')) return;
   }
   it.done=true;
@@ -11128,16 +11280,17 @@ async function _initRestockDeepLink(gatePromise){
   const n=document.getElementById('restockNotice'); if(n && n.dataset.intent===String(it.gen)) n.remove();
   ctx.ms=_currentMemberSession()||null;
   const dest=_restockDestFor(ctx);
+  _rlTmAt('dest',dest); // ALR5
   _restockLinkDiag.dest=dest; _rlDiag('dest_'+dest);
   // 購物車已由必要流程（例如購物車還原）開在摘要階段、顧客沒有自行操作：直接在目前的購物車加上提示（不重開、不切換畫面）
   if(dest==='cart' && !it.userActed && _restockCartShowingSummary() && !_restockOtherScreenOpen()){
     setPhase('showing'); _restockOpenCart(ctx, { attach:true }); return;
   }
   // 顧客正在操作其他畫面，或等待期間已自行開關購物車／商品詳情：不搶畫面，改顯示入口（按下當下再判斷目的地）
-  if(_restockScreenBusy() || it.userActed){ setPhase('deferred'); if(it.userActed) _rlDiag('user_acted'); _restockNoticeWithList('你有一則補貨通知。', ctx); return; }
+  if(_restockScreenBusy() || it.userActed){ _rlTmAt('deferred','entry'); setPhase('deferred'); if(it.userActed) _rlDiag('user_acted'); _restockNoticeWithList('你有一則補貨通知。', ctx); return; }
   setPhase('showing');
   if(dest==='cart'){ _restockOpenCart(ctx); return; }
-  _restockLinkDiag.list_open=(_restockLinkDiag.list_open||0)+1; _rlDiag('list_open');
+  _restockLinkDiag.list_open=(_restockLinkDiag.list_open||0)+1; _rlTmAt('open','list'); _rlDiag('list_open');
   openMyDemandsSheet({ restock:ctx });
 }
 // ══════════════════════════════════════════════════════════════════════
@@ -11213,7 +11366,7 @@ function _restockOpenCart(ctx, opts){
   }
   _restockCartNoteSync();
   if(!_restockCartShowingSummary()){ _restockCartNoteClear(); return false; } // 未實際顯示：不標記、不記錄
-  _restockLinkDiag.cart_open=(_restockLinkDiag.cart_open||0)+1; _rlDiag(opts.attach ? 'cart_attach' : 'cart_open');
+  _restockLinkDiag.cart_open=(_restockLinkDiag.cart_open||0)+1; _rlTmAt('open',opts.attach?'cart_at':'cart'); _rlDiag(opts.attach ? 'cart_attach' : 'cart_open');
   _restockCartShown(ctx);
   return true;
 }
@@ -11222,7 +11375,7 @@ function _restockCartShown(ctx){
   ctx.tracked=true;
   if(!_restockCtxMark(ctx, 'shown', 'shown')) return; // ALR2：已被取代 → 不寫 shown、不送開啟請求、不消耗登入接續紀錄
   _restockListPendingConsume();
-  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlDiag('cart_shown');
+  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlTmAt('shown','cart'); _rlDiag('cart_shown');
   try{ if(ctx.pid && ctx.link && ctx.link.rt){ _restockLinkDiag.cart_tracked=(_restockLinkDiag.cart_tracked||0)+1; _restockTrackOpen(Number(ctx.pid)); } }catch(e){}
 }
 // 通知入口（延後）：按下當下才判斷目的地（還原中先等待；不把還原中的購物車當成空的）
@@ -11255,7 +11408,7 @@ function _restockListShown(st){
   if(!_restockCtxMark(ctx, 'shown', 'shown')) return; // ALR2：已被取代 → 不寫 shown、不送開啟請求、不消耗登入接續紀錄
   _restockListPendingConsume();
   // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：實際顯示後才寫入去重紀錄（重新整理／返回／登入返回不再重複開啟）
-  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlDiag('list_shown');
+  ctx.shown=true; _restockLinkDiag.phase='shown'; _restockLinkDiag.stop='done'; _rlTmAt('shown','list'); _rlDiag('list_shown');
   try{ if(ctx.pid && ctx.link && ctx.link.rt){ _restockLinkDiag.list_tracked=(_restockLinkDiag.list_tracked||0)+1; _restockTrackOpen(Number(ctx.pid)); } }catch(e){}
 }
 function _restockHintTextFor(link){
@@ -12400,7 +12553,11 @@ function wireFulfillmentLifecycleRefresh(){
   if(window._lifecycleWired) return false;
   window._lifecycleWired=true;
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') requestShopStatusRefresh(); });
-  window.addEventListener('pageshow', ()=>{ requestShopStatusRefresh(); });
+  // R54.4 ALR5：初始化在 load 事件之前就完成時（首屏讀取已提前併行，較常發生），本次文件載入「自己的」第一個 pageshow
+  //   （PageTransitionEvent，persisted=false）不是回到前景：首屏的店家設定剛讀取完成，不再重讀一次。
+  //   只略過這一個事件；之後的 pageshow（含 bfcache 返回 persisted=true）、visibilitychange、focus 照舊刷新。
+  let _skipLoadPageshow=document.readyState!=='complete';
+  window.addEventListener('pageshow', (e)=>{ if(_skipLoadPageshow && e && e.persisted===false){ _skipLoadPageshow=false; return; } _skipLoadPageshow=false; requestShopStatusRefresh(); });
   // H1.4.11.2（需求文件二）：補上 window focus——部分瀏覽器/LIFF WebView 環境下，
   // 使用者從背景切回前景時不一定會可靠觸發 visibilitychange 或 pageshow（各家實作
   // 不一致），focus 是第三個常見的「使用者回到這個分頁」訊號，一樣委派同一個
@@ -13650,8 +13807,11 @@ if(POPUP_ENTRY_CONTEXT.entryContext!=='popup') loadGoogleMapsScript();
         // R54.4 ANDROID_LIFECYCLE_RESUME_FIX：版本（沒有＝舊版）、平台、環境、離頁狀態、停止原因、錯誤類型與生命週期事件
         return `${t.getMonth()+1}/${t.getDate()} ${hh}:${mm}:${ss}｜${x.role}｜入口 ${x.entry}｜參數 ${x.flags||'-'}｜導覽 ${x.nav||'-'}｜階段 ${x.phase||'-'}${x.ref_fail?'｜對照 '+x.ref_fail:''}${x.fallback?'｜備援 '+x.fallback:''}`
           +`\n  版本 ${x.ver||'舊版（無標記）'}｜平台 ${x.plat||'-'}｜環境 ${x.env||'-'}｜離頁 ${x.leave||'-'}｜停止 ${x.stop||'-'}${x.err?'｜錯誤 '+x.err:''}`
-          +`\n  ${(x.stages||[]).join(' > ')}${(x.lc&&x.lc.length)?'\n  生命週期 '+x.lc.join(' > '):''}`; };
-      const txt=arr.length ? arr.slice().reverse().map(fmt).join('\n') : '（24 小時內沒有補貨通知開啟紀錄）';
+          +`\n  ${(x.stages||[]).join(' > ')}${(x.lc&&x.lc.length)?'\n  生命週期 '+x.lc.join(' > '):''}`
+          // ALR5：本頁計時（毫秒，自本頁開始載入起算；不含 LINE 開啟視窗前與上一頁的時間）
+          +(x.nv?`\n  文件 ${x.nv}`:'')+((x.tm&&x.tm.length)?`\n  計時 ${x.tm.join(' ')}`:''); };
+      const head='（計時為各頁自本頁開始載入起算的毫秒；一次導向頁與最終頁分開記錄，不含 LINE 開啟視窗前的時間）';
+      const txt=arr.length ? head+'\n'+arr.slice().reverse().map(fmt).join('\n') : '（24 小時內沒有補貨通知開啟紀錄）';
       const el=document.createElement('div'); el.id='restockDiagPanel';
       el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:45vh;overflow:auto;background:#263238;color:#eceff1;border-radius:10px;padding:10px;font:12px/1.5 monospace;white-space:pre-wrap;box-shadow:0 4px 16px rgba(0,0,0,.3)';
       el.innerHTML='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;font-family:sans-serif"><b style="flex:1">補貨通知開啟診斷碼</b><button type="button" id="restockDiagCopy" style="border:0;border-radius:6px;padding:4px 10px">複製</button><button type="button" id="restockDiagClose" style="border:0;border-radius:6px;padding:4px 10px">關閉</button></div><div id="restockDiagText"></div>';

@@ -1,0 +1,6076 @@
+{
+ "round": "R54.4／MBV2-HF1-C6.2 R54_4_MBV2_HF1_C6_2_RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX",
+ "diag_version_marker": "R54.4-C6.2-ALR5",
+ "status": "stopped at delivery review; not deployed; no real-device timing; no real LINE notification; no LINE Pay/Sandbox; no production data; C6.3 not started",
+ "baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_NOTICE_REUSE_STALE_HANDLER_CLEANUP_FIX_APP_ROOT.zip",
+  "source": "re-attached this round (/mnt/user-data/uploads)",
+  "sha256": "4954890193598e70e084700cd9e7892bd478b4a4112e61e7f14c56aa9e1bf5e4",
+  "bytes": 39386336,
+  "files": 1526,
+  "zip_entries": 1622,
+  "dir_entries": 96,
+  "path_safety": "no absolute, .., backslash, drive letter, symlink or duplicate entries; testzip ok",
+  "manifest": "1523 entries + 3 self references; every size and sha256 matched; no unlisted or missing files",
+  "docs_read": [
+   "00_FINAL_REPORT.md",
+   "01_TEST_RESULTS.json",
+   "02_FILE_MANIFEST.json",
+   "03_OPS_ROLLBACK_GUIDE.md"
+  ]
+ },
+ "videos": {
+  "android": {
+   "file": "6efc1561-c061-4bab-90de-a3cd6a764dc4.mp4",
+   "received": true,
+   "duration_s": 52.55,
+   "size": "720x1594",
+   "cart_case": "tap ~5.5s; loading 6.5-10.0; \"正在開啟通知的商品\" 10.0-11.0; loading 11.5-14.5; product page 15.0; cart sheet 18.5 (cart bar already showed 6)",
+   "list_case": "tap ~31.5s; loading 32.5-34.5; \"正在開啟\" 35.0-36.0; loading 36.5-38.5; page and list together 39.0"
+  },
+  "iphone": {
+   "file": "818054327.063573.mp4",
+   "received": true,
+   "duration_s": 18.82,
+   "size": "590x1280",
+   "cart_case": "tap ~1.0s; loading 2.5; \"正在開啟\" 3.0-4.0; loading 4.5; page and cart together 5.0",
+   "list_case": "tap ~11.5s; \"正在開啟\" 12.5-13.0; loading 13.5; list 14.0"
+  },
+  "method": "ffmpeg frames every 0.5 s with timecode overlay; estimates ±0.5 s; diagnostic version not visible; device conditions not verified equal"
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "browser": "local Google Chrome via Playwright 1.65 (headless)",
+  "timezone": "Asia/Taipei",
+  "clock": "server/DB/browser share one test clock (Taipei D 11:00); all durations measured with monotonic clocks (Node process.hrtime; page performance.now)"
+ },
+ "controlled_boundaries": [
+  "LINE SDK stand-in (primary->secondary redirect, delays, abort)",
+  "LINE-platform backend stand-ins: /api/line-member/verify, /friend-state, /authoritative-friend-sync",
+  "other /api/* go to the real test server with added delay / hold / failure only",
+  "Recovery resolve-target/restore stand-in responses (T6)",
+  "lifecycle events dispatched (T10)",
+  "same-device cart change via the page's own cart functions (T8)",
+  "newer open record written to sessionStorage (T9b)",
+  "CPU throttling 4x and 1.5 MB/s network (performance profile lab_android)"
+ ],
+ "acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.js",
+  "final": {
+   "baseline_alr4": {
+    "pass": 25,
+    "fail": 5,
+    "items": [
+     {
+      "ok": true,
+      "name": "T1 [BR][ST][REQ][DB][EV][INIT][NET] 已登入、購物車有通知商品 4 份：一次導向後開購物車摘要 1 次、維持 4 份；開啟請求／點擊（會員）／view_cart 各 1；一次導向頁 liff.init 1、店家設定與 SDK 各讀 1 次；最終頁首屏前店家／菜單／行事曆／商品對照各 1 次 [G]",
+      "detail": "{\"cart\":true,\"stage\":\"cart\",\"qty\":{\"921\":4},\"opens\":1,\"track\":[{\"ok\":\"9475fe484a71420290afc51c8b5cd942\",\"m\":true}],\"clicks\":1,\"member\":[true],\"vc\":1,\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /api/config/maps-browser-key\":1,\"primary /liff/edge/2/sdk.js\":1,\"final /api/product-demand/config\":1,\"final /api/product-demand/product-ref\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"first\":{\"shop\":1,\"menu\":1,\"cal\":1,\"ref\":1,\"vis\":205.8000000002794},\"e2e\":{\"primary_text\":106,\"primary_replace\":336,\"final_doc\":377,\"visible\":547,\"cart_dom\":561,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T2 [BR][ST][REQ][DB][EV] 未加入：開「我的補貨登記」並置頂通知商品，本人資料已就緒（list_shown）；點擊 1（會員）；無 view_cart [G]",
+      "detail": "{\"list\":true,\"pin\":921,\"rows\":1,\"mine\":\"ready\",\"opens\":1,\"clicks\":1,\"track\":1}"
+     },
+     {
+      "ok": false,
+      "name": "T3a [BR][ST][REQ][DB] Gate entry、session 過期：會員驗證完成後，購物車摘要在 1.5 秒內開啟——不等仍在進行的歷史好友同步；只開 1 次、點擊 1 次且歸屬會員 [N]",
+      "detail": "{\"idOk\":true,\"gap\":null,\"tId\":430,\"tShown\":null,\"heldFriendSync\":true,\"before\":{\"cart\":false,\"stage\":\"cart\",\"list\":false,\"pin\":0,\"mine\":\"none\"},\"opens\":1,\"clicks\":1,\"member\":[true],\"track\":[{\"ok\":\"1a4086674ccc46189dd8eb5da7bd34e8\",\"m\":true},{\"ok\":\"1a4086674ccc46189dd8eb5da7bd34e8\",\"m\":true}],\"tm\":null}"
+     },
+     {
+      "ok": false,
+      "name": "T3b [BR][ST][REQ][DB] Gate entry、session 過期：會員驗證完成後，本人清單（資料已就緒）在 1.5 秒內開啟——不等仍在進行的歷史好友同步；只開 1 次、點擊 1 次且歸屬會員 [N]",
+      "detail": "{\"idOk\":true,\"gap\":null,\"tId\":370,\"tShown\":null,\"heldFriendSync\":true,\"before\":{\"cart\":false,\"stage\":\"cart\",\"list\":false,\"pin\":0,\"mine\":\"none\"},\"opens\":1,\"clicks\":1,\"member\":[true],\"track\":[{\"ok\":\"f5d24481099a4523b4a2d550a7c368d7\",\"m\":true}],\"tm\":null}"
+     },
+     {
+      "ok": true,
+      "name": "T4a [BR][ST][REQ][DB] Gate entry、驗證回應暫停 2.5 秒：期間不開窗、不記錄；驗證完成後開購物車 1 次，點擊歸屬會員（沒有匿名開啟請求） [G]",
+      "detail": "{\"mid\":{\"cart\":false,\"opens\":0,\"wait\":[\"init_start\",\"attempt_new\",\"wait_gate\"],\"ms\":\"\"},\"after\":{\"cart\":true,\"qty\":{\"921\":4}},\"clicks\":[true],\"track\":[{\"ok\":\"7d20cdcb7687453b9073ad7bde1e691b\",\"m\":true},{\"ok\":\"7d20cdcb7687453b9073ad7bde1e691b\",\"m\":true}]}"
+     },
+     {
+      "ok": true,
+      "name": "T4b [BR][ST] checkout 模式＋登入返回自動驗證（Gate 後段會重開結帳）：補貨通知仍等整段會員 Gate（上限 4 秒），不提前接續 [G]",
+      "detail": "{\"tId\":443,\"tAct\":4271,\"waited\":3828,\"mid\":0,\"final\":[\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\",\"url_cleanup\"],\"stage\":\"checkout\",\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5a [BR][INIT][NET] 店家設定慢（1.2 秒）、SDK 快：一次導向頁店家設定、SDK 各只讀 1 次、liff.init 1 次；導向後開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /api/config/maps-browser-key\":1,\"primary /liff/edge/2/sdk.js\":1,\"final /api/product-demand/config\":1,\"final /api/product-demand/product-ref\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"opens\":1,\"clicks\":1,\"e2e\":{\"primary_text\":92,\"primary_replace\":1437,\"final_doc\":1463,\"visible\":2781,\"cart_dom\":2827,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T5b [BR][INIT][NET] SDK 慢（1.5 秒）、店家設定快：一次導向頁店家設定、SDK 各只讀 1 次、liff.init 1 次；導向後開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /api/config/maps-browser-key\":1,\"primary /liff/edge/2/sdk.js\":1,\"final /api/product-demand/config\":1,\"final /api/product-demand/product-ref\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"opens\":1,\"clicks\":1,\"e2e\":{\"primary_text\":82,\"primary_replace\":1697,\"final_doc\":1727,\"visible\":1909,\"cart_dom\":1909,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T5c [BR][INIT][NET] 一次導向頁 SDK 載入失敗：與原本相同改在本頁顯示並開購物車 1 次；SDK 只嘗試 1 次（不另外重試）、liff.init 0 次 [G]",
+      "detail": "{\"stages\":[\"entry_primary\",\"primary_start\",\"attempt_new\",\"primary_fallback\",\"product_ref_fetch\",\"init_start\",\"attempt_new\",\"wait_ref\"],\"cart\":true,\"init\":{\"primary\":0,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":2,\"primary /api/config/maps-browser-key\":1,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/product-demand/config\":1,\"primary /api/product-demand/product-ref\":1,\"primary /api/line-menu\":2,\"primary /api/settings/business-calendar\":1,\"primary /api/line-orders/timeslots\":4,\"primary /api/analytics/events\":8,\"primary /api/product-demand/mine\":1,\"primary /api/product-demand/track/open\":1},\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5d [BR][NET] 最終頁菜單回應較慢：首屏與通知都等必要資料齊全後才顯示／開啟；首屏前店家、菜單、行事曆、商品對照各只讀 1 次 [G]",
+      "detail": "{\"midVisible\":false,\"midOpens\":0,\"first\":{\"shop\":1,\"menu\":1,\"cal\":1,\"ref\":1,\"vis\":1630.4000000003725},\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5e [BR][INIT][NET] Gate entry、已登入：兩份文件各自只初始化 LIFF 1 次、各載入 SDK 1 次；開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":1},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /api/config/maps-browser-key\":1,\"primary /liff/edge/2/sdk.js\":1,\"final /api/product-demand/config\":1,\"final /api/product-demand/product-ref\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/config/maps-browser-key\":1,\"final /liff/edge/2/sdk.js\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1,\"final /api/line-member/friend-state\":1},\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T6 [BR][ST][DB] Recovery 連結：還原回應暫停期間不開窗（wait_restore）、不使用提前讀取；權威還原套用（通知商品 4 份）後依最新購物車開購物車 1 次 [G]",
+      "detail": "{\"mid\":{\"opens\":0,\"st\":[\"init_start\",\"attempt_new\",\"wait_restore\"],\"early\":false},\"after\":{\"cart\":true,\"stage\":\"cart\",\"qty\":{\"921\":4},\"notice\":true,\"st\":[\"dest_cart\",\"showing\",\"cart_attach\",\"cart_shown\"]},\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T7a [BR][ST] 商品對照失敗：沿用既有規則開清單（不因購物車有該商品而開購物車），份數不變 [G]",
+      "detail": "{\"list\":true,\"cart\":false,\"st\":[\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。\\n通知對應：12/5 外帶自取（僅供參考；取餐方式與日期在結帳時確認）\",\"qty\":{\"921\":4}}"
+     },
+     {
+      "ok": true,
+      "name": "T7b [BR][ST][DB] 商品對照較慢（2 秒）：回應後開購物車 1 次 [G]",
+      "detail": "{\"cart\":true,\"tVis\":182,\"tShown\":2120,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T7c [BR][ST] 商品對照逾時：維持 6 秒上限後依既有規則開清單；晚到的回應不再改變畫面 [G]",
+      "detail": "{\"waited\":5984,\"list\":true,\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T8a [BR][ST][DB] 等待中加入通知商品：依最新購物車開購物車 1 次 [G]",
+      "detail": "{\"cart\":true,\"list\":false,\"qty\":{\"921\":4},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T8b [BR][ST][DB] 等待中移除通知商品：依最新購物車開清單 1 次 [G]",
+      "detail": "{\"cart\":false,\"list\":true,\"qty\":{},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T9a [BR][ST][REQ][DB] 等待商品對照期間換會員（A→B）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"member_changed\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"wait_ref\",\"member_changed\",\"intent_cancelled\",\"stop_member_changed\"],\"beforeSt\":[\"member_changed\",\"intent_cancelled\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9b [BR][ST][REQ][DB] 等待商品對照期間同一分頁較新的開啟紀錄（被取代）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"superseded\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"attempt_new\",\"wait_ref\",\"superseded_main\",\"stop_superseded\"],\"beforeSt\":[\"attempt_new\",\"wait_ref\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9c [BR][ST][REQ][DB] 等待商品對照期間顧客自行開關清單（取消）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"cancelled\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"attempt_new\",\"wait_ref\",\"intent_cancelled\",\"stop_cancelled\"],\"beforeSt\":[\"wait_ref\",\"intent_cancelled\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9d [BR][ST][DB] Gate entry：會員辨識為 A 後、Gate 後段與商品對照仍在進行時換成 B → 不開窗、不計數（member_changed） [G]",
+      "detail": "{\"stop\":\"member_changed\",\"opens\":0,\"clicks\":0,\"st\":[\"member_first_id\",\"member_changed\",\"intent_cancelled\",\"stop_member_changed\",\"url_cleanup\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T10 [BR][ST][DB] 會員等待中離頁（pagehide＋不可見）：驗證完成也暫停不開；恢復後接續開購物車 1 次；之後再離頁／恢復不重開 [G]",
+      "detail": "{\"mid\":{\"opens\":0,\"st\":[\"wait_gate\",\"member_first_id\",\"suspend_gate\"]},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T11 [BR][DOM][DB] 延後入口：提示容器被較新提示重用後，觸發保留的舊「查看」與舊「✕」→ 較新提示保留、不開窗、不計數 [G]",
+      "detail": "{\"has\":true,\"res\":{\"same\":true,\"kept\":true,\"text\":\"較新的提示（測試）\"},\"opens\":0,\"clicks\":0}"
+     },
+     {
+      "ok": false,
+      "name": "DG1 [DG] 診斷紀錄含階段計時：最終頁（首屏、通知開始、目的地、開始顯示、已就緒、商品對照、文件載入摘要），一次導向頁（店家設定、SDK、liff.init） [DG]",
+      "detail": "{\"final\":null,\"nv\":null,\"primary\":null}"
+     },
+     {
+      "ok": true,
+      "name": "DG2 [DG] 診斷紀錄不含網址、商品／通知識別、會員憑證、授權碼或權杖 [G]",
+      "detail": "{\"n\":2,\"bad\":[]}"
+     },
+     {
+      "ok": false,
+      "name": "DG3 [DG] 診斷檢視（restock_diag=1）顯示版本 ALR5、文件載入摘要與計時行，並註明計時範圍 [DG]",
+      "detail": "12/4 11:00:04｜page｜入口 outer｜參數 store_id,product_ref,rt｜導覽 navigate｜階段 shown\n  版本 R54.4-C6.2-ALR4｜平台 android｜環境 line_ua/liff_none｜離頁 n｜停止 done\n  entry_outer > product_ref_fetch > url_cleanup > init_start > attempt_new > wait_ref > dest_cart > showing > cart_open > cart_shown\n  生命週期 pageshow:p0:visible@+22\n12/4 11:00:04｜liff_primary｜入口 primary｜參數 liff.state|inner｜導覽 -｜階段 -\n  版本 R54.4-C6.2-ALR4｜平台 android｜環境 line_ua/liff_unknown｜離頁 y:pagehide｜停止 -\n  entry_primary > primary_start > attempt_new > liff_init > liff_init_done\n  生命週期 pageshow:p0:visible@+91 > beforeunload:visible@+237 > leave:beforeunl"
+     },
+     {
+      "ok": true,
+      "name": "VER [DG] 版本檢查：診斷版本為 R54.4-C6.2-ALR4 [V]",
+      "detail": "{\"v\":[\"R54.4-C6.2-ALR4\",\"R54.4-C6.2-ALR4\"]}"
+     },
+     {
+      "ok": false,
+      "name": "DG4 [DG] 離頁暫停與會員等待留下實際耗時（susp_*、w_gate） [DG]",
+      "detail": "{\"tm\":[]}"
+     },
+     {
+      "ok": true,
+      "name": "BZ [BR] 前台沒有 JavaScript 錯誤（含未處理的 Promise rejection） [G]",
+      "detail": "[]"
+     },
+     {
+      "ok": true,
+      "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+      "detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+     }
+    ],
+    "run": "14:24-14:26 Taipei"
+   },
+   "candidate_alr5": {
+    "pass": 30,
+    "fail": 0,
+    "items": [
+     {
+      "ok": true,
+      "name": "T1 [BR][ST][REQ][DB][EV][INIT][NET] 已登入、購物車有通知商品 4 份：一次導向後開購物車摘要 1 次、維持 4 份；開啟請求／點擊（會員）／view_cart 各 1；一次導向頁 liff.init 1、店家設定與 SDK 各讀 1 次；最終頁首屏前店家／菜單／行事曆／商品對照各 1 次 [G]",
+      "detail": "{\"cart\":true,\"stage\":\"cart\",\"qty\":{\"921\":4},\"opens\":1,\"track\":[{\"ok\":\"55caab647aa3400a912be0cce8533060\",\"m\":true}],\"clicks\":1,\"member\":[true],\"vc\":1,\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/config/maps-browser-key\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/product-demand/product-ref\":1,\"final /api/product-demand/config\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"first\":{\"shop\":1,\"menu\":1,\"cal\":1,\"ref\":1,\"vis\":180.8000000002794},\"e2e\":{\"primary_text\":179,\"primary_replace\":246,\"final_doc\":277,\"visible\":432,\"cart_dom\":450,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T2 [BR][ST][REQ][DB][EV] 未加入：開「我的補貨登記」並置頂通知商品，本人資料已就緒（list_shown）；點擊 1（會員）；無 view_cart [G]",
+      "detail": "{\"list\":true,\"pin\":921,\"rows\":1,\"mine\":\"ready\",\"opens\":1,\"clicks\":1,\"track\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T3a [BR][ST][REQ][DB] Gate entry、session 過期：會員驗證完成後，購物車摘要在 1.5 秒內開啟——不等仍在進行的歷史好友同步；只開 1 次、點擊 1 次且歸屬會員 [N]",
+      "detail": "{\"idOk\":true,\"gap\":2,\"tId\":337,\"tShown\":339,\"heldFriendSync\":true,\"before\":{\"cart\":true,\"stage\":\"cart\",\"list\":false,\"pin\":0,\"mine\":\"ready\"},\"opens\":1,\"clicks\":1,\"member\":[true],\"track\":[{\"ok\":\"a51550dd6d6647aab84183b55457abfa\",\"m\":true}],\"tm\":[\"first:94+2:ok_e\",\"ref:94+19:ok_e\",\"cart_rst:111+30:ok\",\"vis:141+0:ok\",\"dl_start:142+0:ok\",\"gate_id:98+230:member\",\"w_gate:145+183:member\",\"w_ref:329+0:ok\",\"dest:329+0:cart\",\"open:333+0:cart\",\"shown:333+0:cart\",\"gate:98+681:ok\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T3b [BR][ST][REQ][DB] Gate entry、session 過期：會員驗證完成後，本人清單（資料已就緒）在 1.5 秒內開啟——不等仍在進行的歷史好友同步；只開 1 次、點擊 1 次且歸屬會員 [N]",
+      "detail": "{\"idOk\":true,\"gap\":17,\"tId\":334,\"tShown\":351,\"heldFriendSync\":true,\"before\":{\"cart\":false,\"stage\":\"cart\",\"list\":true,\"pin\":921,\"mine\":\"ready\"},\"opens\":1,\"clicks\":1,\"member\":[true],\"track\":[{\"ok\":\"2c329f39e9874a18979ade14a64dc74b\",\"m\":true}],\"tm\":[\"first:94+6:ok_e\",\"cart_rst:114+0:ok\",\"vis:114+0:ok\",\"dl_start:115+0:ok\",\"ref:93+24:ok_e\",\"gate_id:101+227:member\",\"w_gate:117+211:member\",\"w_ref:328+0:ok\",\"dest:328+0:list\",\"open:329+0:list\",\"shown:345+0:list\",\"gate:101+685:ok\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T4a [BR][ST][REQ][DB] Gate entry、驗證回應暫停 2.5 秒：期間不開窗、不記錄；驗證完成後開購物車 1 次，點擊歸屬會員（沒有匿名開啟請求） [G]",
+      "detail": "{\"mid\":{\"cart\":false,\"opens\":0,\"wait\":[\"init_start\",\"attempt_new\",\"wait_gate\"],\"ms\":\"\"},\"after\":{\"cart\":true,\"qty\":{\"921\":4}},\"clicks\":[true],\"track\":[{\"ok\":\"90b086ac693c424789febe97985a310b\",\"m\":true},{\"ok\":\"90b086ac693c424789febe97985a310b\",\"m\":true}]}"
+     },
+     {
+      "ok": true,
+      "name": "T4b [BR][ST] checkout 模式＋登入返回自動驗證（Gate 後段會重開結帳）：補貨通知仍等整段會員 Gate（上限 4 秒），不提前接續 [G]",
+      "detail": "{\"tId\":381,\"tAct\":4187,\"waited\":3806,\"mid\":0,\"final\":[\"wait_ref\",\"dest_cart\",\"showing\",\"cart_open\",\"cart_shown\",\"url_cleanup\"],\"stage\":\"checkout\",\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5a [BR][INIT][NET] 店家設定慢（1.2 秒）、SDK 快：一次導向頁店家設定、SDK 各只讀 1 次、liff.init 1 次；導向後開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/config/maps-browser-key\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/product-demand/product-ref\":1,\"final /api/product-demand/config\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"opens\":1,\"clicks\":1,\"e2e\":{\"primary_text\":96,\"primary_replace\":1332,\"final_doc\":1362,\"visible\":2679,\"cart_dom\":2702,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T5b [BR][INIT][NET] SDK 慢（1.5 秒）、店家設定快：一次導向頁店家設定、SDK 各只讀 1 次、liff.init 1 次；導向後開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/config/maps-browser-key\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/product-demand/product-ref\":1,\"final /api/product-demand/config\":1,\"final /api/config/maps-browser-key\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":1},\"opens\":1,\"clicks\":1,\"e2e\":{\"primary_text\":131,\"primary_replace\":1627,\"final_doc\":1653,\"visible\":1780,\"cart_dom\":1790,\"list_dom\":null,\"ready\":null}}"
+     },
+     {
+      "ok": true,
+      "name": "T5c [BR][INIT][NET] 一次導向頁 SDK 載入失敗：與原本相同改在本頁顯示並開購物車 1 次；SDK 只嘗試 1 次（不另外重試）、liff.init 0 次 [G]",
+      "detail": "{\"stages\":[\"entry_primary\",\"primary_start\",\"attempt_new\",\"primary_fallback\",\"product_ref_fetch\",\"init_start\",\"attempt_new\",\"wait_ref\"],\"cart\":true,\"init\":{\"primary\":0,\"final\":0},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":2,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/config/maps-browser-key\":1,\"primary /api/product-demand/config\":1,\"primary /api/product-demand/product-ref\":1,\"primary /api/line-menu\":2,\"primary /api/settings/business-calendar\":1,\"primary /api/line-orders/timeslots\":4,\"primary /api/analytics/events\":8,\"primary /api/product-demand/mine\":1,\"primary /api/product-demand/track/open\":1},\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5d [BR][NET] 最終頁菜單回應較慢：首屏與通知都等必要資料齊全後才顯示／開啟；首屏前店家、菜單、行事曆、商品對照各只讀 1 次 [G]",
+      "detail": "{\"midVisible\":false,\"midOpens\":0,\"first\":{\"shop\":1,\"menu\":1,\"cal\":1,\"ref\":1,\"vis\":1624.1000000000931},\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T5e [BR][INIT][NET] Gate entry、已登入：兩份文件各自只初始化 LIFF 1 次、各載入 SDK 1 次；開購物車 1 次 [G]",
+      "detail": "{\"init\":{\"primary\":1,\"final\":1},\"byDoc\":{\"final /api/health\":1,\"primary /api/line-shop\":1,\"primary /liff/edge/2/sdk.js\":1,\"primary /api/config/maps-browser-key\":1,\"final /api/line-shop\":1,\"final /api/line-menu\":2,\"final /api/settings/business-calendar\":1,\"final /api/product-demand/product-ref\":1,\"final /api/product-demand/config\":1,\"final /api/config/maps-browser-key\":1,\"final /liff/edge/2/sdk.js\":1,\"final /api/line-orders/timeslots\":4,\"final /api/analytics/events\":8,\"final /api/product-demand/mine\":1,\"final /api/product-demand/track/open\":2,\"final /api/line-member/friend-state\":1},\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T6 [BR][ST][DB] Recovery 連結：還原回應暫停期間不開窗（wait_restore）、不使用提前讀取；權威還原套用（通知商品 4 份）後依最新購物車開購物車 1 次 [G]",
+      "detail": "{\"mid\":{\"opens\":0,\"st\":[\"init_start\",\"attempt_new\",\"wait_restore\"],\"early\":false},\"after\":{\"cart\":true,\"stage\":\"cart\",\"qty\":{\"921\":4},\"notice\":true,\"st\":[\"dest_cart\",\"showing\",\"cart_attach\",\"cart_shown\"]},\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T7a [BR][ST] 商品對照失敗：沿用既有規則開清單（不因購物車有該商品而開購物車），份數不變 [G]",
+      "detail": "{\"list\":true,\"cart\":false,\"st\":[\"wait_ref\",\"dest_list\",\"showing\",\"list_open\",\"list_shown\"],\"note\":\"暫時無法確認本次通知的商品；仍可查看你的其他登記。\\n通知對應：12/5 外帶自取（僅供參考；取餐方式與日期在結帳時確認）\",\"qty\":{\"921\":4}}"
+     },
+     {
+      "ok": true,
+      "name": "T7b [BR][ST][DB] 商品對照較慢（2 秒）：回應後開購物車 1 次 [G]",
+      "detail": "{\"cart\":true,\"tVis\":192,\"tShown\":2071,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T7c [BR][ST] 商品對照逾時：維持 6 秒上限後依既有規則開清單；晚到的回應不再改變畫面 [G]",
+      "detail": "{\"waited\":5969,\"list\":true,\"opens\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T8a [BR][ST][DB] 等待中加入通知商品：依最新購物車開購物車 1 次 [G]",
+      "detail": "{\"cart\":true,\"list\":false,\"qty\":{\"921\":4},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T8b [BR][ST][DB] 等待中移除通知商品：依最新購物車開清單 1 次 [G]",
+      "detail": "{\"cart\":false,\"list\":true,\"qty\":{},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T9a [BR][ST][REQ][DB] 等待商品對照期間換會員（A→B）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"member_changed\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"wait_ref\",\"member_changed\",\"intent_cancelled\",\"stop_member_changed\"],\"beforeSt\":[\"member_changed\",\"intent_cancelled\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9b [BR][ST][REQ][DB] 等待商品對照期間同一分頁較新的開啟紀錄（被取代）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"superseded\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"attempt_new\",\"wait_ref\",\"superseded_main\",\"stop_superseded\"],\"beforeSt\":[\"attempt_new\",\"wait_ref\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9c [BR][ST][REQ][DB] 等待商品對照期間顧客自行開關清單（取消）：之後不開窗、不送開啟請求、不計數 [G]",
+      "detail": "{\"stop\":\"cancelled\",\"opens\":0,\"clicks\":0,\"track\":0,\"st\":[\"attempt_new\",\"wait_ref\",\"intent_cancelled\",\"stop_cancelled\"],\"beforeSt\":[\"wait_ref\",\"intent_cancelled\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T9d [BR][ST][DB] Gate entry：會員辨識為 A 後、Gate 後段與商品對照仍在進行時換成 B → 不開窗、不計數（member_changed） [G]",
+      "detail": "{\"stop\":\"member_changed\",\"opens\":0,\"clicks\":0,\"st\":[\"wait_ref\",\"member_changed\",\"intent_cancelled\",\"stop_member_changed\",\"url_cleanup\"]}"
+     },
+     {
+      "ok": true,
+      "name": "T10 [BR][ST][DB] 會員等待中離頁（pagehide＋不可見）：驗證完成也暫停不開；恢復後接續開購物車 1 次；之後再離頁／恢復不重開 [G]",
+      "detail": "{\"mid\":{\"opens\":0,\"st\":[\"wait_gate\",\"member_first_id\",\"suspend_gate\"]},\"opens\":1,\"clicks\":1}"
+     },
+     {
+      "ok": true,
+      "name": "T11 [BR][DOM][DB] 延後入口：提示容器被較新提示重用後，觸發保留的舊「查看」與舊「✕」→ 較新提示保留、不開窗、不計數 [G]",
+      "detail": "{\"has\":true,\"res\":{\"same\":true,\"kept\":true,\"text\":\"較新的提示（測試）\"},\"opens\":0,\"clicks\":0}"
+     },
+     {
+      "ok": true,
+      "name": "DG1 [DG] 診斷紀錄含階段計時：最終頁（首屏、通知開始、目的地、開始顯示、已就緒、商品對照、文件載入摘要），一次導向頁（店家設定、SDK、liff.init） [DG]",
+      "detail": "{\"final\":[\"e_shop:42+71:ok\",\"e_menu:42+73:ok\",\"e_cal:42+79:ok\",\"e_ref:43+106:ok\",\"first:96+25:ok_e\",\"gate:122+19:ok\",\"gate_id:122+20:member\",\"ref:96+53:ok_e\",\"cart_rst:139+37:ok\",\"vis:177+0:ok\",\"dl_start:178+0:ok\",\"w_ref:182+0:ok\",\"dest:182+0:cart\",\"open:192+0:cart\",\"shown:193+0:cart\"],\"nv\":\"rs=10 re=14 sc=90 di=105 tz=952652 ez=952352 dz=952352\",\"primary\":[\"e_shop:37+112:ok\",\"e_sdk:38+126:ok\",\"shop:145+4:ok_e\",\"sdk:145+19:ok_e\",\"liffinit:164+55:ok\"]}"
+     },
+     {
+      "ok": true,
+      "name": "DG2 [DG] 診斷紀錄不含網址、商品／通知識別、會員憑證、授權碼或權杖 [G]",
+      "detail": "{\"n\":2,\"bad\":[]}"
+     },
+     {
+      "ok": true,
+      "name": "DG3 [DG] 診斷檢視（restock_diag=1）顯示版本 ALR5、文件載入摘要與計時行，並註明計時範圍 [DG]",
+      "detail": "（計時為各頁自本頁開始載入起算的毫秒；一次導向頁與最終頁分開記錄，不含 LINE 開啟視窗前的時間）\n12/4 11:00:04｜page｜入口 outer｜參數 store_id,product_ref,rt｜導覽 navigate｜階段 shown\n  版本 R54.4-C6.2-ALR5｜平台 android｜環境 line_ua/liff_none｜離頁 n｜停止 done\n  entry_outer > product_ref_fetch > url_cleanup > init_start > attempt_new > wait_ref > dest_cart > showing > cart_open > cart_shown\n  生命週期 pageshow:p0:visible@+22\n  文件 rs=10 re=14 sc=90 di=105 tz=952652 ez=952352 dz=952352\n  計時 e_shop:42+71:ok e_menu:42+73:ok e_cal:42+79:ok e_ref:43+106:ok first:96+25:ok_e gate:122+19:ok gate_id:122+20:member ref:96+53:ok_e cart_rst:139+37:ok vis:177+0:ok dl_start:178+0"
+     },
+     {
+      "ok": true,
+      "name": "VER [DG] 版本檢查：診斷版本為 R54.4-C6.2-ALR5 [V]",
+      "detail": "{\"v\":[\"R54.4-C6.2-ALR5\",\"R54.4-C6.2-ALR5\"]}"
+     },
+     {
+      "ok": true,
+      "name": "DG4 [DG] 離頁暫停與會員等待留下實際耗時（susp_*、w_gate） [DG]",
+      "detail": "{\"tm\":[\"first:96+0:ok_e\",\"ref:96+24:ok_e\",\"cart_rst:114+37:ok\",\"vis:151+0:ok\",\"dl_start:152+0:ok\",\"gate_id:98+229:member\",\"w_gate:155+173:member\",\"gate:98+274:ok\",\"susp_gate:328+2502:resume\",\"w_ref:2830+1:ok\",\"dest:2831+0:cart\",\"open:2834+0:cart\",\"shown:2834+0:cart\"]}"
+     },
+     {
+      "ok": true,
+      "name": "BZ [BR] 前台沒有 JavaScript 錯誤（含未處理的 Promise rejection） [G]",
+      "detail": "[]"
+     },
+     {
+      "ok": true,
+      "name": "Z1 [G] 外部呼叫：真實 LINE／LINE Pay／Sandbox 0 次",
+      "detail": "{\"real\":0,\"unexpected\":0,\"line\":0}"
+     }
+    ],
+    "run": "14:26-14:28 Taipei"
+   }
+  },
+  "baseline_failures_classified": {
+   "business_gap_N": [
+    "T3a",
+    "T3b"
+   ],
+   "diagnostic_DG": [
+    "DG1",
+    "DG3",
+    "DG4"
+   ]
+  },
+  "draft_runs_kept": {
+   "baseline_alr4_14:03": {
+    "pass": 24,
+    "fail": 6,
+    "failed": [
+     "T3a [BR][ST][REQ][DB] Gate entry、session",
+     "T3b [BR][ST][REQ][DB] Gate entry、session",
+     "T9d [BR][ST][DB] Gate entry：會員辨識為 A 後、Ga",
+     "DG1 [DG] 診斷紀錄含階段計時：最終頁（首屏、通知開始、目的地、開始顯示、",
+     "DG3 [DG] 診斷檢視（restock_diag=1）顯示版本 ALR5、文",
+     "DG4 [DG] 離頁暫停與會員等待留下實際耗時（susp_*、w_gate） "
+    ]
+   },
+   "candidate_alr5_14:05": {
+    "pass": 29,
+    "fail": 1,
+    "failed": [
+     "DG1 [DG] 診斷紀錄含階段計時：最終頁（首屏、通知開始、目的地、開始顯示、"
+    ]
+   },
+   "changes_after_draft": [
+    "T9d: wait until a stop_* code is recorded (draft read it after 2.5 s while baseline was still inside its 8 s wait)",
+    "T3/T4b: release held stand-ins twice (the second sync request is sent after the first release)",
+    "DG1: primary-page redirect timing no longer required (document may unload before it is recorded)",
+    "product: B4 initial pageshow re-read fix was added after the draft"
+   ]
+  }
+ },
+ "performance": {
+  "script": "scripts/perf-r54-4-mbv2-hf1-c6-2-restock-android-open-timing.js",
+  "profile": {
+   "cpu": 4,
+   "net": {
+    "latency": 40,
+    "down": 1572864,
+    "up": 524288
+   },
+   "sdkCold": 400,
+   "sdkWarm": 40,
+   "primaryInitMs": 350,
+   "initMs": 300,
+   "friendMs": 250,
+   "api": {
+    "/api/line-shop": 150,
+    "/api/line-menu": 150,
+    "/api/settings/business-calendar": 120,
+    "/api/product-demand/product-ref": 150,
+    "/api/product-demand/config": 120,
+    "/api/product-demand/mine": 200,
+    "/api/product-demand/track/open": 120
+   },
+   "verifyMs": 700,
+   "friendStateMs": 300,
+   "friendSyncMs": 900
+  },
+  "note": "lab results with controlled delays, not Android/iPhone device results",
+  "formal": {
+   "baseline_alr4": {
+    "started": "2026-12-04T06:17:36.074Z",
+    "finished": "2026-12-04T06:21:23.054Z",
+    "scenarios": {
+     "P1": {
+      "gate": "off",
+      "dest": "cart",
+      "expired": false,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 3382,
+         "min": 3360,
+         "max": 3442,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 3426,
+         "min": 3413,
+         "max": 3465,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 2067,
+         "min": 2022,
+         "max": 2114,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 621,
+         "min": 618,
+         "max": 629,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1409,
+         "min": 1374,
+         "max": 1465,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 35,
+         "min": 23,
+         "max": 36,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 3006,
+         "min": 2940,
+         "max": 3068,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 3044,
+         "min": 2976,
+         "max": 3117,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1704,
+         "min": 1679,
+         "max": 1767,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 265,
+         "min": 259,
+         "max": 278,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1416,
+         "min": 1338,
+         "max": 1425,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 35,
+         "min": 32,
+         "max": 49,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 977,
+         "primary_replace": 1972,
+         "final_doc": 2067,
+         "visible": 3442,
+         "cart_dom": 3464,
+         "list_dom": null,
+         "ready": 3465
+        },
+        "primary": {
+         "script_init": 966,
+         "liff_init_call": 1587,
+         "liff_init_done": 1941,
+         "replace": 1962,
+         "wait_before_init": 621
+        },
+        "final": {
+         "content_visible": 1465,
+         "open": 1488,
+         "shown": 1488,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 23
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 949,
+         "primary_replace": 1942,
+         "final_doc": 2022,
+         "visible": 3360,
+         "cart_dom": 3399,
+         "list_dom": null,
+         "ready": 3413
+        },
+        "primary": {
+         "script_init": 943,
+         "liff_init_call": 1561,
+         "liff_init_done": 1916,
+         "replace": 1937,
+         "wait_before_init": 618
+        },
+        "final": {
+         "content_visible": 1409,
+         "open": 1444,
+         "shown": 1444,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 35
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 998,
+         "primary_replace": 2004,
+         "final_doc": 2114,
+         "visible": 3382,
+         "cart_dom": 3426,
+         "list_dom": null,
+         "ready": 3426
+        },
+        "primary": {
+         "script_init": 993,
+         "liff_init_call": 1622,
+         "liff_init_done": 1977,
+         "replace": 1999,
+         "wait_before_init": 629
+        },
+        "final": {
+         "content_visible": 1374,
+         "open": 1410,
+         "shown": 1410,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 36
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 936,
+         "primary_replace": 1573,
+         "final_doc": 1704,
+         "visible": 3006,
+         "cart_dom": 3043,
+         "list_dom": null,
+         "ready": 3044
+        },
+        "primary": {
+         "script_init": 932,
+         "liff_init_call": 1197,
+         "liff_init_done": 1548,
+         "replace": 1570,
+         "wait_before_init": 265
+        },
+        "final": {
+         "content_visible": 1425,
+         "open": 1457,
+         "shown": 1457,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 32
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 997,
+         "primary_replace": 1649,
+         "final_doc": 1767,
+         "visible": 3068,
+         "cart_dom": 3117,
+         "list_dom": null,
+         "ready": 3117
+        },
+        "primary": {
+         "script_init": 991,
+         "liff_init_call": 1269,
+         "liff_init_done": 1622,
+         "replace": 1644,
+         "wait_before_init": 278
+        },
+        "final": {
+         "content_visible": 1416,
+         "open": 1464,
+         "shown": 1465,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 49
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 960,
+         "primary_replace": 1598,
+         "final_doc": 1679,
+         "visible": 2940,
+         "cart_dom": 2972,
+         "list_dom": null,
+         "ready": 2976
+        },
+        "primary": {
+         "script_init": 954,
+         "liff_init_call": 1213,
+         "liff_init_done": 1571,
+         "replace": 1593,
+         "wait_before_init": 259
+        },
+        "final": {
+         "content_visible": 1338,
+         "open": 1373,
+         "shown": 1373,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 35
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       }
+      ]
+     },
+     "P2": {
+      "gate": "off",
+      "dest": "list",
+      "expired": false,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 3238,
+         "min": 3161,
+         "max": 3261,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 3521,
+         "min": 3438,
+         "max": 3541,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 2053,
+         "min": 1993,
+         "max": 2066,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 621,
+         "min": 618,
+         "max": 629,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1264,
+         "min": 1241,
+         "max": 1301,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 282,
+         "min": 282,
+         "max": 295,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2896,
+         "min": 2865,
+         "max": 2933,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 3168,
+         "min": 3142,
+         "max": 3203,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1695,
+         "min": 1673,
+         "max": 1700,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 264,
+         "min": 258,
+         "max": 269,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1293,
+         "min": 1287,
+         "max": 1309,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 281,
+         "min": 274,
+         "max": 295,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 953,
+         "primary_replace": 1953,
+         "final_doc": 2053,
+         "visible": 3238,
+         "cart_dom": null,
+         "list_dom": 3521,
+         "ready": 3521
+        },
+        "primary": {
+         "script_init": 947,
+         "liff_init_call": 1576,
+         "liff_init_done": 1928,
+         "replace": 1950,
+         "wait_before_init": 629
+        },
+        "final": {
+         "content_visible": 1264,
+         "open": 1281,
+         "shown": 1559,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 295
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 924,
+         "primary_replace": 1913,
+         "final_doc": 1993,
+         "visible": 3161,
+         "cart_dom": null,
+         "list_dom": 3438,
+         "ready": 3438
+        },
+        "primary": {
+         "script_init": 918,
+         "liff_init_call": 1539,
+         "liff_init_done": 1890,
+         "replace": 1910,
+         "wait_before_init": 621
+        },
+        "final": {
+         "content_visible": 1241,
+         "open": 1247,
+         "shown": 1523,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 282
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 958,
+         "primary_replace": 1953,
+         "final_doc": 2066,
+         "visible": 3261,
+         "cart_dom": null,
+         "list_dom": 3541,
+         "ready": 3541
+        },
+        "primary": {
+         "script_init": 951,
+         "liff_init_call": 1569,
+         "liff_init_done": 1927,
+         "replace": 1948,
+         "wait_before_init": 618
+        },
+        "final": {
+         "content_visible": 1301,
+         "open": 1319,
+         "shown": 1583,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 282
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 956,
+         "primary_replace": 1595,
+         "final_doc": 1695,
+         "visible": 2896,
+         "cart_dom": null,
+         "list_dom": 3167,
+         "ready": 3168
+        },
+        "primary": {
+         "script_init": 949,
+         "liff_init_call": 1218,
+         "liff_init_done": 1569,
+         "replace": 1590,
+         "wait_before_init": 269
+        },
+        "final": {
+         "content_visible": 1293,
+         "open": 1306,
+         "shown": 1567,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 274
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 963,
+         "primary_replace": 1597,
+         "final_doc": 1700,
+         "visible": 2933,
+         "cart_dom": null,
+         "list_dom": 3202,
+         "ready": 3203
+        },
+        "primary": {
+         "script_init": 955,
+         "liff_init_call": 1219,
+         "liff_init_done": 1571,
+         "replace": 1591,
+         "wait_before_init": 264
+        },
+        "final": {
+         "content_visible": 1309,
+         "open": 1324,
+         "shown": 1604,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 295
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 939,
+         "primary_replace": 1571,
+         "final_doc": 1673,
+         "visible": 2865,
+         "cart_dom": null,
+         "list_dom": 3142,
+         "ready": 3142
+        },
+        "primary": {
+         "script_init": 936,
+         "liff_init_call": 1194,
+         "liff_init_done": 1546,
+         "replace": 1567,
+         "wait_before_init": 258
+        },
+        "final": {
+         "content_visible": 1287,
+         "open": 1303,
+         "shown": 1568,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 281
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       }
+      ]
+     },
+     "P3": {
+      "gate": "entry",
+      "dest": "cart",
+      "expired": true,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 3357,
+         "min": 3329,
+         "max": 3416,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 5932,
+         "min": 5888,
+         "max": 5996,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 2095,
+         "min": 2049,
+         "max": 2100,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 634,
+         "min": 631,
+         "max": 636,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1378,
+         "min": 1364,
+         "max": 1422,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 2558,
+         "min": 2508,
+         "max": 2636,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2961,
+         "min": 2914,
+         "max": 2972,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 5450,
+         "min": 5413,
+         "max": 5459,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1666,
+         "min": 1651,
+         "max": 1709,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 263,
+         "min": 255,
+         "max": 268,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1356,
+         "min": 1345,
+         "max": 1387,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 2499,
+         "min": 2478,
+         "max": 2499,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 948,
+         "primary_replace": 1957,
+         "final_doc": 2049,
+         "visible": 3329,
+         "cart_dom": 5887,
+         "list_dom": null,
+         "ready": 5888
+        },
+        "primary": {
+         "script_init": 943,
+         "liff_init_call": 1577,
+         "liff_init_done": 1933,
+         "replace": 1955,
+         "wait_before_init": 634
+        },
+        "final": {
+         "content_visible": 1364,
+         "open": 3922,
+         "shown": 3922,
+         "wait_gate": 1369,
+         "member_first_id": 2629,
+         "visible_to_shown": 2558
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 978,
+         "primary_replace": 1986,
+         "final_doc": 2100,
+         "visible": 3416,
+         "cart_dom": 5924,
+         "list_dom": null,
+         "ready": 5932
+        },
+        "primary": {
+         "script_init": 972,
+         "liff_init_call": 1608,
+         "liff_init_done": 1959,
+         "replace": 1982,
+         "wait_before_init": 636
+        },
+        "final": {
+         "content_visible": 1422,
+         "open": 3930,
+         "shown": 3930,
+         "wait_gate": 1427,
+         "member_first_id": 2671,
+         "visible_to_shown": 2508
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 973,
+         "primary_replace": 1977,
+         "final_doc": 2095,
+         "visible": 3357,
+         "cart_dom": 5993,
+         "list_dom": null,
+         "ready": 5996
+        },
+        "primary": {
+         "script_init": 963,
+         "liff_init_call": 1594,
+         "liff_init_done": 1947,
+         "replace": 1968,
+         "wait_before_init": 631
+        },
+        "final": {
+         "content_visible": 1378,
+         "open": 4013,
+         "shown": 4014,
+         "wait_gate": 1384,
+         "member_first_id": 2763,
+         "visible_to_shown": 2636
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 946,
+         "primary_replace": 1574,
+         "final_doc": 1666,
+         "visible": 2972,
+         "cart_dom": 5449,
+         "list_dom": null,
+         "ready": 5450
+        },
+        "primary": {
+         "script_init": 943,
+         "liff_init_call": 1198,
+         "liff_init_done": 1550,
+         "replace": 1571,
+         "wait_before_init": 255
+        },
+        "final": {
+         "content_visible": 1387,
+         "open": 3865,
+         "shown": 3865,
+         "wait_gate": 1392,
+         "member_first_id": 2600,
+         "visible_to_shown": 2478
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 929,
+         "primary_replace": 1562,
+         "final_doc": 1651,
+         "visible": 2914,
+         "cart_dom": 5413,
+         "list_dom": null,
+         "ready": 5413
+        },
+        "primary": {
+         "script_init": 924,
+         "liff_init_call": 1187,
+         "liff_init_done": 1538,
+         "replace": 1559,
+         "wait_before_init": 263
+        },
+        "final": {
+         "content_visible": 1345,
+         "open": 3844,
+         "shown": 3844,
+         "wait_gate": 1348,
+         "member_first_id": 2587,
+         "visible_to_shown": 2499
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 954,
+         "primary_replace": 1595,
+         "final_doc": 1709,
+         "visible": 2961,
+         "cart_dom": 5459,
+         "list_dom": null,
+         "ready": 5459
+        },
+        "primary": {
+         "script_init": 946,
+         "liff_init_call": 1214,
+         "liff_init_done": 1568,
+         "replace": 1589,
+         "wait_before_init": 268
+        },
+        "final": {
+         "content_visible": 1356,
+         "open": 3855,
+         "shown": 3855,
+         "wait_gate": 1359,
+         "member_first_id": 2593,
+         "visible_to_shown": 2499
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 2,
+         "track_with_member": 2,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       }
+      ]
+     },
+     "P4": {
+      "gate": "entry",
+      "dest": "list",
+      "expired": true,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 3244,
+         "min": 3204,
+         "max": 3261,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 6148,
+         "min": 6091,
+         "max": 6237,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 2029,
+         "min": 2009,
+         "max": 2070,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 621,
+         "min": 618,
+         "max": 625,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1278,
+         "min": 1260,
+         "max": 1333,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 2889,
+         "min": 2888,
+         "max": 2989,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2891,
+         "min": 2883,
+         "max": 2914,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 5883,
+         "min": 5735,
+         "max": 5888,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1711,
+         "min": 1686,
+         "max": 1753,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 263,
+         "min": 254,
+         "max": 272,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1303,
+         "min": 1235,
+         "max": 1313,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 2971,
+         "min": 2853,
+         "max": 2999,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 950,
+         "primary_replace": 1938,
+         "final_doc": 2029,
+         "visible": 3204,
+         "cart_dom": null,
+         "list_dom": 6091,
+         "ready": 6091
+        },
+        "primary": {
+         "script_init": 942,
+         "liff_init_call": 1560,
+         "liff_init_done": 1912,
+         "replace": 1933,
+         "wait_before_init": 618
+        },
+        "final": {
+         "content_visible": 1260,
+         "open": 3865,
+         "shown": 4148,
+         "wait_gate": 1264,
+         "member_first_id": 2631,
+         "visible_to_shown": 2888
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 963,
+         "primary_replace": 1963,
+         "final_doc": 2070,
+         "visible": 3244,
+         "cart_dom": null,
+         "list_dom": 6232,
+         "ready": 6237
+        },
+        "primary": {
+         "script_init": 958,
+         "liff_init_call": 1583,
+         "liff_init_done": 1939,
+         "replace": 1960,
+         "wait_before_init": 625
+        },
+        "final": {
+         "content_visible": 1278,
+         "open": 3998,
+         "shown": 4267,
+         "wait_gate": 1281,
+         "member_first_id": 2778,
+         "visible_to_shown": 2989
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 930,
+         "primary_replace": 1924,
+         "final_doc": 2009,
+         "visible": 3261,
+         "cart_dom": null,
+         "list_dom": 6148,
+         "ready": 6148
+        },
+        "primary": {
+         "script_init": 926,
+         "liff_init_call": 1547,
+         "liff_init_done": 1900,
+         "replace": 1921,
+         "wait_before_init": 621
+        },
+        "final": {
+         "content_visible": 1333,
+         "open": 3951,
+         "shown": 4222,
+         "wait_gate": 1335,
+         "member_first_id": 2709,
+         "visible_to_shown": 2889
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 991,
+         "primary_replace": 1642,
+         "final_doc": 1753,
+         "visible": 2883,
+         "cart_dom": null,
+         "list_dom": 5734,
+         "ready": 5735
+        },
+        "primary": {
+         "script_init": 985,
+         "liff_init_call": 1257,
+         "liff_init_done": 1616,
+         "replace": 1638,
+         "wait_before_init": 272
+        },
+        "final": {
+         "content_visible": 1235,
+         "open": 3831,
+         "shown": 4088,
+         "wait_gate": 1237,
+         "member_first_id": 2581,
+         "visible_to_shown": 2853
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 961,
+         "primary_replace": 1595,
+         "final_doc": 1711,
+         "visible": 2914,
+         "cart_dom": null,
+         "list_dom": 5883,
+         "ready": 5883
+        },
+        "primary": {
+         "script_init": 956,
+         "liff_init_call": 1219,
+         "liff_init_done": 1571,
+         "replace": 1592,
+         "wait_before_init": 263
+        },
+        "final": {
+         "content_visible": 1313,
+         "open": 4012,
+         "shown": 4284,
+         "wait_gate": 1316,
+         "member_first_id": 2774,
+         "visible_to_shown": 2971
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 952,
+         "primary_replace": 1582,
+         "final_doc": 1686,
+         "visible": 2891,
+         "cart_dom": null,
+         "list_dom": 5888,
+         "ready": 5888
+        },
+        "primary": {
+         "script_init": 948,
+         "liff_init_call": 1202,
+         "liff_init_done": 1558,
+         "replace": 1579,
+         "wait_before_init": 254
+        },
+        "final": {
+         "content_visible": 1303,
+         "open": 4037,
+         "shown": 4302,
+         "wait_gate": 1307,
+         "member_first_id": 2787,
+         "visible_to_shown": 2999
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": null,
+        "ver": "R54.4-C6.2-ALR4"
+       }
+      ]
+     }
+    }
+   },
+   "candidate_alr5": {
+    "started": "2026-12-04T06:21:23.292Z",
+    "finished": "2026-12-04T06:24:23.421Z",
+    "scenarios": {
+     "P1": {
+      "gate": "off",
+      "dest": "cart",
+      "expired": false,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 2461,
+         "min": 2449,
+         "max": 2518,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 2533,
+         "min": 2470,
+         "max": 2562,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1392,
+         "min": 1389,
+         "max": 1421,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 2,
+         "min": 1,
+         "max": 2,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1143,
+         "min": 1134,
+         "max": 1171,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 33,
+         "min": 19,
+         "max": 73,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2527,
+         "min": 2511,
+         "max": 2585,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 2560,
+         "min": 2547,
+         "max": 2616,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1449,
+         "min": 1448,
+         "max": 1458,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 2,
+         "min": 1,
+         "max": 6,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1181,
+         "min": 1150,
+         "max": 1236,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 32,
+         "min": 27,
+         "max": 34,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 970,
+         "primary_replace": 1338,
+         "final_doc": 1421,
+         "visible": 2518,
+         "cart_dom": 2550,
+         "list_dom": null,
+         "ready": 2562
+        },
+        "primary": {
+         "script_init": 961,
+         "liff_init_call": 962,
+         "liff_init_done": 1314,
+         "replace": 1335,
+         "wait_before_init": 1
+        },
+        "final": {
+         "content_visible": 1171,
+         "open": 1204,
+         "shown": 1204,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 33
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:991+0:ok_e",
+         "first:991+0:ok_e",
+         "gate:994+64:ok",
+         "gate_id:994+65:member",
+         "cart_rst:1052+105:ok",
+         "vis:1162+0:ok",
+         "dl_start:1163+0:ok",
+         "w_ref:1181+0:ok",
+         "dest:1181+0:cart",
+         "open:1198+0:cart",
+         "shown:1200+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 936,
+         "primary_replace": 1309,
+         "final_doc": 1389,
+         "visible": 2449,
+         "cart_dom": 2470,
+         "list_dom": null,
+         "ready": 2470
+        },
+        "primary": {
+         "script_init": 932,
+         "liff_init_call": 934,
+         "liff_init_done": 1285,
+         "replace": 1306,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1134,
+         "open": 1153,
+         "shown": 1153,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 19
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:978+0:ok_e",
+         "first:978+0:ok_e",
+         "gate:980+57:ok",
+         "gate_id:980+58:member",
+         "cart_rst:1033+88:ok",
+         "vis:1124+0:ok",
+         "dl_start:1124+0:ok",
+         "w_ref:1135+0:ok",
+         "dest:1135+0:cart",
+         "open:1151+1:cart",
+         "shown:1152+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P1",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 943,
+         "primary_replace": 1313,
+         "final_doc": 1392,
+         "visible": 2461,
+         "cart_dom": 2530,
+         "list_dom": null,
+         "ready": 2533
+        },
+        "primary": {
+         "script_init": 937,
+         "liff_init_call": 939,
+         "liff_init_done": 1290,
+         "replace": 1311,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1143,
+         "open": 1216,
+         "shown": 1216,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 73
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:972+1:ok_e",
+         "first:972+2:ok_e",
+         "gate:975+57:ok",
+         "gate_id:975+58:member",
+         "cart_rst:1028+102:ok",
+         "vis:1133+0:ok",
+         "dl_start:1135+0:ok",
+         "w_ref:1160+0:ok",
+         "dest:1160+0:cart",
+         "open:1195+0:cart",
+         "shown:1198+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 951,
+         "primary_replace": 1321,
+         "final_doc": 1449,
+         "visible": 2511,
+         "cart_dom": 2545,
+         "list_dom": null,
+         "ready": 2547
+        },
+        "primary": {
+         "script_init": 943,
+         "liff_init_call": 944,
+         "liff_init_done": 1297,
+         "replace": 1319,
+         "wait_before_init": 1
+        },
+        "final": {
+         "content_visible": 1181,
+         "open": 1213,
+         "shown": 1213,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 32
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:993+2:ok_e",
+         "first:994+1:ok_e",
+         "gate:997+68:ok",
+         "gate_id:997+71:member",
+         "cart_rst:1059+105:ok",
+         "vis:1169+0:ok",
+         "dl_start:1171+0:ok",
+         "w_ref:1186+0:ok",
+         "dest:1189+0:cart",
+         "open:1205+0:cart",
+         "shown:1208+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 998,
+         "primary_replace": 1370,
+         "final_doc": 1458,
+         "visible": 2527,
+         "cart_dom": 2559,
+         "list_dom": null,
+         "ready": 2560
+        },
+        "primary": {
+         "script_init": 990,
+         "liff_init_call": 992,
+         "liff_init_done": 1347,
+         "replace": 1368,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1150,
+         "open": 1177,
+         "shown": 1177,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 27
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:988+0:ok_e",
+         "first:988+0:ok_e",
+         "gate:989+58:ok",
+         "gate_id:989+61:member",
+         "cart_rst:1042+92:ok",
+         "vis:1139+0:ok",
+         "dl_start:1141+0:ok",
+         "w_ref:1155+0:ok",
+         "dest:1155+0:cart",
+         "open:1172+0:cart",
+         "shown:1176+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P1",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 964,
+         "primary_replace": 1338,
+         "final_doc": 1448,
+         "visible": 2585,
+         "cart_dom": 2616,
+         "list_dom": null,
+         "ready": 2616
+        },
+        "primary": {
+         "script_init": 958,
+         "liff_init_call": 964,
+         "liff_init_done": 1314,
+         "replace": 1335,
+         "wait_before_init": 6
+        },
+        "final": {
+         "content_visible": 1236,
+         "open": 1270,
+         "shown": 1270,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 34
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:1025+1:ok_e",
+         "first:1025+1:ok_e",
+         "gate:1028+68:ok",
+         "gate_id:1028+70:member",
+         "cart_rst:1089+128:ok",
+         "vis:1224+0:ok",
+         "dl_start:1226+0:ok",
+         "w_ref:1241+0:ok",
+         "dest:1241+0:cart",
+         "open:1265+0:cart",
+         "shown:1266+0:cart"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       }
+      ]
+     },
+     "P2": {
+      "gate": "off",
+      "dest": "list",
+      "expired": false,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 2395,
+         "min": 2378,
+         "max": 2400,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 2661,
+         "min": 2643,
+         "max": 2675,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1414,
+         "min": 1402,
+         "max": 1457,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 3,
+         "min": 2,
+         "max": 3,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1055,
+         "min": 1049,
+         "max": 1079,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 272,
+         "min": 269,
+         "max": 277,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2418,
+         "min": 2416,
+         "max": 2469,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 2719,
+         "min": 2703,
+         "max": 2867,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1462,
+         "min": 1420,
+         "max": 1491,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 3,
+         "min": 3,
+         "max": 5,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1081,
+         "min": 1040,
+         "max": 1099,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 304,
+         "min": 299,
+         "max": 418,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 942,
+         "primary_replace": 1318,
+         "final_doc": 1402,
+         "visible": 2400,
+         "cart_dom": null,
+         "list_dom": 2674,
+         "ready": 2675
+        },
+        "primary": {
+         "script_init": 938,
+         "liff_init_call": 941,
+         "liff_init_done": 1294,
+         "replace": 1315,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1079,
+         "open": 1094,
+         "shown": 1356,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 277
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:985+3:ok_e",
+         "first:985+3:ok_e",
+         "gate:990+67:ok",
+         "cart_rst:1055+2:ok",
+         "vis:1063+0:ok",
+         "dl_start:1065+0:ok",
+         "gate_id:990+90:member",
+         "w_ref:1083+9:ok",
+         "dest:1092+0:list",
+         "open:1092+0:list",
+         "shown:1351+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 952,
+         "primary_replace": 1331,
+         "final_doc": 1457,
+         "visible": 2395,
+         "cart_dom": null,
+         "list_dom": 2660,
+         "ready": 2661
+        },
+        "primary": {
+         "script_init": 949,
+         "liff_init_call": 951,
+         "liff_init_done": 1306,
+         "replace": 1329,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1055,
+         "open": 1069,
+         "shown": 1324,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 269
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:976+1:ok_e",
+         "first:976+1:ok_e",
+         "gate:978+58:ok",
+         "cart_rst:1036+2:ok",
+         "vis:1042+0:ok",
+         "dl_start:1043+0:ok",
+         "gate_id:978+81:member",
+         "w_ref:1061+6:ok",
+         "dest:1067+0:list",
+         "open:1067+0:list",
+         "shown:1319+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P2",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 945,
+         "primary_replace": 1322,
+         "final_doc": 1414,
+         "visible": 2378,
+         "cart_dom": null,
+         "list_dom": 2642,
+         "ready": 2643
+        },
+        "primary": {
+         "script_init": 940,
+         "liff_init_call": 943,
+         "liff_init_done": 1297,
+         "replace": 1318,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1049,
+         "open": 1055,
+         "shown": 1321,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 272
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:982+1:ok_e",
+         "first:982+1:ok_e",
+         "gate:984+48:ok",
+         "cart_rst:1031+2:ok",
+         "vis:1037+0:ok",
+         "dl_start:1038+0:ok",
+         "gate_id:984+68:member",
+         "w_ref:1053+0:ok",
+         "dest:1054+0:list",
+         "open:1054+0:list",
+         "shown:1316+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 978,
+         "primary_replace": 1355,
+         "final_doc": 1491,
+         "visible": 2416,
+         "cart_dom": null,
+         "list_dom": 2701,
+         "ready": 2703
+        },
+        "primary": {
+         "script_init": 972,
+         "liff_init_call": 975,
+         "liff_init_done": 1331,
+         "replace": 1352,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1040,
+         "open": 1043,
+         "shown": 1339,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 299
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:970+0:ok_e",
+         "first:970+0:ok_e",
+         "gate:970+56:ok",
+         "cart_rst:1024+3:ok",
+         "vis:1031+0:ok",
+         "dl_start:1033+0:ok",
+         "gate_id:970+71:member",
+         "w_ref:1041+0:ok",
+         "dest:1042+0:list",
+         "open:1042+0:list",
+         "shown:1332+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 954,
+         "primary_replace": 1330,
+         "final_doc": 1420,
+         "visible": 2418,
+         "cart_dom": null,
+         "list_dom": 2718,
+         "ready": 2719
+        },
+        "primary": {
+         "script_init": 948,
+         "liff_init_call": 951,
+         "liff_init_done": 1306,
+         "replace": 1328,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1081,
+         "open": 1108,
+         "shown": 1385,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 304
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:990+3:ok_e",
+         "first:990+4:ok_e",
+         "gate:995+65:ok",
+         "cart_rst:1059+2:ok",
+         "vis:1066+0:ok",
+         "dl_start:1068+0:ok",
+         "gate_id:995+89:member",
+         "w_ref:1087+1:ok",
+         "dest:1089+0:list",
+         "open:1090+0:list",
+         "shown:1380+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P2",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 966,
+         "primary_replace": 1344,
+         "final_doc": 1462,
+         "visible": 2469,
+         "cart_dom": null,
+         "list_dom": 2866,
+         "ready": 2867
+        },
+        "primary": {
+         "script_init": 962,
+         "liff_init_call": 967,
+         "liff_init_done": 1318,
+         "replace": 1340,
+         "wait_before_init": 5
+        },
+        "final": {
+         "content_visible": 1099,
+         "open": 1140,
+         "shown": 1517,
+         "wait_gate": null,
+         "member_first_id": null,
+         "visible_to_shown": 418
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 0,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 0,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:1004+2:ok_e",
+         "first:1004+2:ok_e",
+         "gate:1008+66:ok",
+         "cart_rst:1074+1:ok",
+         "vis:1081+0:ok",
+         "dl_start:1083+0:ok",
+         "gate_id:1008+93:member",
+         "w_ref:1104+7:ok",
+         "dest:1113+0:list",
+         "open:1115+0:list",
+         "shown:1510+0:list"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       }
+      ]
+     },
+     "P3": {
+      "gate": "entry",
+      "dest": "cart",
+      "expired": true,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 2504,
+         "min": 2474,
+         "max": 2533,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 4006,
+         "min": 3922,
+         "max": 4010,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1444,
+         "min": 1429,
+         "max": 1461,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 3,
+         "min": 2,
+         "max": 5,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1171,
+         "min": 1128,
+         "max": 1188,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 1474,
+         "min": 1444,
+         "max": 1499,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2583,
+         "min": 2473,
+         "max": 2594,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 4049,
+         "min": 3933,
+         "max": 4165,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1463,
+         "min": 1419,
+         "max": 1468,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 3,
+         "min": 1,
+         "max": 11,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1207,
+         "min": 1137,
+         "max": 1212,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 1469,
+         "min": 1450,
+         "max": 1580,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 962,
+         "primary_replace": 1343,
+         "final_doc": 1444,
+         "visible": 2474,
+         "cart_dom": 3922,
+         "list_dom": null,
+         "ready": 3922
+        },
+        "primary": {
+         "script_init": 958,
+         "liff_init_call": 963,
+         "liff_init_done": 1319,
+         "replace": 1339,
+         "wait_before_init": 5
+        },
+        "final": {
+         "content_visible": 1128,
+         "open": 2572,
+         "shown": 2572,
+         "wait_gate": 1130,
+         "member_first_id": 2572,
+         "visible_to_shown": 1444
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:972+2:ok_e",
+         "first:972+2:ok_e",
+         "cart_rst:1028+88:ok",
+         "vis:1118+0:ok",
+         "dl_start:1119+0:ok",
+         "gate_id:980+1568:member",
+         "w_gate:1130+1420:member",
+         "w_ref:2551+1:ok",
+         "dest:2552+0:cart",
+         "open:2567+1:cart",
+         "shown:2570+0:cart",
+         "gate:980+2813:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 952,
+         "primary_replace": 1334,
+         "final_doc": 1461,
+         "visible": 2533,
+         "cart_dom": 4009,
+         "list_dom": null,
+         "ready": 4010
+        },
+        "primary": {
+         "script_init": 947,
+         "liff_init_call": 950,
+         "liff_init_done": 1309,
+         "replace": 1331,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1188,
+         "open": 2662,
+         "shown": 2662,
+         "wait_gate": 1189,
+         "member_first_id": 2662,
+         "visible_to_shown": 1474
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:1000+1:ok_e",
+         "first:1000+1:ok_e",
+         "cart_rst:1064+112:ok",
+         "vis:1178+0:ok",
+         "dl_start:1180+0:ok",
+         "gate_id:1008+1610:member",
+         "w_gate:1189+1433:member",
+         "w_ref:2623+0:ok",
+         "dest:2623+0:cart",
+         "open:2654+0:cart",
+         "shown:2657+0:cart",
+         "gate:1008+2876:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P3",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 952,
+         "primary_replace": 1327,
+         "final_doc": 1429,
+         "visible": 2504,
+         "cart_dom": 4005,
+         "list_dom": null,
+         "ready": 4006
+        },
+        "primary": {
+         "script_init": 951,
+         "liff_init_call": 953,
+         "liff_init_done": 1304,
+         "replace": 1325,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1171,
+         "open": 2670,
+         "shown": 2670,
+         "wait_gate": 1176,
+         "member_first_id": 2670,
+         "visible_to_shown": 1499
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:980+3:ok_e",
+         "first:980+3:ok_e",
+         "cart_rst:1042+108:ok",
+         "vis:1153+0:ok",
+         "dl_start:1155+0:ok",
+         "gate_id:989+1650:member",
+         "w_gate:1175+1467:member",
+         "w_ref:2643+0:ok",
+         "dest:2643+0:cart",
+         "open:2664+0:cart",
+         "shown:2666+0:cart",
+         "gate:989+2908:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 978,
+         "primary_replace": 1363,
+         "final_doc": 1468,
+         "visible": 2594,
+         "cart_dom": 4049,
+         "list_dom": null,
+         "ready": 4049
+        },
+        "primary": {
+         "script_init": 970,
+         "liff_init_call": 981,
+         "liff_init_done": 1333,
+         "replace": 1355,
+         "wait_before_init": 11
+        },
+        "final": {
+         "content_visible": 1212,
+         "open": 2681,
+         "shown": 2681,
+         "wait_gate": 1225,
+         "member_first_id": 2678,
+         "visible_to_shown": 1469
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:996+2:ok_e",
+         "first:996+2:ok_e",
+         "cart_rst:1072+123:ok",
+         "vis:1198+0:ok",
+         "dl_start:1200+0:ok",
+         "gate_id:1007+1630:member",
+         "w_gate:1225+1417:member",
+         "w_ref:2643+0:ok",
+         "dest:2645+0:cart",
+         "open:2670+0:cart",
+         "shown:2673+0:cart",
+         "gate:1007+2900:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 993,
+         "primary_replace": 1371,
+         "final_doc": 1463,
+         "visible": 2583,
+         "cart_dom": 4164,
+         "list_dom": null,
+         "ready": 4165
+        },
+        "primary": {
+         "script_init": 988,
+         "liff_init_call": 991,
+         "liff_init_done": 1343,
+         "replace": 1364,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1207,
+         "open": 2787,
+         "shown": 2787,
+         "wait_gate": 1224,
+         "member_first_id": 2786,
+         "visible_to_shown": 1580
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:999+1:ok_e",
+         "first:999+1:ok_e",
+         "cart_rst:1053+117:ok",
+         "vis:1173+0:ok",
+         "dl_start:1174+0:ok",
+         "gate_id:1009+1735:member",
+         "w_gate:1222+1527:member",
+         "w_ref:2750+0:ok",
+         "dest:2751+0:cart",
+         "open:2780+0:cart",
+         "shown:2782+0:cart",
+         "gate:1009+3002:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P3",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 958,
+         "primary_replace": 1329,
+         "final_doc": 1419,
+         "visible": 2473,
+         "cart_dom": 3932,
+         "list_dom": null,
+         "ready": 3933
+        },
+        "primary": {
+         "script_init": 953,
+         "liff_init_call": 954,
+         "liff_init_done": 1304,
+         "replace": 1326,
+         "wait_before_init": 1
+        },
+        "final": {
+         "content_visible": 1137,
+         "open": 2587,
+         "shown": 2587,
+         "wait_gate": 1145,
+         "member_first_id": 2587,
+         "visible_to_shown": 1450
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 1,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:990+1:ok_e",
+         "first:990+2:ok_e",
+         "cart_rst:1048+76:ok",
+         "vis:1125+0:ok",
+         "dl_start:1127+0:ok",
+         "gate_id:998+1536:member",
+         "w_gate:1142+1395:member",
+         "w_ref:2540+0:ok",
+         "dest:2540+2:cart",
+         "open:2582+0:cart",
+         "shown:2584+0:cart",
+         "gate:998+2829:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       }
+      ]
+     },
+     "P4": {
+      "gate": "entry",
+      "dest": "list",
+      "expired": true,
+      "agg": {
+       "cold": {
+        "e2e_visible": {
+         "median": 2394,
+         "min": 2381,
+         "max": 2485,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 4196,
+         "min": 4091,
+         "max": 4408,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1446,
+         "min": 1421,
+         "max": 1467,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 2,
+         "min": 1,
+         "max": 8,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1050,
+         "min": 1049,
+         "max": 1098,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 1818,
+         "min": 1699,
+         "max": 1928,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       },
+       "warm": {
+        "e2e_visible": {
+         "median": 2386,
+         "min": 2377,
+         "max": 2391,
+         "n": 3
+        },
+        "e2e_ready": {
+         "median": 4134,
+         "min": 4098,
+         "max": 4156,
+         "n": 3
+        },
+        "final_doc_start": {
+         "median": 1426,
+         "min": 1419,
+         "max": 1443,
+         "n": 3
+        },
+        "primary_wait_before_init": {
+         "median": 2,
+         "min": 1,
+         "max": 3,
+         "n": 3
+        },
+        "final_content_visible": {
+         "median": 1047,
+         "min": 1046,
+         "max": 1047,
+         "n": 3
+        },
+        "final_visible_to_shown": {
+         "median": 1759,
+         "min": 1709,
+         "max": 1774,
+         "n": 3
+        },
+        "all_dest_ok": true,
+        "all_one_click": true,
+        "all_member": true,
+        "errs": 0
+       }
+      },
+      "rows": [
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 1,
+        "e2e": {
+         "primary_text": 952,
+         "primary_replace": 1326,
+         "final_doc": 1446,
+         "visible": 2381,
+         "cart_dom": null,
+         "list_dom": 4196,
+         "ready": 4196
+        },
+        "primary": {
+         "script_init": 948,
+         "liff_init_call": 949,
+         "liff_init_done": 1302,
+         "replace": 1322,
+         "wait_before_init": 1
+        },
+        "final": {
+         "content_visible": 1049,
+         "open": 2585,
+         "shown": 2867,
+         "wait_gate": 1053,
+         "member_first_id": 2585,
+         "visible_to_shown": 1818
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:973+2:ok_e",
+         "first:974+1:ok_e",
+         "cart_rst:1036+1:ok",
+         "vis:1040+0:ok",
+         "dl_start:1041+0:ok",
+         "gate_id:982+1589:member",
+         "w_gate:1051+1521:member",
+         "w_ref:2573+1:ok",
+         "dest:2576+0:list",
+         "open:2576+0:list",
+         "shown:2864+0:list",
+         "gate:982+2830:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 2,
+        "e2e": {
+         "primary_text": 986,
+         "primary_replace": 1373,
+         "final_doc": 1467,
+         "visible": 2485,
+         "cart_dom": null,
+         "list_dom": 4408,
+         "ready": 4408
+        },
+        "primary": {
+         "script_init": 981,
+         "liff_init_call": 989,
+         "liff_init_done": 1347,
+         "replace": 1369,
+         "wait_before_init": 8
+        },
+        "final": {
+         "content_visible": 1098,
+         "open": 2717,
+         "shown": 3026,
+         "wait_gate": 1110,
+         "member_first_id": 2717,
+         "visible_to_shown": 1928
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:1002+2:ok_e",
+         "first:1002+2:ok_e",
+         "cart_rst:1080+1:ok",
+         "vis:1082+0:ok",
+         "dl_start:1086+0:ok",
+         "gate_id:1013+1687:member",
+         "w_gate:1109+1596:member",
+         "w_ref:2706+0:ok",
+         "dest:2706+0:list",
+         "open:2706+0:list",
+         "shown:3018+1:list",
+         "gate:1013+2969:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P4",
+        "mode": "cold",
+        "i": 3,
+        "e2e": {
+         "primary_text": 954,
+         "primary_replace": 1338,
+         "final_doc": 1421,
+         "visible": 2394,
+         "cart_dom": null,
+         "list_dom": 4091,
+         "ready": 4091
+        },
+        "primary": {
+         "script_init": 950,
+         "liff_init_call": 952,
+         "liff_init_done": 1313,
+         "replace": 1335,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1050,
+         "open": 2481,
+         "shown": 2749,
+         "wait_gate": 1050,
+         "member_first_id": 2481,
+         "visible_to_shown": 1699
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:975+1:ok_e",
+         "first:975+1:ok_e",
+         "cart_rst:1038+1:ok",
+         "vis:1040+0:ok",
+         "dl_start:1041+0:ok",
+         "gate_id:983+1484:member",
+         "w_gate:1050+1420:member",
+         "w_ref:2470+0:ok",
+         "dest:2471+0:list",
+         "open:2473+0:list",
+         "shown:2745+0:list",
+         "gate:983+2717:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 1,
+        "e2e": {
+         "primary_text": 946,
+         "primary_replace": 1322,
+         "final_doc": 1419,
+         "visible": 2377,
+         "cart_dom": null,
+         "list_dom": 4133,
+         "ready": 4134
+        },
+        "primary": {
+         "script_init": 944,
+         "liff_init_call": 946,
+         "liff_init_done": 1298,
+         "replace": 1319,
+         "wait_before_init": 2
+        },
+        "final": {
+         "content_visible": 1047,
+         "open": 2531,
+         "shown": 2806,
+         "wait_gate": 1051,
+         "member_first_id": 2531,
+         "visible_to_shown": 1759
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:963+1:ok_e",
+         "first:963+1:ok_e",
+         "cart_rst:1033+2:ok",
+         "vis:1037+0:ok",
+         "dl_start:1038+0:ok",
+         "gate_id:972+1541:member",
+         "w_gate:1048+1467:member",
+         "w_ref:2517+0:ok",
+         "dest:2517+1:list",
+         "open:2519+0:list",
+         "shown:2802+0:list",
+         "gate:972+2785:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 2,
+        "e2e": {
+         "primary_text": 959,
+         "primary_replace": 1340,
+         "final_doc": 1443,
+         "visible": 2391,
+         "cart_dom": null,
+         "list_dom": 4098,
+         "ready": 4098
+        },
+        "primary": {
+         "script_init": 954,
+         "liff_init_call": 957,
+         "liff_init_done": 1314,
+         "replace": 1336,
+         "wait_before_init": 3
+        },
+        "final": {
+         "content_visible": 1046,
+         "open": 2487,
+         "shown": 2755,
+         "wait_gate": 1049,
+         "member_first_id": 2487,
+         "visible_to_shown": 1709
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:973+2:ok_e",
+         "first:974+1:ok_e",
+         "cart_rst:1034+2:ok",
+         "vis:1037+0:ok",
+         "dl_start:1038+0:ok",
+         "gate_id:981+1493:member",
+         "w_gate:1048+1428:member",
+         "w_ref:2476+0:ok",
+         "dest:2478+0:list",
+         "open:2479+0:list",
+         "shown:2751+0:list",
+         "gate:981+2720:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       },
+       {
+        "id": "P4",
+        "mode": "warm",
+        "i": 3,
+        "e2e": {
+         "primary_text": 961,
+         "primary_replace": 1332,
+         "final_doc": 1426,
+         "visible": 2386,
+         "cart_dom": null,
+         "list_dom": 4156,
+         "ready": 4156
+        },
+        "primary": {
+         "script_init": 955,
+         "liff_init_call": 956,
+         "liff_init_done": 1306,
+         "replace": 1328,
+         "wait_before_init": 1
+        },
+        "final": {
+         "content_visible": 1047,
+         "open": 2553,
+         "shown": 2821,
+         "wait_gate": 1048,
+         "member_first_id": 2551,
+         "visible_to_shown": 1774
+        },
+        "check": {
+         "dest_ok": true,
+         "track_requests": 1,
+         "track_with_member": 1,
+         "db_clicks": 1,
+         "db_member": 1,
+         "view_cart": 0,
+         "init_primary": 1,
+         "init_final": 1,
+         "shop_primary": 1,
+         "shop_final": 1,
+         "ref_final": 1,
+         "sdk_primary": 1,
+         "sdk_final": 1,
+         "errs": []
+        },
+        "diagTm": [
+         "ref:975+1:ok_e",
+         "first:975+1:ok_e",
+         "cart_rst:1035+2:ok",
+         "vis:1037+0:ok",
+         "dl_start:1040+0:ok",
+         "gate_id:982+1549:member",
+         "w_gate:1047+1488:member",
+         "w_ref:2536+0:ok",
+         "dest:2537+0:list",
+         "open:2541+0:list",
+         "shown:2816+0:list",
+         "gate:982+2783:ok"
+        ],
+        "ver": "R54.4-C6.2-ALR5"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "stage_tables": {
+   "P1_cold": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 966,
+      "min": 943,
+      "max": 993,
+      "n": 3
+     },
+     "alr5": {
+      "median": 937,
+      "min": 932,
+      "max": 961,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1587,
+      "min": 1561,
+      "max": 1622,
+      "n": 3
+     },
+     "alr5": {
+      "median": 939,
+      "min": 934,
+      "max": 962,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 621,
+      "min": 618,
+      "max": 629,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2,
+      "min": 1,
+      "max": 2,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 2067,
+      "min": 2022,
+      "max": 2114,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1392,
+      "min": 1389,
+      "max": 1421,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1409,
+      "min": 1374,
+      "max": 1465,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1143,
+      "min": 1134,
+      "max": 1171,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 1444,
+      "min": 1410,
+      "max": 1488,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1204,
+      "min": 1153,
+      "max": 1216,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 35,
+      "min": 23,
+      "max": 36,
+      "n": 3
+     },
+     "alr5": {
+      "median": 33,
+      "min": 19,
+      "max": 73,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 3382,
+      "min": 3360,
+      "max": 3442,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2461,
+      "min": 2449,
+      "max": 2518,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 3426,
+      "min": 3413,
+      "max": 3465,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2533,
+      "min": 2470,
+      "max": 2562,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": null,
+     "alr5": null
+    }
+   },
+   "P1_warm": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 954,
+      "min": 932,
+      "max": 991,
+      "n": 3
+     },
+     "alr5": {
+      "median": 958,
+      "min": 943,
+      "max": 990,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1213,
+      "min": 1197,
+      "max": 1269,
+      "n": 3
+     },
+     "alr5": {
+      "median": 964,
+      "min": 944,
+      "max": 992,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 265,
+      "min": 259,
+      "max": 278,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2,
+      "min": 1,
+      "max": 6,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 1704,
+      "min": 1679,
+      "max": 1767,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1449,
+      "min": 1448,
+      "max": 1458,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1416,
+      "min": 1338,
+      "max": 1425,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1181,
+      "min": 1150,
+      "max": 1236,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 1457,
+      "min": 1373,
+      "max": 1465,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1213,
+      "min": 1177,
+      "max": 1270,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 35,
+      "min": 32,
+      "max": 49,
+      "n": 3
+     },
+     "alr5": {
+      "median": 32,
+      "min": 27,
+      "max": 34,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 3006,
+      "min": 2940,
+      "max": 3068,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2527,
+      "min": 2511,
+      "max": 2585,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 3044,
+      "min": 2976,
+      "max": 3117,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2560,
+      "min": 2547,
+      "max": 2616,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": null,
+     "alr5": null
+    }
+   },
+   "P2_cold": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 947,
+      "min": 918,
+      "max": 951,
+      "n": 3
+     },
+     "alr5": {
+      "median": 940,
+      "min": 938,
+      "max": 949,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1569,
+      "min": 1539,
+      "max": 1576,
+      "n": 3
+     },
+     "alr5": {
+      "median": 943,
+      "min": 941,
+      "max": 951,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 621,
+      "min": 618,
+      "max": 629,
+      "n": 3
+     },
+     "alr5": {
+      "median": 3,
+      "min": 2,
+      "max": 3,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 2053,
+      "min": 1993,
+      "max": 2066,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1414,
+      "min": 1402,
+      "max": 1457,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1264,
+      "min": 1241,
+      "max": 1301,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1055,
+      "min": 1049,
+      "max": 1079,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 1559,
+      "min": 1523,
+      "max": 1583,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1324,
+      "min": 1321,
+      "max": 1356,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 282,
+      "min": 282,
+      "max": 295,
+      "n": 3
+     },
+     "alr5": {
+      "median": 272,
+      "min": 269,
+      "max": 277,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 3238,
+      "min": 3161,
+      "max": 3261,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2395,
+      "min": 2378,
+      "max": 2400,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 3521,
+      "min": 3438,
+      "max": 3541,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2661,
+      "min": 2643,
+      "max": 2675,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": null,
+     "alr5": null
+    }
+   },
+   "P2_warm": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 949,
+      "min": 936,
+      "max": 955,
+      "n": 3
+     },
+     "alr5": {
+      "median": 962,
+      "min": 948,
+      "max": 972,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1218,
+      "min": 1194,
+      "max": 1219,
+      "n": 3
+     },
+     "alr5": {
+      "median": 967,
+      "min": 951,
+      "max": 975,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 264,
+      "min": 258,
+      "max": 269,
+      "n": 3
+     },
+     "alr5": {
+      "median": 3,
+      "min": 3,
+      "max": 5,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 1695,
+      "min": 1673,
+      "max": 1700,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1462,
+      "min": 1420,
+      "max": 1491,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1293,
+      "min": 1287,
+      "max": 1309,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1081,
+      "min": 1040,
+      "max": 1099,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 1568,
+      "min": 1567,
+      "max": 1604,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1385,
+      "min": 1339,
+      "max": 1517,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 281,
+      "min": 274,
+      "max": 295,
+      "n": 3
+     },
+     "alr5": {
+      "median": 304,
+      "min": 299,
+      "max": 418,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 2896,
+      "min": 2865,
+      "max": 2933,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2418,
+      "min": 2416,
+      "max": 2469,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 3168,
+      "min": 3142,
+      "max": 3203,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2719,
+      "min": 2703,
+      "max": 2867,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": null,
+     "alr5": null
+    }
+   },
+   "P3_cold": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 963,
+      "min": 943,
+      "max": 972,
+      "n": 3
+     },
+     "alr5": {
+      "median": 951,
+      "min": 947,
+      "max": 958,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1594,
+      "min": 1577,
+      "max": 1608,
+      "n": 3
+     },
+     "alr5": {
+      "median": 953,
+      "min": 950,
+      "max": 963,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 634,
+      "min": 631,
+      "max": 636,
+      "n": 3
+     },
+     "alr5": {
+      "median": 3,
+      "min": 2,
+      "max": 5,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 2095,
+      "min": 2049,
+      "max": 2100,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1444,
+      "min": 1429,
+      "max": 1461,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1378,
+      "min": 1364,
+      "max": 1422,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1171,
+      "min": 1128,
+      "max": 1188,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 3930,
+      "min": 3922,
+      "max": 4014,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2662,
+      "min": 2572,
+      "max": 2670,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 2558,
+      "min": 2508,
+      "max": 2636,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1474,
+      "min": 1444,
+      "max": 1499,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 3357,
+      "min": 3329,
+      "max": 3416,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2504,
+      "min": 2474,
+      "max": 2533,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 5932,
+      "min": 5888,
+      "max": 5996,
+      "n": 3
+     },
+     "alr5": {
+      "median": 4006,
+      "min": 3922,
+      "max": 4010,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": {
+      "median": 1259,
+      "min": 1251,
+      "max": 1293,
+      "n": 3
+     },
+     "alr5": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+     }
+    }
+   },
+   "P3_warm": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 943,
+      "min": 924,
+      "max": 946,
+      "n": 3
+     },
+     "alr5": {
+      "median": 970,
+      "min": 953,
+      "max": 988,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1198,
+      "min": 1187,
+      "max": 1214,
+      "n": 3
+     },
+     "alr5": {
+      "median": 981,
+      "min": 954,
+      "max": 991,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 263,
+      "min": 255,
+      "max": 268,
+      "n": 3
+     },
+     "alr5": {
+      "median": 3,
+      "min": 1,
+      "max": 11,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 1666,
+      "min": 1651,
+      "max": 1709,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1463,
+      "min": 1419,
+      "max": 1468,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1356,
+      "min": 1345,
+      "max": 1387,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1207,
+      "min": 1137,
+      "max": 1212,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 3855,
+      "min": 3844,
+      "max": 3865,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2681,
+      "min": 2587,
+      "max": 2787,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 2499,
+      "min": 2478,
+      "max": 2499,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1469,
+      "min": 1450,
+      "max": 1580,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 2961,
+      "min": 2914,
+      "max": 2972,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2583,
+      "min": 2473,
+      "max": 2594,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 5450,
+      "min": 5413,
+      "max": 5459,
+      "n": 3
+     },
+     "alr5": {
+      "median": 4049,
+      "min": 3933,
+      "max": 4165,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": {
+      "median": 1262,
+      "min": 1257,
+      "max": 1265,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1,
+      "min": 0,
+      "max": 3,
+      "n": 3
+     }
+    }
+   },
+   "P4_cold": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 942,
+      "min": 926,
+      "max": 958,
+      "n": 3
+     },
+     "alr5": {
+      "median": 950,
+      "min": 948,
+      "max": 981,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1560,
+      "min": 1547,
+      "max": 1583,
+      "n": 3
+     },
+     "alr5": {
+      "median": 952,
+      "min": 949,
+      "max": 989,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 621,
+      "min": 618,
+      "max": 625,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2,
+      "min": 1,
+      "max": 8,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 2029,
+      "min": 2009,
+      "max": 2070,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1446,
+      "min": 1421,
+      "max": 1467,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1278,
+      "min": 1260,
+      "max": 1333,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1050,
+      "min": 1049,
+      "max": 1098,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 4222,
+      "min": 4148,
+      "max": 4267,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2867,
+      "min": 2749,
+      "max": 3026,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 2889,
+      "min": 2888,
+      "max": 2989,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1818,
+      "min": 1699,
+      "max": 1928,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 3244,
+      "min": 3204,
+      "max": 3261,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2394,
+      "min": 2381,
+      "max": 2485,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 6148,
+      "min": 6091,
+      "max": 6237,
+      "n": 3
+     },
+     "alr5": {
+      "median": 4196,
+      "min": 4091,
+      "max": 4408,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": {
+      "median": 1513,
+      "min": 1489,
+      "max": 1517,
+      "n": 3
+     },
+     "alr5": {
+      "median": 282,
+      "min": 268,
+      "max": 309,
+      "n": 3
+     }
+    }
+   },
+   "P4_warm": {
+    "primary_script_start": {
+     "alr4": {
+      "median": 956,
+      "min": 948,
+      "max": 985,
+      "n": 3
+     },
+     "alr5": {
+      "median": 954,
+      "min": 944,
+      "max": 955,
+      "n": 3
+     }
+    },
+    "primary_liff_init_call": {
+     "alr4": {
+      "median": 1219,
+      "min": 1202,
+      "max": 1257,
+      "n": 3
+     },
+     "alr5": {
+      "median": 956,
+      "min": 946,
+      "max": 957,
+      "n": 3
+     }
+    },
+    "primary_wait_before_init": {
+     "alr4": {
+      "median": 263,
+      "min": 254,
+      "max": 272,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2,
+      "min": 1,
+      "max": 3,
+      "n": 3
+     }
+    },
+    "e2e_final_doc_start": {
+     "alr4": {
+      "median": 1711,
+      "min": 1686,
+      "max": 1753,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1426,
+      "min": 1419,
+      "max": 1443,
+      "n": 3
+     }
+    },
+    "final_content_visible_in_doc": {
+     "alr4": {
+      "median": 1303,
+      "min": 1235,
+      "max": 1313,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1047,
+      "min": 1046,
+      "max": 1047,
+      "n": 3
+     }
+    },
+    "final_shown_in_doc": {
+     "alr4": {
+      "median": 4284,
+      "min": 4088,
+      "max": 4302,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2806,
+      "min": 2755,
+      "max": 2821,
+      "n": 3
+     }
+    },
+    "final_visible_to_shown": {
+     "alr4": {
+      "median": 2971,
+      "min": 2853,
+      "max": 2999,
+      "n": 3
+     },
+     "alr5": {
+      "median": 1759,
+      "min": 1709,
+      "max": 1774,
+      "n": 3
+     }
+    },
+    "e2e_visible": {
+     "alr4": {
+      "median": 2891,
+      "min": 2883,
+      "max": 2914,
+      "n": 3
+     },
+     "alr5": {
+      "median": 2386,
+      "min": 2377,
+      "max": 2391,
+      "n": 3
+     }
+    },
+    "e2e_ready": {
+     "alr4": {
+      "median": 5883,
+      "min": 5735,
+      "max": 5888,
+      "n": 3
+     },
+     "alr5": {
+      "median": 4134,
+      "min": 4098,
+      "max": 4156,
+      "n": 3
+     }
+    },
+    "member_id_to_shown": {
+     "alr4": {
+      "median": 1510,
+      "min": 1507,
+      "max": 1515,
+      "n": 3
+     },
+     "alr5": {
+      "median": 270,
+      "min": 268,
+      "max": 275,
+      "n": 3
+     }
+    }
+   }
+  },
+  "earlier_runs_kept": {
+   "baseline_run1": {
+    "started": "2026-12-04T05:58:03.120Z",
+    "agg": {
+     "P1": {
+      "cold": {
+       "e2e_visible": {
+        "median": 3335,
+        "min": 3282,
+        "max": 3448,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 3396,
+        "min": 3327,
+        "max": 3524,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 2057,
+        "min": 2031,
+        "max": 2118,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 617,
+        "min": 615,
+        "max": 638,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1376,
+        "min": 1342,
+        "max": 1451,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 42,
+        "min": 31,
+        "max": 76,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 3006,
+        "min": 2956,
+        "max": 3049,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 3048,
+        "min": 3015,
+        "max": 3085,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1709,
+        "min": 1678,
+        "max": 1736,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 264,
+        "min": 259,
+        "max": 267,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1400,
+        "min": 1371,
+        "max": 1416,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 39,
+        "min": 36,
+        "max": 55,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P2": {
+      "cold": {
+       "e2e_visible": {
+        "median": 3230,
+        "min": 3217,
+        "max": 3283,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 3508,
+        "min": 3482,
+        "max": 3560,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 2069,
+        "min": 2030,
+        "max": 2095,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 619,
+        "min": 619,
+        "max": 622,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1269,
+        "min": 1260,
+        "max": 1305,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 278,
+        "min": 273,
+        "max": 283,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2949,
+        "min": 2850,
+        "max": 3058,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 3237,
+        "min": 3122,
+        "max": 3344,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1758,
+        "min": 1723,
+        "max": 1761,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 268,
+        "min": 267,
+        "max": 277,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1303,
+        "min": 1249,
+        "max": 1368,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 288,
+        "min": 274,
+        "max": 312,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P3": {
+      "cold": {
+       "e2e_visible": {
+        "median": 3369,
+        "min": 3320,
+        "max": 3538,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 5871,
+        "min": 5859,
+        "max": 6088,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 2090,
+        "min": 2055,
+        "max": 2094,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 628,
+        "min": 627,
+        "max": 628,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1398,
+        "min": 1341,
+        "max": 1560,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 2501,
+        "min": 2498,
+        "max": 2533,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 3019,
+        "min": 2888,
+        "max": 3068,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 5582,
+        "min": 5406,
+        "max": 5736,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1715,
+        "min": 1672,
+        "max": 1731,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 267,
+        "min": 257,
+        "max": 268,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1406,
+        "min": 1322,
+        "max": 1482,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 2517,
+        "min": 2510,
+        "max": 2711,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P4": {
+      "cold": {
+       "e2e_visible": {
+        "median": 3243,
+        "min": 3194,
+        "max": 3319,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 6119,
+        "min": 6109,
+        "max": 6291,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 2069,
+        "min": 2043,
+        "max": 2146,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 626,
+        "min": 622,
+        "max": 634,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1278,
+        "min": 1248,
+        "max": 1299,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 2916,
+        "min": 2878,
+        "max": 2974,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2926,
+        "min": 2917,
+        "max": 2940,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 5837,
+        "min": 5806,
+        "max": 5901,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1730,
+        "min": 1714,
+        "max": 1737,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 268,
+        "min": 259,
+        "max": 277,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1300,
+        "min": 1299,
+        "max": 1318,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 2915,
+        "min": 2868,
+        "max": 2984,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     }
+    }
+   },
+   "candidate_run1_before_B4_fix": {
+    "started": "2026-12-04T06:13:23.927Z",
+    "agg": {
+     "P1": {
+      "cold": {
+       "e2e_visible": {
+        "median": 2557,
+        "min": 2527,
+        "max": 2561,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 2614,
+        "min": 2604,
+        "max": 2633,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1448,
+        "min": 1428,
+        "max": 1472,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 3,
+        "min": 2,
+        "max": 3,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1198,
+        "min": 1189,
+        "max": 1213,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 67,
+        "min": 34,
+        "max": 107,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2480,
+        "min": 2470,
+        "max": 2599,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 2532,
+        "min": 2507,
+        "max": 2716,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1430,
+        "min": 1418,
+        "max": 1486,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 1,
+        "min": 0,
+        "max": 1,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1144,
+        "min": 1135,
+        "max": 1247,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 49,
+        "min": 22,
+        "max": 93,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P2": {
+      "cold": {
+       "e2e_visible": {
+        "median": 2463,
+        "min": 2432,
+        "max": 2480,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 2743,
+        "min": 2735,
+        "max": 2901,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1449,
+        "min": 1434,
+        "max": 1491,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 3,
+        "min": 3,
+        "max": 3,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1096,
+        "min": 1089,
+        "max": 1117,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 316,
+        "min": 284,
+        "max": 429,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2452,
+        "min": 2414,
+        "max": 2479,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 2746,
+        "min": 2678,
+        "max": 2878,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1441,
+        "min": 1433,
+        "max": 1490,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 4,
+        "min": 1,
+        "max": 7,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1092,
+        "min": 1069,
+        "max": 1096,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 296,
+        "min": 276,
+        "max": 402,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P3": {
+      "cold": {
+       "e2e_visible": {
+        "median": 2535,
+        "min": 2519,
+        "max": 2591,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 4029,
+        "min": 3979,
+        "max": 4039,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1439,
+        "min": 1408,
+        "max": 1454,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 3,
+        "min": 1,
+        "max": 5,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1212,
+        "min": 1158,
+        "max": 1252,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 1457,
+        "min": 1433,
+        "max": 1493,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2581,
+        "min": 2506,
+        "max": 2670,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 3990,
+        "min": 3784,
+        "max": 4117,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1474,
+        "min": 1422,
+        "max": 1496,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 2,
+        "min": 1,
+        "max": 6,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1177,
+        "min": 1173,
+        "max": 1299,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 1407,
+        "min": 1281,
+        "max": 1448,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     },
+     "P4": {
+      "cold": {
+       "e2e_visible": {
+        "median": 2453,
+        "min": 2437,
+        "max": 2469,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 4313,
+        "min": 4284,
+        "max": 4332,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1483,
+        "min": 1454,
+        "max": 1496,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 3,
+        "min": 0,
+        "max": 4,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1079,
+        "min": 1071,
+        "max": 1102,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 1861,
+        "min": 1847,
+        "max": 1866,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      },
+      "warm": {
+       "e2e_visible": {
+        "median": 2454,
+        "min": 2408,
+        "max": 2455,
+        "n": 3
+       },
+       "e2e_ready": {
+        "median": 4237,
+        "min": 4197,
+        "max": 4312,
+        "n": 3
+       },
+       "final_doc_start": {
+        "median": 1448,
+        "min": 1410,
+        "max": 1508,
+        "n": 3
+       },
+       "primary_wait_before_init": {
+        "median": 2,
+        "min": 1,
+        "max": 3,
+        "n": 3
+       },
+       "final_content_visible": {
+        "median": 1086,
+        "min": 1081,
+        "max": 1098,
+        "n": 3
+       },
+       "final_visible_to_shown": {
+        "median": 1792,
+        "min": 1783,
+        "max": 1862,
+        "n": 3
+       },
+       "all_dest_ok": true,
+       "all_one_click": true,
+       "all_member": true,
+       "errs": 0
+      }
+     }
+    },
+    "note": "final-page /api/line-shop was read twice in 17 of 24 opens (initial pageshow refresh) -> finding B4"
+   }
+  }
+ },
+ "upgrade_rollback": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-upgrade-rollback.js",
+  "final": {
+   "pass": 6,
+   "fail": 0,
+   "items": [
+    {
+     "ok": true,
+     "name": "U0 [BOOT][BR][DB][ST][EV] 基準 ALR4：一次導向後開購物車 1 次（4 份）；新的回呼開 1 次、同一回呼重送不重開；等待中取消記為 cancelled、不計數"
+    },
+    {
+     "ok": true,
+     "name": "U1 [BOOT][BR][DB][ST][EV] 升級 ALR5：ALR4 留下的回呼紀錄被讀取（重送不重開、不計數）；一次導向開購物車 1 次；新回呼開 1 次、重送不重開；取消記為 cancelled；結構、登記、購物車與格式不變；未新增儲存鍵；檢視頁同時顯示 ALR4／ALR5 紀錄（ALR5 含計時）"
+    },
+    {
+     "ok": true,
+     "name": "U2 [BOOT][BR][DB][EV] 回退 ALR4：讀取 ALR5 寫入的開啟紀錄與診斷不出錯（重送不重開、檢視頁顯示兩版）；開啟、去重、取消正常；購物車不變"
+    },
+    {
+     "ok": true,
+     "name": "U3 [BOOT][BR][DB][EV] 再升級 ALR5：讀取回退版紀錄；開啟、去重、取消正常；登記與購物車不變"
+    },
+    {
+     "ok": true,
+     "name": "UZ [BR] 各版本前台沒有 JavaScript 錯誤"
+    },
+    {
+     "ok": true,
+     "name": "UX 外部呼叫：真實 LINE 0 次（外部主機皆被攔截：0 次）"
+    }
+   ]
+  },
+  "development_runs_kept": {
+   "dev1": {
+    "pass": 3,
+    "fail": 3,
+    "cause": "(r) resend checked a callback whose record had been replaced by the later cancel step (test order)"
+   },
+   "dev2": {
+    "pass": 3,
+    "fail": 1,
+    "cause": "admin login rejected on restart; admin token not needed -> start without login"
+   },
+   "dev3": {
+    "pass": 4,
+    "fail": 2,
+    "cause": "diagnostic viewer keeps only 6 records; viewer checked too late -> checked right after (r)"
+   },
+   "dev4": {
+    "pass": 6,
+    "fail": 0
+   }
+  }
+ },
+ "regression": {
+  "paired": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-reuse-stale-handler-cleanup-fix",
+    "base": {
+     "exit": "0",
+     "start": "14:29:59",
+     "end": "14:31:35",
+     "counts": [
+      19,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "14:31:35",
+     "end": "14:33:10",
+     "counts": [
+      19,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 19,
+    "n_items_cand": 19
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-deferred-entry-supersession-guard-fix",
+    "base": {
+     "exit": "0",
+     "start": "14:33:10",
+     "end": "14:36:22",
+     "counts": [
+      34,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "14:36:22",
+     "end": "14:39:32",
+     "counts": [
+      34,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 34,
+    "n_items_cand": 34
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-late-identity-supersession-guard-fix",
+    "base": {
+     "exit": "0",
+     "start": "14:39:32",
+     "end": "14:43:53",
+     "counts": [
+      33,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "14:43:53",
+     "end": "14:48:14",
+     "counts": [
+      33,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 33,
+    "n_items_cand": 33
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-lifecycle-resume-fix",
+    "base": {
+     "exit": "0",
+     "start": "14:48:14",
+     "end": "14:51:20",
+     "counts": [
+      30,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "14:51:20",
+     "end": "14:54:25",
+     "counts": [
+      30,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 30,
+    "n_items_cand": 30
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-callback-identity-timeout-fallback-dedupe-fix",
+    "base": {
+     "exit": "0",
+     "start": "14:54:25",
+     "end": "15:00:35",
+     "counts": [
+      37,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:00:35",
+     "end": "15:06:45",
+     "counts": [
+      37,
+      0
+     ]
+    },
+    "diff_items": [
+     "D20 [ST][DG][EV] 本檔 43 個測試授權碼與 state 原值都不在 localStorage／sessionStorage／診斷／送出的 API 內容（492 筆） [G]",
+     "D20 [ST][DG][EV] 本檔 43 個測試授權碼與 state 原值都不在 localStorage／sessionStorage／診斷／送出的 API 內容（494 筆） [G]"
+    ],
+    "n_items_base": 37,
+    "n_items_cand": 37
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:06:45",
+     "end": "15:10:57",
+     "counts": [
+      44,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:10:57",
+     "end": "15:15:07",
+     "counts": [
+      44,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 44,
+    "n_items_cand": 44
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-member-change-sync-invalidation-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:15:07",
+     "end": "15:16:56",
+     "counts": [
+      17,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:16:56",
+     "end": "15:18:44",
+     "counts": [
+      17,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 17,
+    "n_items_cand": 17
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-callback-digest-intent-lifecycle-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:18:44",
+     "end": "15:20:35",
+     "counts": [
+      17,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:20:35",
+     "end": "15:22:26",
+     "counts": [
+      17,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 17,
+    "n_items_cand": 17
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-reopen-login-attempt-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:22:26",
+     "end": "15:24:27",
+     "counts": [
+      11,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:24:27",
+     "end": "15:26:27",
+     "counts": [
+      11,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 11,
+    "n_items_cand": 11
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:26:27",
+     "end": "15:31:41",
+     "counts": [
+      34,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:31:41",
+     "end": "15:36:54",
+     "counts": [
+      34,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 34,
+    "n_items_cand": 34
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-link-demand-list-defer-fulfillment-fix",
+    "base": {
+     "exit": "0",
+     "start": "15:36:54",
+     "end": "15:39:58",
+     "counts": [
+      26,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:39:58",
+     "end": "15:43:03",
+     "counts": [
+      26,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 26,
+    "n_items_cand": 26
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh",
+    "base": {
+     "exit": "0",
+     "start": "15:43:03",
+     "end": "15:49:30",
+     "counts": [
+      80,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:49:30",
+     "end": "15:55:57",
+     "counts": [
+      80,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 80,
+    "n_items_cand": 80
+   },
+   {
+    "suite": "run-h1-4-10-phase1-liff-identity-runtime",
+    "base": {
+     "exit": "0",
+     "start": "15:55:57",
+     "end": "15:55:58",
+     "counts": [
+      68,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:55:58",
+     "end": "15:55:59",
+     "counts": [
+      68,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   },
+   {
+    "suite": "run-h1-4-10-phase4b-recovery-frontend-targeted",
+    "base": {
+     "exit": "0",
+     "start": "15:55:59",
+     "end": "15:56:09",
+     "counts": [
+      50,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:56:09",
+     "end": "15:56:18",
+     "counts": [
+      50,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   },
+   {
+    "suite": "run-h1-4-10-phase4b-recovery-resume-targeted",
+    "base": {
+     "exit": "0",
+     "start": "15:56:18",
+     "end": "15:56:21",
+     "counts": [
+      92,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:56:21",
+     "end": "15:56:24",
+     "counts": [
+      92,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   },
+   {
+    "suite": "smoke-h1-4-12-popup-recovery-landing",
+    "base": {
+     "exit": "0",
+     "start": "15:56:24",
+     "end": "15:56:35",
+     "counts": [
+      83,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:56:35",
+     "end": "15:56:45",
+     "counts": [
+      83,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   },
+   {
+    "suite": "smoke-h1-4-11-1-fixes",
+    "base": {
+     "exit": "0",
+     "start": "15:56:45",
+     "end": "15:56:47",
+     "counts": [
+      80,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:56:47",
+     "end": "15:56:49",
+     "counts": [
+      80,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   },
+   {
+    "suite": "smoke-h1-4-11-line-order-page-mode",
+    "base": {
+     "exit": "0",
+     "start": "15:56:49",
+     "end": "15:56:51",
+     "counts": [
+      66,
+      0
+     ]
+    },
+    "cand": {
+     "exit": "0",
+     "start": "15:56:51",
+     "end": "15:56:53",
+     "counts": [
+      66,
+      0
+     ]
+    },
+    "diff_items": [],
+    "n_items_base": 0,
+    "n_items_cand": 0
+   }
+  ],
+  "h1_4_11_extra_pair_before_batch": {
+   "smoke-h1-4-11-1-fixes": {
+    "alr4": "80/0",
+    "alr5": "80/0"
+   },
+   "smoke-h1-4-11-line-order-page-mode": {
+    "alr4": "66/0",
+    "alr5": "66/0"
+   }
+  },
+  "existing_assertions_changed": 0
+ },
+ "not_run": [
+  "Android/iPhone real devices",
+  "real LINE in-app browser and SDK",
+  "real member verification and friend sync",
+  "LINE Pay/Sandbox",
+  "production data",
+  "deployment",
+  "C6.3",
+  "payment, settlement, admin, POS, multi-store suites (no dependency on the changed code)",
+  "line-member-gate.js unit suites (module unchanged)"
+ ],
+ "external_calls": {
+  "real_line": 0,
+  "line_pay": 0,
+  "sandbox": 0
+ }
+}
