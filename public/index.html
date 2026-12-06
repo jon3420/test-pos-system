@@ -2085,6 +2085,32 @@
               </div>
             </label>
           </div>
+          <!-- R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：外帶預訂截止規則（依顧客選擇的取餐日期決定最晚下單時間；預設關閉）-->
+          <div id="takeout-preorder-cutoff-card" style="border:1px dashed var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label class="checkbox-label" style="margin:0;gap:8px">
+                <input type="checkbox" id="set-takeout_preorder_cutoff_enabled" onchange="renderPreorderCutoffPreview('takeout')">
+                <span style="font-size:13px;font-weight:700">啟用外帶預訂截止規則</span>
+              </label>
+              <span style="font-size:11px;color:var(--text-muted)">只適用 LINE 外帶；宅配與快閃維持原本規則</span>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <label style="min-width:150px">
+                <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">取餐日前幾個日曆日截止</div>
+                <input type="number" id="set-takeout_preorder_cutoff_days_before" min="0" max="60" step="1" placeholder="例：1" class="form-input" style="width:100%" oninput="renderPreorderCutoffPreview('takeout')">
+              </label>
+              <label style="min-width:150px">
+                <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">截止時間</div>
+                <input type="time" id="set-takeout_preorder_cutoff_time" class="form-input" style="width:100%" oninput="renderPreorderCutoffPreview('takeout')">
+              </label>
+              <button type="button" class="btn-primary" style="background:#06C755;border-color:#06C755" onclick="savePreorderCutoffRule('takeout')">💾 儲存外帶預訂截止</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">
+              0＝取餐當日指定時間截止（可接受當日預訂）；1＝取餐前一日；N＝取餐日前 N 個日曆日。以台灣時間計算，到達截止時間即停止接受新訂單。<br>
+              與營業日、公休、備餐時間、可預訂天數、停售及額度同時成立；不影響已成立的訂單、購物車與顧客登記。
+            </div>
+            <div id="takeout-preorder-cutoff-preview" style="font-size:12px;margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--bg-secondary,#f6f6f6);line-height:1.7"></div>
+          </div>
           <h4 style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-secondary)">外帶每週營業時間</h4>
           <div id="takeoutBizHoursGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;width:100%;box-sizing:border-box"></div>
           <button class="btn-primary" style="margin-top:12px;background:#06C755;border-color:#06C755" onclick="saveTakeoutDeliveryRule('takeout')">💾 儲存外帶設定</button>
@@ -2128,6 +2154,32 @@
                 <div style="font-size:11px;color:var(--text-muted);margin-top:2px">開啟後客人可選明天 / 後天外送時間</div>
               </div>
             </label>
+          </div>
+          <!-- R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：外送預訂截止規則（依顧客選擇的取餐日期決定最晚下單時間；預設關閉）-->
+          <div id="delivery-preorder-cutoff-card" style="border:1px dashed var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label class="checkbox-label" style="margin:0;gap:8px">
+                <input type="checkbox" id="set-delivery_preorder_cutoff_enabled" onchange="renderPreorderCutoffPreview('delivery')">
+                <span style="font-size:13px;font-weight:700">啟用外送預訂截止規則</span>
+              </label>
+              <span style="font-size:11px;color:var(--text-muted)">只適用 LINE 外送；宅配與快閃維持原本規則</span>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+              <label style="min-width:150px">
+                <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">取餐日前幾個日曆日截止</div>
+                <input type="number" id="set-delivery_preorder_cutoff_days_before" min="0" max="60" step="1" placeholder="例：1" class="form-input" style="width:100%" oninput="renderPreorderCutoffPreview('delivery')">
+              </label>
+              <label style="min-width:150px">
+                <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">截止時間</div>
+                <input type="time" id="set-delivery_preorder_cutoff_time" class="form-input" style="width:100%" oninput="renderPreorderCutoffPreview('delivery')">
+              </label>
+              <button type="button" class="btn-primary" style="background:#06C755;border-color:#06C755" onclick="savePreorderCutoffRule('delivery')">💾 儲存外送預訂截止</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">
+              0＝取餐當日指定時間截止（可接受當日預訂）；1＝取餐前一日；N＝取餐日前 N 個日曆日。以台灣時間計算，到達截止時間即停止接受新訂單。<br>
+              與營業日、公休、備餐時間、可預訂天數、停售及額度同時成立；不影響已成立的訂單、購物車與顧客登記。
+            </div>
+            <div id="delivery-preorder-cutoff-preview" style="font-size:12px;margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--bg-secondary,#f6f6f6);line-height:1.7"></div>
           </div>
           <h4 style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-secondary)">外送每週營業時間</h4>
           <div id="deliveryBizHoursGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;width:100%;box-sizing:border-box"></div>
@@ -2204,11 +2256,13 @@
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">當日最短備餐時間（分鐘）</div>
               <input type="number" id="set-same_day_preorder_minutes" min="0" step="5" placeholder="30" class="form-input" style="width:100%">
               <div style="font-size:11px;color:var(--text-muted);margin-top:4px">客人選今天取餐，可選時段需超過「現在+N分鐘」</div>
+              <div style="font-size:11px;color:#e65100;margin-top:4px">⚠️ 目前版本此欄位只保存、未參與下單判斷；實際生效的是外帶／外送接單規則中的「最短備餐時間」。</div>
             </label>
             <label>
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">隔日最短預訂時間（小時）</div>
               <input type="number" id="set-next_day_preorder_hours" min="0" step="1" placeholder="2" class="form-input" style="width:100%">
               <div style="font-size:11px;color:var(--text-muted);margin-top:4px">預留給明天 / 後天的最短前置時間</div>
+              <div style="font-size:11px;color:#e65100;margin-top:4px">⚠️ 目前版本此欄位只保存、未參與下單判斷。若要依取餐日期設定最晚下單時間，請使用上方外帶／外送接單規則中的「預訂截止規則」。</div>
             </label>
             <label>
               <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">顧客可提前預訂天數</div>

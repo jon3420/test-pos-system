@@ -8869,6 +8869,8 @@ async function loadLineBizStatus() {
     // fix18-06: 今日臨時截止時間顯示（只顯示今天的設定，舊的忽略）
     _renderTodayCutoffStatus('takeout',   d.takeout_today_cutoff_time,   d.takeout_today_cutoff_date);
     _renderTodayCutoffStatus('delivery',  d.delivery_today_cutoff_time,  d.delivery_today_cutoff_date);
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止規則填入（未設定＝關閉）
+    _fillPreorderCutoffForm('takeout', d); _fillPreorderCutoffForm('delivery', d);
     renderModeHoursGrid('takeoutBizHoursGrid', d.takeout_business_hours);
     renderModeHoursGrid('deliveryBizHoursGrid', d.delivery_business_hours);
     // ── 整體營業時間（舊版相容）──────────────────────────
@@ -9923,6 +9925,66 @@ async function saveTakeoutDeliveryRule(mode) {
     showToast(`✅ ${m==='takeout'?'外帶':'外送'}設定已儲存`, 'success');
     loadLineBizStatus();
   } catch(e) { showToast('儲存失敗', 'error'); }
+}
+
+// ── R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止規則（依取餐日期決定最晚下單時間）──────────────
+// 只寫入 <mode>_preorder_cutoff_* 三個設定；不修改既有訂單、購物車或顧客登記。後端另有格式與範圍驗證。
+function _fillPreorderCutoffForm(mode, d) {
+  const en = document.getElementById(`set-${mode}_preorder_cutoff_enabled`);
+  const days = document.getElementById(`set-${mode}_preorder_cutoff_days_before`);
+  const tm = document.getElementById(`set-${mode}_preorder_cutoff_time`);
+  if (en) en.checked = d[`${mode}_preorder_cutoff_enabled`] === '1';
+  if (days) days.value = d[`${mode}_preorder_cutoff_days_before`] != null ? d[`${mode}_preorder_cutoff_days_before`] : '';
+  if (tm) tm.value = d[`${mode}_preorder_cutoff_time`] || '';
+  renderPreorderCutoffPreview(mode);
+}
+function _pcTaipeiToday() {
+  const n = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
+  return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+}
+// 預覽只是說明文字（以今天起的三個取餐日示範）；實際判斷一律在後端 utils/preorderCutoff.js
+function renderPreorderCutoffPreview(mode) {
+  const box = document.getElementById(`${mode}-preorder-cutoff-preview`);
+  if (!box) return;
+  const label = mode === 'delivery' ? '外送' : '外帶';
+  const en = !!document.getElementById(`set-${mode}_preorder_cutoff_enabled`)?.checked;
+  const daysRaw = String(document.getElementById(`set-${mode}_preorder_cutoff_days_before`)?.value ?? '').trim();
+  const tm = String(document.getElementById(`set-${mode}_preorder_cutoff_time`)?.value || '').trim();
+  const daysOk = /^\d{1,2}$/.test(daysRaw) && Number(daysRaw) <= 60;
+  const tmOk = /^([01]\d|2[0-3]):([0-5]\d)$/.test(tm);
+  if (!en) { box.innerHTML = `<span style="color:var(--text-muted)">目前未啟用：${label}維持原本的接單規則（今日截止、備餐時間、可預訂天數等）。</span>`; return; }
+  if (!daysOk || !tmOk) { box.innerHTML = `<span style="color:#e53935">請填寫截止天數（0～60）與截止時間後再儲存。</span>`; return; }
+  const n = Number(daysRaw);
+  const t = _pcTaipeiToday();
+  const WD = ['日', '一', '二', '三', '四', '五', '六'];
+  const lines = [];
+  for (let i = 1; i <= 3; i++) {
+    const pick = new Date(Date.UTC(t.y, t.m - 1, t.d + i));
+    const dl = new Date(Date.UTC(t.y, t.m - 1, t.d + i - n));
+    const fmt = (x) => `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${WD[x.getUTCDay()]}）`;
+    lines.push(`選 <b>${fmt(pick)}</b> 取餐 → 最晚 <b>${fmt(dl)} ${tm}</b> 前完成下單`);
+  }
+  const rule = n === 0 ? `取餐當日 ${tm} 截止` : `取餐日前 ${n} 天 ${tm} 截止`;
+  box.innerHTML = `<div style="font-weight:700;margin-bottom:4px">預覽（${label}｜${rule}；到達 ${tm}:00 起即不接受該日期的新訂單）</div>` + lines.join('<br>')
+    + `<div style="color:var(--text-muted);margin-top:4px">實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。</div>`;
+}
+async function savePreorderCutoffRule(mode) {
+  const m = mode === 'delivery' ? 'delivery' : 'takeout';
+  const en = !!document.getElementById(`set-${m}_preorder_cutoff_enabled`)?.checked;
+  const daysRaw = String(document.getElementById(`set-${m}_preorder_cutoff_days_before`)?.value ?? '').trim();
+  const tm = String(document.getElementById(`set-${m}_preorder_cutoff_time`)?.value || '').trim();
+  const body = { [`${m}_preorder_cutoff_enabled`]: en ? '1' : '0' };
+  if (daysRaw !== '') body[`${m}_preorder_cutoff_days_before`] = daysRaw;
+  if (tm !== '') body[`${m}_preorder_cutoff_time`] = tm;
+  if (en && (daysRaw === '' || tm === '')) { showToast('啟用預訂截止規則時，請填寫截止天數與截止時間', 'error'); return; }
+  try {
+    const r = await apiFetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = null;
+    if (r && typeof r.json === 'function') { try { j = await r.json(); } catch { j = null; } } else j = (r && r.body) || null;
+    if (!r || r.ok === false || !j || j.success === false) { showToast((j && j.message) || '儲存失敗', 'error'); return; }
+    showToast(`✅ ${m === 'takeout' ? '外帶' : '外送'}預訂截止規則已儲存`, 'success');
+    loadLineBizStatus();
+  } catch (e) { showToast('儲存失敗' + (e && e.message ? '：' + e.message : ''), 'error'); }
 }
 
 async function saveModeHoursFromGrid(mode) {

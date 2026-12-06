@@ -1,0 +1,3098 @@
+{
+ "round": "R54_4_MBV2_HF1_C6_2_PREORDER_CUTOFF_DATA_PRESERVATION",
+ "status": "停在交付審核；未部署；未操作正式資料；未發送真實 LINE；未呼叫 LINE Pay／Sandbox；未做真機驗收；未實作 C6.3",
+ "baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_RESTOCK_ANDROID_OPEN_TIMING_OPTIMIZATION_FIX_APP_ROOT.zip",
+  "sha256": "88b5fcfdd3fc2b449363dfd07acb14713b713f5ff49a8224cb0109b4c910b873",
+  "bytes": 39544066,
+  "files": 1534,
+  "zip_entries": 1631,
+  "manifest_entries": 1531,
+  "self_reference": 3,
+  "manifest_check": "all match; no missing; no unlisted; no symlink; testzip ok"
+ },
+ "environment": {
+  "node": "v22.23.5",
+  "chrome": "Google Chrome for Testing 158.0.8127.88",
+  "playwright": "1.53（測試樹外安裝）",
+  "cpus": 2
+ },
+ "labels": {
+  "N": "本輪新增業務行為（基準預期失敗）",
+  "G": "既有行為保護（兩版都必須通過）",
+  "DG": "診斷／設定異常呈現",
+  "UI": "介面存在性",
+  "V": "版本／欄位存在性"
+ },
+ "acceptance": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js",
+  "final_baseline_alr5": {
+   "root": "/home/claude/baserun",
+   "started": "2026-12-05T03:10:44.020Z",
+   "finished": "2026-12-05T03:11:24.630Z",
+   "summary": {
+    "total": 35,
+    "pass": 8,
+    "fail": 27,
+    "by_label": {
+     "N": {
+      "pass": 1,
+      "fail": 24
+     },
+     "G": {
+      "pass": 7,
+      "fail": 0
+     },
+     "DG": {
+      "pass": 0,
+      "fail": 1
+     },
+     "UI": {
+      "pass": 0,
+      "fail": 1
+     },
+     "V": {
+      "pass": 0,
+      "fail": 1
+     }
+    }
+   },
+   "results": [
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：12/7 23:59:59 下 12/8 外帶、12/7 22:30 下今日外帶都成立（無新限制）",
+     "detail": "{\"t\":200,\"f\":200}"
+    },
+    {
+     "id": "A2",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：舊欄位（隔日最短預訂時間／當日最短備餐時間／next_day_min_hours）設成很大也不參與判斷（行為不變、只保存）",
+     "detail": "{\"put\":200,\"o1\":200,\"o2\":200,\"slots\":48,\"ndmh\":[{\"value\":\"2\"}]}"
+    },
+    {
+     "id": "A3",
+     "label": "V",
+     "ok": false,
+     "name": "/api/line-shop 回傳外帶／外送預訂截止欄位（預設 enabled=false）",
+     "detail": "{}"
+    },
+    {
+     "id": "B1",
+     "label": "N",
+     "ok": false,
+     "name": "後台儲存外帶規則（前 1 日 22:00）：寫入正規化值；外送仍未設定",
+     "detail": "{\"st\":200}"
+    },
+    {
+     "id": "B2",
+     "label": "N",
+     "ok": false,
+     "name": "後端格式與範圍驗證：天數 61／-1／1.5／abc、時間 24:00／9:00／22:00:00、開關 2、啟用卻缺時間 → 400 且不寫入任何設定",
+     "detail": "{\"st\":[200,200,200,200,200,200,200,200,200,200],\"same\":false}"
+    },
+    {
+     "id": "C1",
+     "label": "N",
+     "ok": true,
+     "name": "前 1 日 22:00：12/7 21:59:59.999 下 12/8 外帶 → 成立",
+     "detail": "{\"st\":200}"
+    },
+    {
+     "id": "C2",
+     "label": "N",
+     "ok": false,
+     "name": "12/7 22:00:00.000 下 12/8 外帶 → 403 preorder_cutoff_passed；不建立訂單、不扣預購額度",
+     "detail": "{\"st\":200,\"c0\":{\"orders\":13,\"pre\":3,\"quota\":2},\"c1\":{\"orders\":14,\"pre\":4,\"quota\":2}}"
+    },
+    {
+     "id": "C3",
+     "label": "N",
+     "ok": false,
+     "name": "12/7 22:00:00.001、22:00:01、23:59 下 12/8 → 都拒絕；同時下 12/9 → 成立",
+     "detail": "{\"st\":[200,200,200],\"d9\":200}"
+    },
+    {
+     "id": "C4",
+     "label": "N",
+     "ok": false,
+     "name": "時段 API：21:00 時 12/8 有時段並附截止「12/7 22:00」；22:00 起 12/8 無時段 reason=preorder_cutoff_passed；12/9 仍有時段",
+     "detail": "{\"a\":[48,null],\"b\":[48,null],\"c\":48}"
+    },
+    {
+     "id": "C5",
+     "label": "N",
+     "ok": false,
+     "name": "/api/line-shop：12/8 截止時刻、22:00 後 next_dates 排除 12/8；前 1 日規則下今日狀態為「今日已截止」；/menu 今日截止且可預約下個營業日（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:196:46 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "C6",
+     "label": "N",
+     "ok": false,
+     "name": "外帶、外送互不污染：外帶已截止時，外送 12/8 的購物車驗證、時段、/shop 都不受影響",
+     "detail": "{\"vt\":[true,null],\"vd\":[true,null],\"sd\":48}"
+    },
+    {
+     "id": "C7",
+     "label": "N",
+     "ok": false,
+     "name": "外送獨立規則（當日 11:00）：外帶規則不變；外送 12/8 10:59:59.999 可、11:00 起拒絕；外帶 12/8 已截止的判斷不受外送影響",
+     "detail": "{\"p\":200,\"a\":true,\"ta\":true,\"b\":[true,null],\"b9\":true}"
+    },
+    {
+     "id": "D1",
+     "label": "N",
+     "ok": false,
+     "name": "提前 0 天（取餐當日 10:00）：12/8 09:59:59.999 下當日 → 成立；10:00 起當日拒絕、隔日成立",
+     "detail": "{\"a\":[200,null],\"b\":[200,null],\"c\":200}"
+    },
+    {
+     "id": "D2",
+     "label": "N",
+     "ok": false,
+     "name": "提前 3 天 18:00：取餐 12/10 的截止是 12/7 18:00（17:59:59.999 可、18:00 拒絕）；12/11 仍可（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:235:116 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "D3",
+     "label": "N",
+     "ok": false,
+     "name": "跨年：前 1 日 22:00，2026/12/31 21:59:59.999 下 2027/1/1 可、22:00 拒絕；跨月：11/30 22:00 下 12/1 拒絕、21:59:59.999 可",
+     "detail": "{\"y1\":[200,null],\"y2\":200,\"m1\":200,\"m2\":200}"
+    },
+    {
+     "id": "D4",
+     "label": "N",
+     "ok": false,
+     "name": "跨月多天：提前 2 天 20:00，取餐 12/1 的截止是 11/29 20:00（11/29 19:59:59.999 可、20:00 拒絕）",
+     "detail": "{\"a\":200,\"b\":200}"
+    },
+    {
+     "id": "D5-UTC",
+     "label": "N",
+     "ok": false,
+     "name": "主機時區 TZ=UTC：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:259:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "D5-America/Los_Angeles",
+     "label": "N",
+     "ok": false,
+     "name": "主機時區 TZ=America/Los_Angeles：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:259:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "D5-Pacific/Kiritimati",
+     "label": "N",
+     "ok": false,
+     "name": "主機時區 TZ=Pacific/Kiritimati：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:259:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "E1",
+     "label": "G",
+     "ok": true,
+     "name": "規則啟用且未截止時，店休日、停售、預購額度滿、可預訂天數、今日備餐時間仍然有效（新功能不放寬）",
+     "detail": "{\"closed\":[403,\"closed_day\"],\"paused\":[400,\"product_paused\"],\"full\":[400,\"preorder_full\"],\"lim\":[403,\"preorder_limit_exceeded\"],\"prep\":[403,\"time_too_early\"],\"okToday\":200}"
+    },
+    {
+     "id": "F1",
+     "label": "N",
+     "ok": false,
+     "name": "購物車在截止前驗證通過（21:59:59）→ 跨過截止後直接呼叫送單 API → 後端攔截；之後送出其他日期仍可",
+     "detail": "{\"v\":true,\"r\":[200,null],\"r9\":200}"
+    },
+    {
+     "id": "F2",
+     "label": "N",
+     "ok": false,
+     "name": "店家修改設定後依最新規則：21:00 可下 12/8 → 改成 20:00 截止 → 拒絕 → 關閉規則 → 可下 → 恢復 22:00 → 可下",
+     "detail": "[200,200,200,200]"
+    },
+    {
+     "id": "F3",
+     "label": "N",
+     "ok": false,
+     "name": "截止拒絕時不扣登記：會員登記 3 份 → 22:00 以 12/8 送單（帶會員）被拒 → 登記份數、訂單關聯、預購額度、訂單數都不變，日期不被改寫",
+     "detail": "{\"reg\":true,\"r\":[200,null],\"r0\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"r1\":{\"desired_qty\":3,\"settled_qty\":2,\"status\":\"active\"},\"l0\":0,\"l1\":1,\"c0\":{\"orders\":43,\"pre\":30,\"quota\":5},\"c1\":{\"orders\":44,\"pre\":32,\"quota\":5}}"
+    },
+    {
+     "id": "G1",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的 LINE Pay 訂單（12/8、帶會員登記）→ 跨過截止後：付款請求、付款確認、重複確認回呼、訂單查詢都正常；不新增訂單；登記結算依原規則",
+     "detail": "{\"rq\":[200,null],\"row\":{\"payment_status\":\"paid\",\"order_status\":\"pending\"},\"st\":200,\"loc1\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-2ZWZ&order_ref=f9c57e01-361c-42fe-be03-ac\",\"loc2\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-2ZWZ&order_ref=f9c57e01-361c-42fe-be03-ac\",\"links\":[{\"state\":\"settled\",\"applied_qty\":2}],\"req2\":{\"settled_qty\":2},\"n\":[45,45]}"
+    },
+    {
+     "id": "G2",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的現金訂單 → 跨過截止後店家取消、LINE Pay 取消返回頁都正常（不因截止被擋）",
+     "detail": "{\"o\":200,\"c\":[200,null],\"row\":{\"order_status\":\"cancelled\"},\"lc\":302}"
+    },
+    {
+     "id": "H1",
+     "label": "N",
+     "ok": false,
+     "name": "補貨通知日期檢查：21:00 時 12/8 可通知；22:00 起 12/8 不可（原因 preorder_cutoff_passed）、12/9 可；外送不受影響",
+     "detail": "{\"a\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"b\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"b9\":{\"date\":\"2026-12-09\",\"ok\":true,\"reason\":null,\"message\":\"\",\"notice_kind\":\"preorder\"},\"fa\":\"2026-12-07\",\"d\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"st\":[200,200,200]}"
+    },
+    {
+     "id": "H2",
+     "label": "N",
+     "ok": false,
+     "name": "補貨通知預覽：22:00 起以 12/8 外帶預覽 → 被擋（product_not_orderable），不建立批次；12/9 不因截止被擋",
+     "detail": "{\"bl8\":[\"no_eligible_recipient\"],\"bl9\":[\"no_eligible_recipient\"],\"b0\":0,\"b1\":0,\"s\":[200,200]}"
+    },
+    {
+     "id": "I1",
+     "label": "DG",
+     "ok": false,
+     "name": "資料庫中規則已啟用但天數不合法 → /shop 標示 config_invalid、規則不套用（不放寬既有限制、也不擋單）（例外）",
+     "detail": "TypeError: Cannot read properties of undefined (reading 'config_invalid') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:370:46 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+    },
+    {
+     "id": "BR1",
+     "label": "N",
+     "ok": false,
+     "name": "前台 21:58：購物車日期選 12/8 → 日期選項可選，下方提示「選 12/8 取餐，最晚 12/7 22:00 前完成下單」",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":null,\"errs\":[]}"
+    },
+    {
+     "id": "BR2",
+     "label": "N",
+     "ok": false,
+     "name": "前台停留跨過 22:00：重新整理狀態後 12/8 停用並標示已截止；原選 12/8 不被改成其他日期（空白待選）、購物車 2 份保留、時段要求先選日期",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":null,\"cart\":{\"701\":2},\"time\":[\"上午 00:00\",\"上午 00:30\",\"上午 01:00\",\"上午 01:30\",\"上午 02:00\",\"上午 02:30\",\"上午 03:00\",\"上午 03:30\",\"上午 04:00\",\"上午 04:30\",\"上午 05:00\",\"上午 05:30\",\"上午 06:00\",\"上午 06:30\",\"上午 07:00\",\"上午 07:30\",\"上午 08:00\",\"上午 08:30\",\"上午 09:00\",\"上午 09:30\",\"上午 10:00\",\"上午 10:30\",\"上午 11:00\",\"上午 11:30\",\"中午 12:00\",\"中午 12:30\",\"下午 13:00\",\"下午 13:30\",\"下午 14:00\",\"下午 14:30\",\"下午 15:00\",\"下午 15:30\",\"下午 16:00\",\"下午 16:30\",\"下午 17:00\",\"下午 17:30\",\"下午 18:00\",\"下午 18:30\",\"下午 19:00\",\"下午 19:30\",\"下午 20:00\",\"下午 20:30\",\"下午 21:00\",\"下午 21:30\",\"下午 22:00\",\"下午 22:30\",\"下午 23:00\",\"下午 23:30\"],\"errs\":[]}"
+    },
+    {
+     "id": "BR3",
+     "label": "N",
+     "ok": false,
+     "name": "前台舊畫面（瀏覽器仍在 21:59）送出、伺服器已過 22:00：後端擋下、不建立訂單、不改日期、購物車保留、日期選單更新為待選",
+     "detail": "{\"pre\":\"2026-12-08\",\"toast\":\"最早可選 00:00\",\"pt\":\"12:00\",\"st\":200,\"body\":{\"success\":true,\"data\":{\"order_number\":\"LINE-20261207-220002-MKVP\",\"uuid\":\"988eb185-6013-4157-a1bc-2c6edeef47a1\",\"total\":400,\"delivery_fee\":0,\"distance_km\":0,\"pickup_location\":{\"store_name\":\"不應寫入\",\"place_name\":\"\",\"place_id\":\"\",\"address\":\"\",\"address_note\":\"\",\"has_address\":false,\"coords_only\":true,\"lat\":25.033,\"lng\":121.5654,\"maps_url\":\"https://www.google.com/maps?q=25.033,121.5654\",\"from_snapshot\":true},\"items\":[{\"product_id\":701,\"name\":\"測試脆豬腰\",\"qty\":2,\"price\":200,\"unit_price\":200,\"line_subtotal\":400,\"line_subtotal_source\":\"price_x_qty\"}],\"amount_breakdown\":{\"items_total\":400,\"items_incomplete\":false,\"discount_amount\":0,\"delivery_fee\":0,\"shipping_fee\":0,\"total\":400,\"other_adjustment\":0},\"payment_display\":{\"state\":\"pay_at_pickup\",\"label\":\"取餐時付款\",\"tone\":\"info\",\"under_review\":false,\"blocks_repay\":false,\"can_repay\":false,\"refund\":\"none\",\"method\":\"cash\",\"method_label\":\"現金\",\"attempts\":0},\"order_status\":\"pending\",\"order_action_token\":\"oa1.rj0uMFpJncxWytuwbD8rFLxs0glRm79LBsu-NhlTuIE\"}},\"n\":[47,48],\"v\":\"2026-12-08\",\"cart\":{},\"hint\":null,\"posts\":1,\"errs\":[]}"
+    },
+    {
+     "id": "BR4",
+     "label": "N",
+     "ok": false,
+     "name": "前台共用判斷：22:00 後下一個可預約日為 12/9、12/8 不可選；補貨通知 12/8 外帶提示保留參考並說明已截止（不改日期）",
+     "detail": "{\"next\":\"2026-12-08\",\"next_d\":\"2026-12-08\",\"sel8\":true,\"sel8d\":true,\"md\":\"2026-12-07\",\"hint\":\"通知對應：12/8 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"hint9\":\"通知對應：12/9 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}"
+    },
+    {
+     "id": "BR5",
+     "label": "G",
+     "ok": true,
+     "name": "前台規則關閉時（外送）：日期選單與提示不變（無截止提示、12/8 可選）",
+     "detail": "{\"opts\":[{\"v\":\"2026-12-07\",\"d\":false},{\"v\":\"2026-12-08\",\"d\":false},{\"v\":\"2026-12-09\",\"d\":false},{\"v\":\"2026-12-10\",\"d\":false},{\"v\":\"2026-12-11\",\"d\":false},{\"v\":\"2026-12-12\",\"d\":false},{\"v\":\"2026-12-13\",\"d\":false},{\"v\":\"2026-12-14\",\"d\":false},{\"v\":\"2026-12-15\",\"d\":false},{\"v\":\"2026-12-16\",\"d\":false},{\"v\":\"2026-12-17\",\"d\":false},{\"v\":\"2026-12-18\",\"d\":false},{\"v\":\"2026-12-19\",\"d\":false},{\"v\":\"2026-12-20\",\"d\":false},{\"v\":\"2026-12-21\",\"d\":false}],\"hint\":\"\",\"mode\":\"delivery\"}"
+    },
+    {
+     "id": "UI1",
+     "label": "UI",
+     "ok": false,
+     "name": "後台外帶／外送接單規則卡片有預訂截止規則欄位、預覽說明；儲存走後端驗證（缺時間時不送出）（例外）",
+     "detail": "page.evaluate: TypeError: Cannot set properties of null (setting 'checked') |     at eval (eval at evaluate (:291:30), <anonymous>:1:81) |     at UtilityScript.evaluate (<anonymous>:293:16) |     at UtilityScript.<anonymous> (<anonymous>:1:44)"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "外部呼叫：真實 LINE 訊息 0、真實 LINE Pay 0",
+     "detail": "{\"line\":0,\"lp\":0}"
+    }
+   ]
+  },
+  "final_candidate": {
+   "root": "/home/claude/work",
+   "started": "2026-12-05T04:05:49.583Z",
+   "finished": "2026-12-05T04:06:31.571Z",
+   "summary": {
+    "total": 35,
+    "pass": 35,
+    "fail": 0,
+    "by_label": {
+     "N": {
+      "pass": 25,
+      "fail": 0
+     },
+     "G": {
+      "pass": 7,
+      "fail": 0
+     },
+     "DG": {
+      "pass": 1,
+      "fail": 0
+     },
+     "UI": {
+      "pass": 1,
+      "fail": 0
+     },
+     "V": {
+      "pass": 1,
+      "fail": 0
+     }
+    }
+   },
+   "results": [
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：12/7 23:59:59 下 12/8 外帶、12/7 22:30 下今日外帶都成立（無新限制）",
+     "detail": "{\"t\":200,\"f\":200}"
+    },
+    {
+     "id": "A2",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：舊欄位（隔日最短預訂時間／當日最短備餐時間／next_day_min_hours）設成很大也不參與判斷（行為不變、只保存）",
+     "detail": "{\"put\":200,\"o1\":200,\"o2\":200,\"slots\":48,\"ndmh\":[{\"value\":\"2\"}]}"
+    },
+    {
+     "id": "A3",
+     "label": "V",
+     "ok": true,
+     "name": "/api/line-shop 回傳外帶／外送預訂截止欄位（預設 enabled=false）",
+     "detail": "{\"t\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}},\"d\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+    },
+    {
+     "id": "B1",
+     "label": "N",
+     "ok": true,
+     "name": "後台儲存外帶規則（前 1 日 22:00）：寫入正規化值；外送仍未設定",
+     "detail": "{\"st\":200,\"en\":\"1\",\"d\":\"1\",\"t\":\"22:00\"}"
+    },
+    {
+     "id": "B2",
+     "label": "N",
+     "ok": true,
+     "name": "後端格式與範圍驗證：天數 61／-1／1.5／abc、時間 24:00／9:00／22:00:00、開關 2、啟用卻缺時間 → 400 且不寫入任何設定",
+     "detail": "{\"st\":[400,400,400,400,400,400,400,400,400,400],\"same\":true}"
+    },
+    {
+     "id": "C1",
+     "label": "N",
+     "ok": true,
+     "name": "前 1 日 22:00：12/7 21:59:59.999 下 12/8 外帶 → 成立",
+     "detail": "{\"st\":200}"
+    },
+    {
+     "id": "C2",
+     "label": "N",
+     "ok": true,
+     "name": "12/7 22:00:00.000 下 12/8 外帶 → 403 preorder_cutoff_passed；不建立訂單、不扣預購額度",
+     "detail": "{\"st\":403,\"reason\":\"preorder_cutoff_passed\",\"m\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\",\"c0\":{\"orders\":13,\"pre\":3,\"quota\":2},\"c1\":{\"orders\":13,\"pre\":3,\"quota\":2}}"
+    },
+    {
+     "id": "C3",
+     "label": "N",
+     "ok": true,
+     "name": "12/7 22:00:00.001、22:00:01、23:59 下 12/8 → 都拒絕；同時下 12/9 → 成立",
+     "detail": "{\"st\":[403,403,403],\"d9\":200}"
+    },
+    {
+     "id": "C4",
+     "label": "N",
+     "ok": true,
+     "name": "時段 API：21:00 時 12/8 有時段並附截止「12/7 22:00」；22:00 起 12/8 無時段 reason=preorder_cutoff_passed；12/9 仍有時段",
+     "detail": "{\"a\":[48,{\"deadline_iso\":\"2026-12-07T14:00:00.000Z\",\"deadline_label\":\"12/7 22:00\",\"passed\":false}],\"b\":[0,\"preorder_cutoff_passed\"],\"c\":48}"
+    },
+    {
+     "id": "C5",
+     "label": "N",
+     "ok": true,
+     "name": "/api/line-shop：12/8 截止時刻、22:00 後 next_dates 排除 12/8；前 1 日規則下今日狀態為「今日已截止」；/menu 今日截止且可預約下個營業日",
+     "detail": "{\"d8a\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":false},\"d8b\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true},\"n1\":[\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],\"n2\":[\"2026-12-09\",\"2026-12-10\",\"2026-12-11\"],\"st\":\"cutoff\",\"rs\":\"preorder_cutoff\",\"dl\":\"open\",\"m\":[\"cutoff_sold_out\",true,null]}"
+    },
+    {
+     "id": "C6",
+     "label": "N",
+     "ok": true,
+     "name": "外帶、外送互不污染：外帶已截止時，外送 12/8 的購物車驗證、時段、/shop 都不受影響",
+     "detail": "{\"vt\":[false,\"preorder_cutoff_passed\"],\"vd\":[true,null],\"sd\":48}"
+    },
+    {
+     "id": "C7",
+     "label": "N",
+     "ok": true,
+     "name": "外送獨立規則（當日 11:00）：外帶規則不變；外送 12/8 10:59:59.999 可、11:00 起拒絕；外帶 12/8 已截止的判斷不受外送影響",
+     "detail": "{\"p\":200,\"a\":true,\"ta\":false,\"b\":[false,\"preorder_cutoff_passed\"],\"b9\":true}"
+    },
+    {
+     "id": "D1",
+     "label": "N",
+     "ok": true,
+     "name": "提前 0 天（取餐當日 10:00）：12/8 09:59:59.999 下當日 → 成立；10:00 起當日拒絕、隔日成立",
+     "detail": "{\"a\":[200,null],\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200}"
+    },
+    {
+     "id": "D2",
+     "label": "N",
+     "ok": true,
+     "name": "提前 3 天 18:00：取餐 12/10 的截止是 12/7 18:00（17:59:59.999 可、18:00 拒絕）；12/11 仍可",
+     "detail": "{\"a\":200,\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200,\"lbl\":{\"deadline_ms\":1796637600000,\"deadline_label\":\"12/7 18:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D3",
+     "label": "N",
+     "ok": true,
+     "name": "跨年：前 1 日 22:00，2026/12/31 21:59:59.999 下 2027/1/1 可、22:00 拒絕；跨月：11/30 22:00 下 12/1 拒絕、21:59:59.999 可",
+     "detail": "{\"y1\":[200,null],\"y2\":403,\"m1\":200,\"m2\":403}"
+    },
+    {
+     "id": "D4",
+     "label": "N",
+     "ok": true,
+     "name": "跨月多天：提前 2 天 20:00，取餐 12/1 的截止是 11/29 20:00（11/29 19:59:59.999 可、20:00 拒絕）",
+     "detail": "{\"a\":200,\"b\":403}"
+    },
+    {
+     "id": "D5-UTC",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=UTC：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"UTC\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D5-America/Los_Angeles",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=America/Los_Angeles：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"America/Los_Angeles\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D5-Pacific/Kiritimati",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=Pacific/Kiritimati：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"Pacific/Kiritimati\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "E1",
+     "label": "G",
+     "ok": true,
+     "name": "規則啟用且未截止時，店休日、停售、預購額度滿、可預訂天數、今日備餐時間仍然有效（新功能不放寬）",
+     "detail": "{\"closed\":[403,\"closed_day\"],\"paused\":[400,\"product_paused\"],\"full\":[400,\"preorder_full\"],\"lim\":[403,\"preorder_limit_exceeded\"],\"prep\":[403,\"time_too_early\"],\"okToday\":200}"
+    },
+    {
+     "id": "F1",
+     "label": "N",
+     "ok": true,
+     "name": "購物車在截止前驗證通過（21:59:59）→ 跨過截止後直接呼叫送單 API → 後端攔截；之後送出其他日期仍可",
+     "detail": "{\"v\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r9\":200}"
+    },
+    {
+     "id": "F2",
+     "label": "N",
+     "ok": true,
+     "name": "店家修改設定後依最新規則：21:00 可下 12/8 → 改成 20:00 截止 → 拒絕 → 關閉規則 → 可下 → 恢復 22:00 → 可下",
+     "detail": "[200,403,200,200]"
+    },
+    {
+     "id": "F3",
+     "label": "N",
+     "ok": true,
+     "name": "截止拒絕時不扣登記：會員登記 3 份 → 22:00 以 12/8 送單（帶會員）被拒 → 登記份數、訂單關聯、預購額度、訂單數都不變，日期不被改寫",
+     "detail": "{\"reg\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r0\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"r1\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"l0\":0,\"l1\":0,\"c0\":{\"orders\":29,\"pre\":17,\"quota\":4},\"c1\":{\"orders\":29,\"pre\":17,\"quota\":4}}"
+    },
+    {
+     "id": "G1",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的 LINE Pay 訂單（12/8、帶會員登記）→ 跨過截止後：付款請求、付款確認、重複確認回呼、訂單查詢都正常；不新增訂單；登記結算依原規則",
+     "detail": "{\"rq\":[200,null],\"row\":{\"payment_status\":\"paid\",\"order_status\":\"pending\"},\"st\":200,\"loc1\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-7RBG&order_ref=0bb12ad3-838c-4a09-b31a-8e\",\"loc2\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-7RBG&order_ref=0bb12ad3-838c-4a09-b31a-8e\",\"links\":[{\"state\":\"settled\",\"applied_qty\":2}],\"req2\":{\"settled_qty\":2},\"n\":[30,30]}"
+    },
+    {
+     "id": "G2",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的現金訂單 → 跨過截止後店家取消、LINE Pay 取消返回頁都正常（不因截止被擋）",
+     "detail": "{\"o\":200,\"c\":[200,null],\"row\":{\"order_status\":\"cancelled\"},\"lc\":302}"
+    },
+    {
+     "id": "H1",
+     "label": "N",
+     "ok": true,
+     "name": "補貨通知日期檢查：21:00 時 12/8 可通知；22:00 起 12/8 不可（原因 preorder_cutoff_passed）、12/9 可；外送不受影響",
+     "detail": "{\"a\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"b\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_cutoff_passed\",\"message\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\"},\"b9\":{\"date\":\"2026-12-09\",\"ok\":true,\"reason\":null,\"message\":\"\",\"notice_kind\":\"preorder\"},\"fa\":\"2026-12-09\",\"d\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"st\":[200,200,200]}"
+    },
+    {
+     "id": "H2",
+     "label": "N",
+     "ok": true,
+     "name": "補貨通知預覽：22:00 起以 12/8 外帶預覽 → 被擋（product_not_orderable），不建立批次；12/9 不因截止被擋",
+     "detail": "{\"bl8\":[\"product_not_orderable\",\"no_eligible_recipient\"],\"bl9\":[\"no_eligible_recipient\"],\"b0\":0,\"b1\":0,\"s\":[200,200]}"
+    },
+    {
+     "id": "I1",
+     "label": "DG",
+     "ok": true,
+     "name": "資料庫中規則已啟用但天數不合法 → /shop 標示 config_invalid、規則不套用（不放寬既有限制、也不擋單）",
+     "detail": "{\"ci\":true,\"r\":200}"
+    },
+    {
+     "id": "BR1",
+     "label": "N",
+     "ok": true,
+     "name": "前台 21:58：購物車日期選 12/8 → 日期選項可選，下方提示「選 12/8 取餐，最晚 12/7 22:00 前完成下單」",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":\"⏰ 選 12/8 取餐，最晚 12/7 22:00 前完成下單。\",\"errs\":[]}"
+    },
+    {
+     "id": "BR2",
+     "label": "N",
+     "ok": true,
+     "name": "前台停留跨過 22:00：重新整理狀態後 12/8 停用並標示已截止；原選 12/8 不被改成其他日期（空白待選）、購物車 2 份保留、時段要求先選日期",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":true,\"t\":\"明天 12/08(二) ⏰已截止下單（12/7 22:00）\"},\"v\":\"\",\"hint\":\"⏰ 原本選的 12/8 取餐已於 12/7 22:00 截止下單，請改選其他日期（購物車商品與份數都保留）。\",\"cart\":{\"701\":2},\"time\":[\"請先選擇取餐日期\"],\"errs\":[]}"
+    },
+    {
+     "id": "BR3",
+     "label": "N",
+     "ok": true,
+     "name": "前台舊畫面（瀏覽器仍在 21:59）送出、伺服器已過 22:00：後端擋下、不建立訂單、不改日期、購物車保留、日期選單更新為待選",
+     "detail": "{\"pre\":\"2026-12-08\",\"toast\":\"最早可選 00:00\",\"pt\":\"12:00\",\"st\":403,\"body\":{\"success\":false,\"message\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\",\"reason\":\"preorder_cutoff_passed\",\"preorder_cutoff\":{\"deadline_iso\":\"2026-12-07T14:00:00.000Z\",\"deadline_label\":\"12/7 22:00\",\"date\":\"2026-12-08\",\"mode\":\"takeout\"}},\"n\":[32,32],\"v\":\"\",\"cart\":{\"701\":2},\"hint\":\"⏰ 原本選的 12/8 取餐已於 12/7 22:00 截止下單，請改選其他日期（購物車商品與份數都保留）。\",\"posts\":1,\"errs\":[]}"
+    },
+    {
+     "id": "BR4",
+     "label": "N",
+     "ok": true,
+     "name": "前台共用判斷：22:00 後下一個可預約日為 12/9、12/8 不可選；補貨通知 12/8 外帶提示保留參考並說明已截止（不改日期）",
+     "detail": "{\"next\":\"2026-12-09\",\"next_d\":\"2026-12-08\",\"sel8\":false,\"sel8d\":true,\"md\":\"2026-12-09\",\"hint\":\"通知對應：12/8 外帶自取（此日期已於 12/7 22:00 截止下單，請改選其他日期；僅供參考；取餐方式與日期在結帳時確認）。\",\"hint9\":\"通知對應：12/9 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}"
+    },
+    {
+     "id": "BR5",
+     "label": "G",
+     "ok": true,
+     "name": "前台規則關閉時（外送）：日期選單與提示不變（無截止提示、12/8 可選）",
+     "detail": "{\"opts\":[{\"v\":\"2026-12-07\",\"d\":false},{\"v\":\"2026-12-08\",\"d\":false},{\"v\":\"2026-12-09\",\"d\":false},{\"v\":\"2026-12-10\",\"d\":false},{\"v\":\"2026-12-11\",\"d\":false},{\"v\":\"2026-12-12\",\"d\":false},{\"v\":\"2026-12-13\",\"d\":false},{\"v\":\"2026-12-14\",\"d\":false},{\"v\":\"2026-12-15\",\"d\":false},{\"v\":\"2026-12-16\",\"d\":false},{\"v\":\"2026-12-17\",\"d\":false},{\"v\":\"2026-12-18\",\"d\":false},{\"v\":\"2026-12-19\",\"d\":false},{\"v\":\"2026-12-20\",\"d\":false},{\"v\":\"2026-12-21\",\"d\":false}],\"hint\":\"\",\"mode\":\"delivery\"}"
+    },
+    {
+     "id": "UI1",
+     "label": "UI",
+     "ok": true,
+     "name": "後台外帶／外送接單規則卡片有預訂截止規則欄位、預覽說明；儲存走後端驗證（缺時間時不送出）",
+     "detail": "{\"r\":{\"has\":true,\"en\":true,\"d\":\"1\",\"t\":\"22:00\",\"pv\":\"預覽（外帶｜取餐日前 1 天 22:00 截止；到達 22:00:00 起即不接受該日期的新訂單）選 12/8（二） 取餐 → 最晚 12/7（一） 22:00 前完成下單選 12/9（三） 取餐 → 最晚 12/8（二） 22:00 前完成下單選 12/10（四） 取餐 → 最晚 12/9（三） 22:00 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"legacy\":\"隔日最短預訂時間（小時）\\n              \\n              預留給明天 / 後天的最短前置時間\\n              ⚠️ 目前版本此欄位只保存、未參與下單判斷。若要依取餐日期設定最晚下單時間，請使用上方外帶／外送接單規則中的「預訂截止規則」。\\n            \\n            \\n              顧客可提前預訂天數\\n              \\n              控制 LINE 點餐日期選單最多可選幾天內（0～60，預設 14）\\n            \\n          \\n          📅 固定公休日\\n          \\n             週一\\n             週二\\n             週三\\n             週四\\n             週五\\n             週六\\n       \"},\"s1\":\"0\",\"pv2\":\"預覽（外送｜取餐日前 2 天 18:30 截止；到達 18:30:00 起即不接受該日期的新訂單）選 12/8（二） 取餐 → 最晚 12/6（日） 18:30 前完成下單選 12/9（三） 取餐 → 最晚 12/7（一） 18:30 前完成下單選 12/10（四） 取餐 → 最晚 12/8（二） 18:30 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"s2\":[\"1\",\"2\",\"18:30\"],\"errs\":[]}"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "外部呼叫：真實 LINE 訊息 0、真實 LINE Pay 0",
+     "detail": "{\"line\":0,\"lp\":0}"
+    }
+   ]
+  },
+  "earlier_candidate_run_before_frontend_hint_refactor": {
+   "root": "/home/claude/work",
+   "started": "2026-12-05T03:11:29.452Z",
+   "finished": "2026-12-05T03:12:10.160Z",
+   "summary": {
+    "total": 35,
+    "pass": 35,
+    "fail": 0,
+    "by_label": {
+     "N": {
+      "pass": 25,
+      "fail": 0
+     },
+     "G": {
+      "pass": 7,
+      "fail": 0
+     },
+     "DG": {
+      "pass": 1,
+      "fail": 0
+     },
+     "UI": {
+      "pass": 1,
+      "fail": 0
+     },
+     "V": {
+      "pass": 1,
+      "fail": 0
+     }
+    }
+   },
+   "results": [
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：12/7 23:59:59 下 12/8 外帶、12/7 22:30 下今日外帶都成立（無新限制）",
+     "detail": "{\"t\":200,\"f\":200}"
+    },
+    {
+     "id": "A2",
+     "label": "G",
+     "ok": true,
+     "name": "預設關閉：舊欄位（隔日最短預訂時間／當日最短備餐時間／next_day_min_hours）設成很大也不參與判斷（行為不變、只保存）",
+     "detail": "{\"put\":200,\"o1\":200,\"o2\":200,\"slots\":48,\"ndmh\":[{\"value\":\"2\"}]}"
+    },
+    {
+     "id": "A3",
+     "label": "V",
+     "ok": true,
+     "name": "/api/line-shop 回傳外帶／外送預訂截止欄位（預設 enabled=false）",
+     "detail": "{\"t\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}},\"d\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+    },
+    {
+     "id": "B1",
+     "label": "N",
+     "ok": true,
+     "name": "後台儲存外帶規則（前 1 日 22:00）：寫入正規化值；外送仍未設定",
+     "detail": "{\"st\":200,\"en\":\"1\",\"d\":\"1\",\"t\":\"22:00\"}"
+    },
+    {
+     "id": "B2",
+     "label": "N",
+     "ok": true,
+     "name": "後端格式與範圍驗證：天數 61／-1／1.5／abc、時間 24:00／9:00／22:00:00、開關 2、啟用卻缺時間 → 400 且不寫入任何設定",
+     "detail": "{\"st\":[400,400,400,400,400,400,400,400,400,400],\"same\":true}"
+    },
+    {
+     "id": "C1",
+     "label": "N",
+     "ok": true,
+     "name": "前 1 日 22:00：12/7 21:59:59.999 下 12/8 外帶 → 成立",
+     "detail": "{\"st\":200}"
+    },
+    {
+     "id": "C2",
+     "label": "N",
+     "ok": true,
+     "name": "12/7 22:00:00.000 下 12/8 外帶 → 403 preorder_cutoff_passed；不建立訂單、不扣預購額度",
+     "detail": "{\"st\":403,\"reason\":\"preorder_cutoff_passed\",\"m\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\",\"c0\":{\"orders\":13,\"pre\":3,\"quota\":2},\"c1\":{\"orders\":13,\"pre\":3,\"quota\":2}}"
+    },
+    {
+     "id": "C3",
+     "label": "N",
+     "ok": true,
+     "name": "12/7 22:00:00.001、22:00:01、23:59 下 12/8 → 都拒絕；同時下 12/9 → 成立",
+     "detail": "{\"st\":[403,403,403],\"d9\":200}"
+    },
+    {
+     "id": "C4",
+     "label": "N",
+     "ok": true,
+     "name": "時段 API：21:00 時 12/8 有時段並附截止「12/7 22:00」；22:00 起 12/8 無時段 reason=preorder_cutoff_passed；12/9 仍有時段",
+     "detail": "{\"a\":[48,{\"deadline_iso\":\"2026-12-07T14:00:00.000Z\",\"deadline_label\":\"12/7 22:00\",\"passed\":false}],\"b\":[0,\"preorder_cutoff_passed\"],\"c\":48}"
+    },
+    {
+     "id": "C5",
+     "label": "N",
+     "ok": true,
+     "name": "/api/line-shop：12/8 截止時刻、22:00 後 next_dates 排除 12/8；前 1 日規則下今日狀態為「今日已截止」；/menu 今日截止且可預約下個營業日",
+     "detail": "{\"d8a\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":false},\"d8b\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true},\"n1\":[\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],\"n2\":[\"2026-12-09\",\"2026-12-10\",\"2026-12-11\"],\"st\":\"cutoff\",\"rs\":\"preorder_cutoff\",\"dl\":\"open\",\"m\":[\"cutoff_sold_out\",true,null]}"
+    },
+    {
+     "id": "C6",
+     "label": "N",
+     "ok": true,
+     "name": "外帶、外送互不污染：外帶已截止時，外送 12/8 的購物車驗證、時段、/shop 都不受影響",
+     "detail": "{\"vt\":[false,\"preorder_cutoff_passed\"],\"vd\":[true,null],\"sd\":48}"
+    },
+    {
+     "id": "C7",
+     "label": "N",
+     "ok": true,
+     "name": "外送獨立規則（當日 11:00）：外帶規則不變；外送 12/8 10:59:59.999 可、11:00 起拒絕；外帶 12/8 已截止的判斷不受外送影響",
+     "detail": "{\"p\":200,\"a\":true,\"ta\":false,\"b\":[false,\"preorder_cutoff_passed\"],\"b9\":true}"
+    },
+    {
+     "id": "D1",
+     "label": "N",
+     "ok": true,
+     "name": "提前 0 天（取餐當日 10:00）：12/8 09:59:59.999 下當日 → 成立；10:00 起當日拒絕、隔日成立",
+     "detail": "{\"a\":[200,null],\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200}"
+    },
+    {
+     "id": "D2",
+     "label": "N",
+     "ok": true,
+     "name": "提前 3 天 18:00：取餐 12/10 的截止是 12/7 18:00（17:59:59.999 可、18:00 拒絕）；12/11 仍可",
+     "detail": "{\"a\":200,\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200,\"lbl\":{\"deadline_ms\":1796637600000,\"deadline_label\":\"12/7 18:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D3",
+     "label": "N",
+     "ok": true,
+     "name": "跨年：前 1 日 22:00，2026/12/31 21:59:59.999 下 2027/1/1 可、22:00 拒絕；跨月：11/30 22:00 下 12/1 拒絕、21:59:59.999 可",
+     "detail": "{\"y1\":[200,null],\"y2\":403,\"m1\":200,\"m2\":403}"
+    },
+    {
+     "id": "D4",
+     "label": "N",
+     "ok": true,
+     "name": "跨月多天：提前 2 天 20:00，取餐 12/1 的截止是 11/29 20:00（11/29 19:59:59.999 可、20:00 拒絕）",
+     "detail": "{\"a\":200,\"b\":403}"
+    },
+    {
+     "id": "D5-UTC",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=UTC：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"UTC\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D5-America/Los_Angeles",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=America/Los_Angeles：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"America/Los_Angeles\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "D5-Pacific/Kiritimati",
+     "label": "N",
+     "ok": true,
+     "name": "主機時區 TZ=Pacific/Kiritimati：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+     "detail": "{\"tz\":\"Pacific/Kiritimati\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+    },
+    {
+     "id": "E1",
+     "label": "G",
+     "ok": true,
+     "name": "規則啟用且未截止時，店休日、停售、預購額度滿、可預訂天數、今日備餐時間仍然有效（新功能不放寬）",
+     "detail": "{\"closed\":[403,\"closed_day\"],\"paused\":[400,\"product_paused\"],\"full\":[400,\"preorder_full\"],\"lim\":[403,\"preorder_limit_exceeded\"],\"prep\":[403,\"time_too_early\"],\"okToday\":200}"
+    },
+    {
+     "id": "F1",
+     "label": "N",
+     "ok": true,
+     "name": "購物車在截止前驗證通過（21:59:59）→ 跨過截止後直接呼叫送單 API → 後端攔截；之後送出其他日期仍可",
+     "detail": "{\"v\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r9\":200}"
+    },
+    {
+     "id": "F2",
+     "label": "N",
+     "ok": true,
+     "name": "店家修改設定後依最新規則：21:00 可下 12/8 → 改成 20:00 截止 → 拒絕 → 關閉規則 → 可下 → 恢復 22:00 → 可下",
+     "detail": "[200,403,200,200]"
+    },
+    {
+     "id": "F3",
+     "label": "N",
+     "ok": true,
+     "name": "截止拒絕時不扣登記：會員登記 3 份 → 22:00 以 12/8 送單（帶會員）被拒 → 登記份數、訂單關聯、預購額度、訂單數都不變，日期不被改寫",
+     "detail": "{\"reg\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r0\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"r1\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"l0\":0,\"l1\":0,\"c0\":{\"orders\":29,\"pre\":17,\"quota\":4},\"c1\":{\"orders\":29,\"pre\":17,\"quota\":4}}"
+    },
+    {
+     "id": "G1",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的 LINE Pay 訂單（12/8、帶會員登記）→ 跨過截止後：付款請求、付款確認、重複確認回呼、訂單查詢都正常；不新增訂單；登記結算依原規則",
+     "detail": "{\"rq\":[200,null],\"row\":{\"payment_status\":\"paid\",\"order_status\":\"pending\"},\"st\":200,\"loc1\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-64TT&order_ref=4d636374-1d78-4b32-8a03-2a\",\"loc2\":\"/line-order.html?store_id=store_001&linepay=success&order=LINE-20261207-215900-64TT&order_ref=4d636374-1d78-4b32-8a03-2a\",\"links\":[{\"state\":\"settled\",\"applied_qty\":2}],\"req2\":{\"settled_qty\":2},\"n\":[30,30]}"
+    },
+    {
+     "id": "G2",
+     "label": "G",
+     "ok": true,
+     "name": "截止前成立的現金訂單 → 跨過截止後店家取消、LINE Pay 取消返回頁都正常（不因截止被擋）",
+     "detail": "{\"o\":200,\"c\":[200,null],\"row\":{\"order_status\":\"cancelled\"},\"lc\":302}"
+    },
+    {
+     "id": "H1",
+     "label": "N",
+     "ok": true,
+     "name": "補貨通知日期檢查：21:00 時 12/8 可通知；22:00 起 12/8 不可（原因 preorder_cutoff_passed）、12/9 可；外送不受影響",
+     "detail": "{\"a\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"b\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_cutoff_passed\",\"message\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\"},\"b9\":{\"date\":\"2026-12-09\",\"ok\":true,\"reason\":null,\"message\":\"\",\"notice_kind\":\"preorder\"},\"fa\":\"2026-12-09\",\"d\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"st\":[200,200,200]}"
+    },
+    {
+     "id": "H2",
+     "label": "N",
+     "ok": true,
+     "name": "補貨通知預覽：22:00 起以 12/8 外帶預覽 → 被擋（product_not_orderable），不建立批次；12/9 不因截止被擋",
+     "detail": "{\"bl8\":[\"product_not_orderable\",\"no_eligible_recipient\"],\"bl9\":[\"no_eligible_recipient\"],\"b0\":0,\"b1\":0,\"s\":[200,200]}"
+    },
+    {
+     "id": "I1",
+     "label": "DG",
+     "ok": true,
+     "name": "資料庫中規則已啟用但天數不合法 → /shop 標示 config_invalid、規則不套用（不放寬既有限制、也不擋單）",
+     "detail": "{\"ci\":true,\"r\":200}"
+    },
+    {
+     "id": "BR1",
+     "label": "N",
+     "ok": true,
+     "name": "前台 21:58：購物車日期選 12/8 → 日期選項可選，下方提示「選 12/8 取餐，最晚 12/7 22:00 前完成下單」",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":\"⏰ 選 12/8 取餐，最晚 12/7 22:00 前完成下單。\",\"errs\":[]}"
+    },
+    {
+     "id": "BR2",
+     "label": "N",
+     "ok": true,
+     "name": "前台停留跨過 22:00：重新整理狀態後 12/8 停用並標示已截止；原選 12/8 不被改成其他日期（空白待選）、購物車 2 份保留、時段要求先選日期",
+     "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":true,\"t\":\"明天 12/08(二) ⏰已截止下單（12/7 22:00）\"},\"v\":\"\",\"hint\":\"⏰ 原本選的 12/8 取餐已於 12/7 22:00 截止下單，請改選其他日期（購物車商品與份數都保留）。\",\"cart\":{\"701\":2},\"time\":[\"請先選擇取餐日期\"],\"errs\":[]}"
+    },
+    {
+     "id": "BR3",
+     "label": "N",
+     "ok": true,
+     "name": "前台舊畫面（瀏覽器仍在 21:59）送出、伺服器已過 22:00：後端擋下、不建立訂單、不改日期、購物車保留、日期選單更新為待選",
+     "detail": "{\"pre\":\"2026-12-08\",\"toast\":\"最早可選 00:00\",\"pt\":\"12:00\",\"st\":403,\"body\":{\"success\":false,\"message\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\",\"reason\":\"preorder_cutoff_passed\",\"preorder_cutoff\":{\"deadline_iso\":\"2026-12-07T14:00:00.000Z\",\"deadline_label\":\"12/7 22:00\",\"date\":\"2026-12-08\",\"mode\":\"takeout\"}},\"n\":[32,32],\"v\":\"\",\"cart\":{\"701\":2},\"hint\":\"⏰ 原本選的 12/8 取餐已於 12/7 22:00 截止下單，請改選其他日期（購物車商品與份數都保留）。\",\"posts\":1,\"errs\":[]}"
+    },
+    {
+     "id": "BR4",
+     "label": "N",
+     "ok": true,
+     "name": "前台共用判斷：22:00 後下一個可預約日為 12/9、12/8 不可選；補貨通知 12/8 外帶提示保留參考並說明已截止（不改日期）",
+     "detail": "{\"next\":\"2026-12-09\",\"next_d\":\"2026-12-08\",\"sel8\":false,\"sel8d\":true,\"md\":\"2026-12-09\",\"hint\":\"通知對應：12/8 外帶自取（此日期已於 12/7 22:00 截止下單，請改選其他日期；僅供參考；取餐方式與日期在結帳時確認）。\",\"hint9\":\"通知對應：12/9 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}"
+    },
+    {
+     "id": "BR5",
+     "label": "G",
+     "ok": true,
+     "name": "前台規則關閉時（外送）：日期選單與提示不變（無截止提示、12/8 可選）",
+     "detail": "{\"opts\":[{\"v\":\"2026-12-07\",\"d\":false},{\"v\":\"2026-12-08\",\"d\":false},{\"v\":\"2026-12-09\",\"d\":false},{\"v\":\"2026-12-10\",\"d\":false},{\"v\":\"2026-12-11\",\"d\":false},{\"v\":\"2026-12-12\",\"d\":false},{\"v\":\"2026-12-13\",\"d\":false},{\"v\":\"2026-12-14\",\"d\":false},{\"v\":\"2026-12-15\",\"d\":false},{\"v\":\"2026-12-16\",\"d\":false},{\"v\":\"2026-12-17\",\"d\":false},{\"v\":\"2026-12-18\",\"d\":false},{\"v\":\"2026-12-19\",\"d\":false},{\"v\":\"2026-12-20\",\"d\":false},{\"v\":\"2026-12-21\",\"d\":false}],\"hint\":\"\",\"mode\":\"delivery\"}"
+    },
+    {
+     "id": "UI1",
+     "label": "UI",
+     "ok": true,
+     "name": "後台外帶／外送接單規則卡片有預訂截止規則欄位、預覽說明；儲存走後端驗證（缺時間時不送出）",
+     "detail": "{\"r\":{\"has\":true,\"en\":true,\"d\":\"1\",\"t\":\"22:00\",\"pv\":\"預覽（外帶｜取餐日前 1 天 22:00 截止；到達 22:00:00 起即不接受該日期的新訂單）選 12/8（二） 取餐 → 最晚 12/7（一） 22:00 前完成下單選 12/9（三） 取餐 → 最晚 12/8（二） 22:00 前完成下單選 12/10（四） 取餐 → 最晚 12/9（三） 22:00 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"legacy\":\"隔日最短預訂時間（小時）\\n              \\n              預留給明天 / 後天的最短前置時間\\n              ⚠️ 目前版本此欄位只保存、未參與下單判斷。若要依取餐日期設定最晚下單時間，請使用上方外帶／外送接單規則中的「預訂截止規則」。\\n            \\n            \\n              顧客可提前預訂天數\\n              \\n              控制 LINE 點餐日期選單最多可選幾天內（0～60，預設 14）\\n            \\n          \\n          📅 固定公休日\\n          \\n             週一\\n             週二\\n             週三\\n             週四\\n             週五\\n             週六\\n       \"},\"s1\":\"0\",\"pv2\":\"預覽（外送｜取餐日前 2 天 18:30 截止；到達 18:30:00 起即不接受該日期的新訂單）選 12/8（二） 取餐 → 最晚 12/6（日） 18:30 前完成下單選 12/9（三） 取餐 → 最晚 12/7（一） 18:30 前完成下單選 12/10（四） 取餐 → 最晚 12/8（二） 18:30 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"s2\":[\"1\",\"2\",\"18:30\"],\"errs\":[]}"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "外部呼叫：真實 LINE 訊息 0、真實 LINE Pay 0",
+     "detail": "{\"line\":0,\"lp\":0}"
+    }
+   ]
+  },
+  "drafts_and_first_failures": [
+   {
+    "run": "draft1 候選版",
+    "file": "dev1-cand.json",
+    "data": {
+     "root": "/home/claude/work",
+     "started": "2026-12-05T03:00:20.183Z",
+     "finished": "2026-12-05T03:01:10.249Z",
+     "summary": {
+      "total": 35,
+      "pass": 32,
+      "fail": 3,
+      "by_label": {
+       "N": {
+        "pass": 24,
+        "fail": 1
+       },
+       "G": {
+        "pass": 6,
+        "fail": 1
+       },
+       "DG": {
+        "pass": 1,
+        "fail": 0
+       },
+       "UI": {
+        "pass": 0,
+        "fail": 1
+       },
+       "V": {
+        "pass": 1,
+        "fail": 0
+       }
+      }
+     },
+     "results": [
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": true,
+       "name": "預設關閉：12/7 23:59:59 下 12/8 外帶、12/7 22:30 下今日外帶都成立（無新限制）",
+       "detail": "{\"t\":200,\"f\":200}"
+      },
+      {
+       "id": "A2",
+       "label": "G",
+       "ok": true,
+       "name": "預設關閉：舊欄位（隔日最短預訂時間／當日最短備餐時間／next_day_min_hours）設成很大也不參與判斷（行為不變、只保存）",
+       "detail": "{\"put\":200,\"o1\":200,\"o2\":200,\"slots\":48,\"ndmh\":[{\"value\":\"2\"}]}"
+      },
+      {
+       "id": "A3",
+       "label": "V",
+       "ok": true,
+       "name": "/api/line-shop 回傳外帶／外送預訂截止欄位（預設 enabled=false）",
+       "detail": "{\"t\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}},\"d\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+      },
+      {
+       "id": "B1",
+       "label": "N",
+       "ok": true,
+       "name": "後台儲存外帶規則（前 1 日 22:00）：寫入正規化值；外送仍未設定",
+       "detail": "{\"st\":200,\"en\":\"1\",\"d\":\"1\",\"t\":\"22:00\"}"
+      },
+      {
+       "id": "B2",
+       "label": "N",
+       "ok": true,
+       "name": "後端格式與範圍驗證：天數 61／-1／1.5／abc、時間 24:00／9:00／22:00:00、開關 2、啟用卻缺時間 → 400 且不寫入任何設定",
+       "detail": "{\"st\":[400,400,400,400,400,400,400,400,400,400],\"same\":true}"
+      },
+      {
+       "id": "C1",
+       "label": "N",
+       "ok": true,
+       "name": "前 1 日 22:00：12/7 21:59:59.999 下 12/8 外帶 → 成立",
+       "detail": "{\"st\":200}"
+      },
+      {
+       "id": "C2",
+       "label": "N",
+       "ok": true,
+       "name": "12/7 22:00:00.000 下 12/8 外帶 → 403 preorder_cutoff_passed；不建立訂單、不扣預購額度",
+       "detail": "{\"st\":403,\"reason\":\"preorder_cutoff_passed\",\"m\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\",\"c0\":{\"orders\":13,\"pre\":3,\"quota\":2},\"c1\":{\"orders\":13,\"pre\":3,\"quota\":2}}"
+      },
+      {
+       "id": "C3",
+       "label": "N",
+       "ok": true,
+       "name": "12/7 22:00:00.001、22:00:01、23:59 下 12/8 → 都拒絕；同時下 12/9 → 成立",
+       "detail": "{\"st\":[403,403,403],\"d9\":200}"
+      },
+      {
+       "id": "C4",
+       "label": "N",
+       "ok": true,
+       "name": "時段 API：21:00 時 12/8 有時段並附截止「12/7 22:00」；22:00 起 12/8 無時段 reason=preorder_cutoff_passed；12/9 仍有時段",
+       "detail": "{\"a\":[48,{\"deadline_iso\":\"2026-12-07T14:00:00.000Z\",\"deadline_label\":\"12/7 22:00\",\"passed\":false}],\"b\":[0,\"preorder_cutoff_passed\"],\"c\":48}"
+      },
+      {
+       "id": "C5",
+       "label": "N",
+       "ok": true,
+       "name": "/api/line-shop：12/8 截止時刻、22:00 後 next_dates 排除 12/8；前 1 日規則下今日狀態為「今日已截止」；/menu 今日截止且可預約下個營業日",
+       "detail": "{\"d8a\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":false},\"d8b\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true},\"n1\":[\"2026-12-08\",\"2026-12-09\",\"2026-12-10\"],\"n2\":[\"2026-12-09\",\"2026-12-10\",\"2026-12-11\"],\"st\":\"cutoff\",\"rs\":\"preorder_cutoff\",\"dl\":\"open\",\"m\":[\"cutoff_sold_out\",true,null]}"
+      },
+      {
+       "id": "C6",
+       "label": "N",
+       "ok": true,
+       "name": "外帶、外送互不污染：外帶已截止時，外送 12/8 的購物車驗證、時段、/shop 都不受影響",
+       "detail": "{\"vt\":[false,\"preorder_cutoff_passed\"],\"vd\":[true,null],\"sd\":48}"
+      },
+      {
+       "id": "C7",
+       "label": "N",
+       "ok": true,
+       "name": "外送獨立規則（當日 11:00）：外帶規則不變；外送 12/8 10:59:59.999 可、11:00 起拒絕；外帶 12/8 已截止的判斷不受外送影響",
+       "detail": "{\"p\":200,\"a\":true,\"ta\":false,\"b\":[false,\"preorder_cutoff_passed\"],\"b9\":true}"
+      },
+      {
+       "id": "D1",
+       "label": "N",
+       "ok": true,
+       "name": "提前 0 天（取餐當日 10:00）：12/8 09:59:59.999 下當日 → 成立；10:00 起當日拒絕、隔日成立",
+       "detail": "{\"a\":[200,null],\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200}"
+      },
+      {
+       "id": "D2",
+       "label": "N",
+       "ok": true,
+       "name": "提前 3 天 18:00：取餐 12/10 的截止是 12/7 18:00（17:59:59.999 可、18:00 拒絕）；12/11 仍可",
+       "detail": "{\"a\":200,\"b\":[403,\"preorder_cutoff_passed\"],\"c\":200,\"lbl\":{\"deadline_ms\":1796637600000,\"deadline_label\":\"12/7 18:00\",\"passed\":true}}"
+      },
+      {
+       "id": "D3",
+       "label": "N",
+       "ok": true,
+       "name": "跨年：前 1 日 22:00，2026/12/31 21:59:59.999 下 2027/1/1 可、22:00 拒絕；跨月：11/30 22:00 下 12/1 拒絕、21:59:59.999 可",
+       "detail": "{\"y1\":[200,null],\"y2\":403,\"m1\":200,\"m2\":403}"
+      },
+      {
+       "id": "D4",
+       "label": "N",
+       "ok": true,
+       "name": "跨月多天：提前 2 天 20:00，取餐 12/1 的截止是 11/29 20:00（11/29 19:59:59.999 可、20:00 拒絕）",
+       "detail": "{\"a\":200,\"b\":403}"
+      },
+      {
+       "id": "D5-UTC",
+       "label": "N",
+       "ok": true,
+       "name": "主機時區 TZ=UTC：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+       "detail": "{\"tz\":\"UTC\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+      },
+      {
+       "id": "D5-America/Los_Angeles",
+       "label": "N",
+       "ok": true,
+       "name": "主機時區 TZ=America/Los_Angeles：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+       "detail": "{\"tz\":\"America/Los_Angeles\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+      },
+      {
+       "id": "D5-Pacific/Kiritimati",
+       "label": "N",
+       "ok": true,
+       "name": "主機時區 TZ=Pacific/Kiritimati：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）",
+       "detail": "{\"tz\":\"Pacific/Kiritimati\",\"a\":[200,null],\"b\":403,\"v\":[true,false],\"today\":\"2026-12-07\",\"lbl\":{\"deadline_ms\":1796652000000,\"deadline_label\":\"12/7 22:00\",\"passed\":true}}"
+      },
+      {
+       "id": "E1",
+       "label": "G",
+       "ok": true,
+       "name": "規則啟用且未截止時，店休日、停售、預購額度滿、可預訂天數、今日備餐時間仍然有效（新功能不放寬）",
+       "detail": "{\"closed\":[403,\"closed_day\"],\"paused\":[400,\"product_paused\"],\"full\":[400,\"preorder_full\"],\"lim\":[403,\"preorder_limit_exceeded\"],\"prep\":[403,\"time_too_early\"],\"okToday\":200}"
+      },
+      {
+       "id": "F1",
+       "label": "N",
+       "ok": true,
+       "name": "購物車在截止前驗證通過（21:59:59）→ 跨過截止後直接呼叫送單 API → 後端攔截；之後送出其他日期仍可",
+       "detail": "{\"v\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r9\":200}"
+      },
+      {
+       "id": "F2",
+       "label": "N",
+       "ok": true,
+       "name": "店家修改設定後依最新規則：21:00 可下 12/8 → 改成 20:00 截止 → 拒絕 → 關閉規則 → 可下 → 恢復 22:00 → 可下",
+       "detail": "[200,403,200,200]"
+      },
+      {
+       "id": "F3",
+       "label": "N",
+       "ok": true,
+       "name": "截止拒絕時不扣登記：會員登記 3 份 → 22:00 以 12/8 送單（帶會員）被拒 → 登記份數、訂單關聯、預購額度、訂單數都不變，日期不被改寫",
+       "detail": "{\"reg\":true,\"r\":[403,\"preorder_cutoff_passed\"],\"r0\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"r1\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"l0\":0,\"l1\":0,\"c0\":{\"orders\":29,\"pre\":17,\"quota\":4},\"c1\":{\"orders\":29,\"pre\":17,\"quota\":4}}"
+      },
+      {
+       "id": "G1",
+       "label": "G",
+       "ok": false,
+       "name": "截止前成立的 LINE Pay 訂單（12/8、帶會員登記）→ 跨過截止後：付款請求、付款確認、重複確認回呼、訂單查詢都正常；不新增訂單；登記結算依原規則",
+       "detail": "{\"rq\":[500,\"LINE Pay 請求失敗：Cannot set properties of undefined (setting '9652300181156000001')\"],\"row\":{\"payment_status\":\"pending\",\"order_status\":\"pending\"},\"st\":200,\"loc1\":\"\",\"loc2\":\"\",\"links\":[{\"state\":\"reserved\",\"applied_qty\":0}],\"req2\":{\"settled_qty\":0},\"n\":[30,30]}"
+      },
+      {
+       "id": "G2",
+       "label": "G",
+       "ok": true,
+       "name": "截止前成立的現金訂單 → 跨過截止後店家取消、LINE Pay 取消返回頁都正常（不因截止被擋）",
+       "detail": "{\"o\":200,\"c\":[200,null],\"row\":{\"order_status\":\"cancelled\"},\"lc\":302}"
+      },
+      {
+       "id": "H1",
+       "label": "N",
+       "ok": true,
+       "name": "補貨通知日期檢查：21:00 時 12/8 可通知；22:00 起 12/8 不可（原因 preorder_cutoff_passed）、12/9 可；外送不受影響",
+       "detail": "{\"a\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"b\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_cutoff_passed\",\"message\":\"12/8 外帶已於 12/7 22:00 截止接受訂單，請改選其他日期\"},\"b9\":{\"date\":\"2026-12-09\",\"ok\":true,\"reason\":null,\"message\":\"\",\"notice_kind\":\"preorder\"},\"fa\":\"2026-12-09\",\"d\":{\"date\":\"2026-12-08\",\"ok\":true,\"reason\":null,\"message\":\"\"},\"st\":[200,200,200]}"
+      },
+      {
+       "id": "H2",
+       "label": "N",
+       "ok": true,
+       "name": "補貨通知預覽：22:00 起以 12/8 外帶預覽 → 被擋（product_not_orderable），不建立批次；12/9 不因截止被擋",
+       "detail": "{\"bl8\":[\"product_not_orderable\",\"no_eligible_recipient\"],\"bl9\":[\"no_eligible_recipient\"],\"b0\":0,\"b1\":0,\"s\":[200,200]}"
+      },
+      {
+       "id": "I1",
+       "label": "DG",
+       "ok": true,
+       "name": "資料庫中規則已啟用但天數不合法 → /shop 標示 config_invalid、規則不套用（不放寬既有限制、也不擋單）",
+       "detail": "{\"ci\":true,\"r\":200}"
+      },
+      {
+       "id": "BR1",
+       "label": "N",
+       "ok": true,
+       "name": "前台 21:58：購物車日期選 12/8 → 日期選項可選，下方提示「選 12/8 取餐，最晚 12/7 22:00 前完成下單」",
+       "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":\"⏰ 選 12/8 取餐，最晚 12/7 22:00 前完成下單。\",\"errs\":[]}"
+      },
+      {
+       "id": "BR2",
+       "label": "N",
+       "ok": true,
+       "name": "前台停留跨過 22:00：重新整理狀態後 12/8 停用並標示已截止；原選 12/8 不被改成其他日期（空白待選）、購物車 2 份保留、時段要求先選日期",
+       "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":true,\"t\":\"明天 12/08(二) ⏰已截止下單（12/7 22:00）\"},\"v\":\"\",\"hint\":\"⏰ 原本選的 12/8 取餐已於 12/7 22:00 截止下單，請改選其他日期（購物車商品與份數都保留）。\",\"cart\":{\"701\":2},\"time\":[\"請先選擇取餐日期\"],\"errs\":[]}"
+      },
+      {
+       "id": "BR3",
+       "label": "N",
+       "ok": false,
+       "name": "前台舊畫面（瀏覽器仍在 21:59）送出、伺服器已過 22:00：後端擋下、不建立訂單、不改日期、購物車保留、日期選單更新為待選",
+       "detail": "{\"pre\":\"2026-12-08\",\"st\":null,\"body\":null,\"n\":[32,32],\"v\":\"2026-12-08\",\"cart\":{\"701\":2},\"hint\":\"⏰ 選 12/8 取餐，最晚 12/7 22:00 前完成下單。\",\"posts\":0,\"errs\":[]}"
+      },
+      {
+       "id": "BR4",
+       "label": "N",
+       "ok": true,
+       "name": "前台共用判斷：22:00 後下一個可預約日為 12/9、12/8 不可選；補貨通知 12/8 外帶提示保留參考並說明已截止（不改日期）",
+       "detail": "{\"next\":\"2026-12-09\",\"next_d\":\"2026-12-08\",\"sel8\":false,\"sel8d\":true,\"md\":\"2026-12-09\",\"hint\":\"通知對應：12/8 外帶自取（此日期已於 12/7 22:00 截止下單，請改選其他日期；僅供參考；取餐方式與日期在結帳時確認）。\",\"hint9\":\"通知對應：12/9 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}"
+      },
+      {
+       "id": "BR5",
+       "label": "G",
+       "ok": true,
+       "name": "前台規則關閉時（外送）：日期選單與提示不變（無截止提示、12/8 可選）",
+       "detail": "{\"opts\":[{\"v\":\"2026-12-07\",\"d\":false},{\"v\":\"2026-12-08\",\"d\":false},{\"v\":\"2026-12-09\",\"d\":false},{\"v\":\"2026-12-10\",\"d\":false},{\"v\":\"2026-12-11\",\"d\":false},{\"v\":\"2026-12-12\",\"d\":false},{\"v\":\"2026-12-13\",\"d\":false},{\"v\":\"2026-12-14\",\"d\":false},{\"v\":\"2026-12-15\",\"d\":false},{\"v\":\"2026-12-16\",\"d\":false},{\"v\":\"2026-12-17\",\"d\":false},{\"v\":\"2026-12-18\",\"d\":false},{\"v\":\"2026-12-19\",\"d\":false},{\"v\":\"2026-12-20\",\"d\":false},{\"v\":\"2026-12-21\",\"d\":false}],\"hint\":\"\",\"mode\":\"delivery\"}"
+      },
+      {
+       "id": "UI1",
+       "label": "UI",
+       "ok": false,
+       "name": "後台外帶／外送接單規則卡片有預訂截止規則欄位、預覽說明；儲存走後端驗證（缺時間時不送出）",
+       "detail": "{\"r\":{\"has\":true,\"en\":true,\"d\":\"1\",\"t\":\"22:00\",\"pv\":\"預覽（外帶｜取餐日前 1 天 22:00 截止；到達 22:00:00 起即不接受該日期的新訂單）選 12/6（日） 取餐 → 最晚 12/5（六） 22:00 前完成下單選 12/7（一） 取餐 → 最晚 12/6（日） 22:00 前完成下單選 12/8（二） 取餐 → 最晚 12/7（一） 22:00 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"legacy\":\"\"},\"s1\":\"0\",\"pv2\":\"預覽（外送｜取餐日前 2 天 18:30 截止；到達 18:30:00 起即不接受該日期的新訂單）選 12/6（日） 取餐 → 最晚 12/4（五） 18:30 前完成下單選 12/7（一） 取餐 → 最晚 12/5（六） 18:30 前完成下單選 12/8（二） 取餐 → 最晚 12/6（日） 18:30 前完成下單實際可選日期仍受營業日、公休、行事曆、可預訂天數與商品額度限制。\",\"s2\":[\"1\",\"2\",\"18:30\"],\"errs\":[]}"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "外部呼叫：真實 LINE 訊息 0、真實 LINE Pay 0",
+       "detail": "{\"line\":0,\"lp\":0}"
+      }
+     ]
+    },
+    "cause": "測試設計：LINE Pay 替身狀態檔格式（應為 {tx:{}}）；BR3 未等時段載入即送出；UI1 後台頁沒有套用測試時鐘、隱藏區塊用 innerText 讀不到"
+   },
+   {
+    "run": "draft2 基準 ALR5",
+    "file": "draft2-accept-base.json",
+    "data": {
+     "root": "/home/claude/baserun",
+     "started": "2026-12-05T03:09:41.684Z",
+     "finished": "2026-12-05T03:10:28.800Z",
+     "summary": {
+      "total": 35,
+      "pass": 6,
+      "fail": 29,
+      "by_label": {
+       "N": {
+        "pass": 1,
+        "fail": 24
+       },
+       "G": {
+        "pass": 5,
+        "fail": 2
+       },
+       "DG": {
+        "pass": 0,
+        "fail": 1
+       },
+       "UI": {
+        "pass": 0,
+        "fail": 1
+       },
+       "V": {
+        "pass": 0,
+        "fail": 1
+       }
+      }
+     },
+     "results": [
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": true,
+       "name": "預設關閉：12/7 23:59:59 下 12/8 外帶、12/7 22:30 下今日外帶都成立（無新限制）",
+       "detail": "{\"t\":200,\"f\":200}"
+      },
+      {
+       "id": "A2",
+       "label": "G",
+       "ok": true,
+       "name": "預設關閉：舊欄位（隔日最短預訂時間／當日最短備餐時間／next_day_min_hours）設成很大也不參與判斷（行為不變、只保存）",
+       "detail": "{\"put\":200,\"o1\":200,\"o2\":200,\"slots\":48,\"ndmh\":[{\"value\":\"2\"}]}"
+      },
+      {
+       "id": "A3",
+       "label": "V",
+       "ok": false,
+       "name": "/api/line-shop 回傳外帶／外送預訂截止欄位（預設 enabled=false）",
+       "detail": "{}"
+      },
+      {
+       "id": "B1",
+       "label": "N",
+       "ok": false,
+       "name": "後台儲存外帶規則（前 1 日 22:00）：寫入正規化值；外送仍未設定",
+       "detail": "{\"st\":200}"
+      },
+      {
+       "id": "B2",
+       "label": "N",
+       "ok": false,
+       "name": "後端格式與範圍驗證：天數 61／-1／1.5／abc、時間 24:00／9:00／22:00:00、開關 2、啟用卻缺時間 → 400 且不寫入任何設定",
+       "detail": "{\"st\":[200,200,200,200,200,200,200,200,200,200],\"same\":false}"
+      },
+      {
+       "id": "C1",
+       "label": "N",
+       "ok": true,
+       "name": "前 1 日 22:00：12/7 21:59:59.999 下 12/8 外帶 → 成立",
+       "detail": "{\"st\":200}"
+      },
+      {
+       "id": "C2",
+       "label": "N",
+       "ok": false,
+       "name": "12/7 22:00:00.000 下 12/8 外帶 → 403 preorder_cutoff_passed；不建立訂單、不扣預購額度",
+       "detail": "{\"st\":200,\"c0\":{\"orders\":13,\"pre\":3,\"quota\":2},\"c1\":{\"orders\":14,\"pre\":4,\"quota\":2}}"
+      },
+      {
+       "id": "C3",
+       "label": "N",
+       "ok": false,
+       "name": "12/7 22:00:00.001、22:00:01、23:59 下 12/8 → 都拒絕；同時下 12/9 → 成立",
+       "detail": "{\"st\":[200,200,200],\"d9\":200}"
+      },
+      {
+       "id": "C4",
+       "label": "N",
+       "ok": false,
+       "name": "時段 API：21:00 時 12/8 有時段並附截止「12/7 22:00」；22:00 起 12/8 無時段 reason=preorder_cutoff_passed；12/9 仍有時段",
+       "detail": "{\"a\":[48,null],\"b\":[48,null],\"c\":48}"
+      },
+      {
+       "id": "C5",
+       "label": "N",
+       "ok": false,
+       "name": "/api/line-shop：12/8 截止時刻、22:00 後 next_dates 排除 12/8；前 1 日規則下今日狀態為「今日已截止」；/menu 今日截止且可預約下個營業日（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:194:46 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "C6",
+       "label": "N",
+       "ok": false,
+       "name": "外帶、外送互不污染：外帶已截止時，外送 12/8 的購物車驗證、時段、/shop 都不受影響",
+       "detail": "{\"vt\":[true,null],\"vd\":[true,null],\"sd\":48}"
+      },
+      {
+       "id": "C7",
+       "label": "N",
+       "ok": false,
+       "name": "外送獨立規則（當日 11:00）：外帶規則不變；外送 12/8 10:59:59.999 可、11:00 起拒絕；外帶 12/8 已截止的判斷不受外送影響",
+       "detail": "{\"p\":200,\"a\":true,\"ta\":true,\"b\":[true,null],\"b9\":true}"
+      },
+      {
+       "id": "D1",
+       "label": "N",
+       "ok": false,
+       "name": "提前 0 天（取餐當日 10:00）：12/8 09:59:59.999 下當日 → 成立；10:00 起當日拒絕、隔日成立",
+       "detail": "{\"a\":[200,null],\"b\":[200,null],\"c\":200}"
+      },
+      {
+       "id": "D2",
+       "label": "N",
+       "ok": false,
+       "name": "提前 3 天 18:00：取餐 12/10 的截止是 12/7 18:00（17:59:59.999 可、18:00 拒絕）；12/11 仍可（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:233:116 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "D3",
+       "label": "N",
+       "ok": false,
+       "name": "跨年：前 1 日 22:00，2026/12/31 21:59:59.999 下 2027/1/1 可、22:00 拒絕；跨月：11/30 22:00 下 12/1 拒絕、21:59:59.999 可",
+       "detail": "{\"y1\":[200,null],\"y2\":200,\"m1\":200,\"m2\":200}"
+      },
+      {
+       "id": "D4",
+       "label": "N",
+       "ok": false,
+       "name": "跨月多天：提前 2 天 20:00，取餐 12/1 的截止是 11/29 20:00（11/29 19:59:59.999 可、20:00 拒絕）",
+       "detail": "{\"a\":200,\"b\":200}"
+      },
+      {
+       "id": "D5-UTC",
+       "label": "N",
+       "ok": false,
+       "name": "主機時區 TZ=UTC：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:257:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "D5-America/Los_Angeles",
+       "label": "N",
+       "ok": false,
+       "name": "主機時區 TZ=America/Los_Angeles：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:257:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "D5-Pacific/Kiritimati",
+       "label": "N",
+       "ok": false,
+       "name": "主機時區 TZ=Pacific/Kiritimati：前 1 日 22:00 的邊界與台北時間一致（21:59:59.999 可、22:00 拒絕；/shop 顯示 12/7 22:00）（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'dates') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:257:158 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "E1",
+       "label": "G",
+       "ok": true,
+       "name": "規則啟用且未截止時，店休日、停售、預購額度滿、可預訂天數、今日備餐時間仍然有效（新功能不放寬）",
+       "detail": "{\"closed\":[403,\"closed_day\"],\"paused\":[400,\"product_paused\"],\"full\":[400,\"preorder_full\"],\"lim\":[403,\"preorder_limit_exceeded\"],\"prep\":[403,\"time_too_early\"],\"okToday\":200}"
+      },
+      {
+       "id": "F1",
+       "label": "N",
+       "ok": false,
+       "name": "購物車在截止前驗證通過（21:59:59）→ 跨過截止後直接呼叫送單 API → 後端攔截；之後送出其他日期仍可",
+       "detail": "{\"v\":true,\"r\":[400,\"preorder_full\"],\"r9\":400}"
+      },
+      {
+       "id": "F2",
+       "label": "N",
+       "ok": false,
+       "name": "店家修改設定後依最新規則：21:00 可下 12/8 → 改成 20:00 截止 → 拒絕 → 關閉規則 → 可下 → 恢復 22:00 → 可下",
+       "detail": "[400,400,400,400]"
+      },
+      {
+       "id": "F3",
+       "label": "N",
+       "ok": false,
+       "name": "截止拒絕時不扣登記：會員登記 3 份 → 22:00 以 12/8 送單（帶會員）被拒 → 登記份數、訂單關聯、預購額度、訂單數都不變，日期不被改寫",
+       "detail": "{\"reg\":true,\"r\":[400,\"preorder_full\"],\"r0\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"r1\":{\"desired_qty\":3,\"settled_qty\":0,\"status\":\"active\"},\"l0\":0,\"l1\":0,\"c0\":{\"orders\":33,\"pre\":20,\"quota\":5},\"c1\":{\"orders\":33,\"pre\":20,\"quota\":5}}"
+      },
+      {
+       "id": "G1",
+       "label": "G",
+       "ok": false,
+       "name": "截止前成立的 LINE Pay 訂單（12/8、帶會員登記）→ 跨過截止後：付款請求、付款確認、重複確認回呼、訂單查詢都正常；不新增訂單；登記結算依原規則",
+       "detail": "{\"o\":400,\"m\":\"「測試脆豬腰」預購已滿，請選擇其他日期\"}"
+      },
+      {
+       "id": "G2",
+       "label": "G",
+       "ok": false,
+       "name": "截止前成立的現金訂單 → 跨過截止後店家取消、LINE Pay 取消返回頁都正常（不因截止被擋）（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'uuid') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:333:75 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "H1",
+       "label": "N",
+       "ok": false,
+       "name": "補貨通知日期檢查：21:00 時 12/8 可通知；22:00 起 12/8 不可（原因 preorder_cutoff_passed）、12/9 可；外送不受影響",
+       "detail": "{\"a\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_full\",\"message\":\"預購額度已滿\"},\"b\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_full\",\"message\":\"預購額度已滿\"},\"b9\":{\"date\":\"2026-12-09\",\"ok\":false,\"reason\":\"preorder_full\",\"message\":\"預購額度已滿\",\"notice_kind\":null},\"fa\":\"2026-12-07\",\"d\":{\"date\":\"2026-12-08\",\"ok\":false,\"reason\":\"preorder_full\",\"message\":\"預購額度已滿\"},\"st\":[200,200,200]}"
+      },
+      {
+       "id": "H2",
+       "label": "N",
+       "ok": false,
+       "name": "補貨通知預覽：22:00 起以 12/8 外帶預覽 → 被擋（product_not_orderable），不建立批次；12/9 不因截止被擋",
+       "detail": "{\"bl8\":[\"product_not_orderable\",\"no_eligible_recipient\"],\"bl9\":[\"product_not_orderable\",\"no_eligible_recipient\"],\"b0\":0,\"b1\":0,\"s\":[200,200]}"
+      },
+      {
+       "id": "I1",
+       "label": "DG",
+       "ok": false,
+       "name": "資料庫中規則已啟用但天數不合法 → /shop 標示 config_invalid、規則不套用（不放寬既有限制、也不擋單）（例外）",
+       "detail": "TypeError: Cannot read properties of undefined (reading 'config_invalid') |     at /home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:368:46 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js:55:19)"
+      },
+      {
+       "id": "BR1",
+       "label": "N",
+       "ok": false,
+       "name": "前台 21:58：購物車日期選 12/8 → 日期選項可選，下方提示「選 12/8 取餐，最晚 12/7 22:00 前完成下單」",
+       "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":null,\"errs\":[]}"
+      },
+      {
+       "id": "BR2",
+       "label": "N",
+       "ok": false,
+       "name": "前台停留跨過 22:00：重新整理狀態後 12/8 停用並標示已截止；原選 12/8 不被改成其他日期（空白待選）、購物車 2 份保留、時段要求先選日期",
+       "detail": "{\"o8\":{\"v\":\"2026-12-08\",\"d\":false,\"t\":\"明天 12/08(二)\"},\"v\":\"2026-12-08\",\"hint\":null,\"cart\":{\"701\":2},\"time\":[\"上午 00:00\",\"上午 00:30\",\"上午 01:00\",\"上午 01:30\",\"上午 02:00\",\"上午 02:30\",\"上午 03:00\",\"上午 03:30\",\"上午 04:00\",\"上午 04:30\",\"上午 05:00\",\"上午 05:30\",\"上午 06:00\",\"上午 06:30\",\"上午 07:00\",\"上午 07:30\",\"上午 08:00\",\"上午 08:30\",\"上午 09:00\",\"上午 09:30\",\"上午 10:00\",\"上午 10:30\",\"上午 11:00\",\"上午 11:30\",\"中午 12:00\",\"中午 12:30\",\"下午 13:00\",\"下午 13:30\",\"下午 14:00\",\"下午 14:30\",\"下午 15:00\",\"下午 15:30\",\"下午 16:00\",\"下午 16:30\",\"下午 17:00\",\"下午 17:30\",\"下午 18:00\",\"下午 18:30\",\"下午 19:00\",\"下午 19:30\",\"下午 20:00\",\"下午 20:30\",\"下午 21:00\",\"下午 21:30\",\"下午 22:00\",\"下午 22:30\",\"下午 23:00\",\"下午 23:30\"],\"errs\":[]}"
+      },
+      {
+       "id": "BR3",
+       "label": "N",
+       "ok": false,
+       "name": "前台舊畫面（瀏覽器仍在 21:59）送出、伺服器已過 22:00：後端擋下、不建立訂單、不改日期、購物車保留、日期選單更新為待選",
+       "detail": "{\"pre\":\"2026-12-08\",\"toast\":\"「測試脆豬腰」預購目前最多可訂 0 份（購物車 2 份），請減少份數後再送出\",\"pt\":\"12:00\",\"st\":null,\"body\":null,\"n\":[33,33],\"v\":\"2026-12-08\",\"cart\":{\"701\":2},\"hint\":null,\"posts\":0,\"errs\":[]}"
+      },
+      {
+       "id": "BR4",
+       "label": "N",
+       "ok": false,
+       "name": "前台共用判斷：22:00 後下一個可預約日為 12/9、12/8 不可選；補貨通知 12/8 外帶提示保留參考並說明已截止（不改日期）",
+       "detail": "{\"next\":\"2026-12-08\",\"next_d\":\"2026-12-08\",\"sel8\":true,\"sel8d\":true,\"md\":\"2026-12-07\",\"hint\":\"通知對應：12/8 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\",\"hint9\":\"通知對應：12/9 外帶自取（僅供參考；取餐方式與日期在結帳時確認）。\"}"
+      },
+      {
+       "id": "BR5",
+       "label": "G",
+       "ok": true,
+       "name": "前台規則關閉時（外送）：日期選單與提示不變（無截止提示、12/8 可選）",
+       "detail": "{\"opts\":[{\"v\":\"2026-12-07\",\"d\":false},{\"v\":\"2026-12-08\",\"d\":false},{\"v\":\"2026-12-09\",\"d\":false},{\"v\":\"2026-12-10\",\"d\":false},{\"v\":\"2026-12-11\",\"d\":false},{\"v\":\"2026-12-12\",\"d\":false},{\"v\":\"2026-12-13\",\"d\":false},{\"v\":\"2026-12-14\",\"d\":false},{\"v\":\"2026-12-15\",\"d\":false},{\"v\":\"2026-12-16\",\"d\":false},{\"v\":\"2026-12-17\",\"d\":false},{\"v\":\"2026-12-18\",\"d\":false},{\"v\":\"2026-12-19\",\"d\":false},{\"v\":\"2026-12-20\",\"d\":false},{\"v\":\"2026-12-21\",\"d\":false}],\"hint\":\"\",\"mode\":\"delivery\"}"
+      },
+      {
+       "id": "UI1",
+       "label": "UI",
+       "ok": false,
+       "name": "後台外帶／外送接單規則卡片有預訂截止規則欄位、預覽說明；儲存走後端驗證（缺時間時不送出）（例外）",
+       "detail": "page.evaluate: TypeError: Cannot set properties of null (setting 'checked') |     at eval (eval at evaluate (:291:30), <anonymous>:1:81) |     at UtilityScript.evaluate (<anonymous>:293:16) |     at UtilityScript.<anonymous> (<anonymous>:1:44)"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "外部呼叫：真實 LINE 訊息 0、真實 LINE Pay 0",
+       "detail": "{\"line\":0,\"lp\":0}"
+      }
+     ]
+    },
+    "cause": "測試設計：基準版沒有截止規則，較多訂單成立而耗盡主要商品 20 份預購額度，使 G1／G2 的前提不同；改為放大測試商品額度，G 案例不再依賴 N 結果"
+   }
+  ]
+ },
+ "data_preservation": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff-data-preservation.js",
+  "final": {
+   "base": "/home/claude/baserun",
+   "cand": "/home/claude/work",
+   "started": "2026-12-05T04:06:31.621Z",
+   "finished": "2026-12-05T04:07:31.728Z",
+   "summary": {
+    "total": 15,
+    "pass": 15,
+    "fail": 0
+   },
+   "results": [
+    {
+     "id": "A0",
+     "label": "G",
+     "ok": true,
+     "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+     "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"b77bd353473c71ec\"},\"product_demand_consents\":{\"n\":7,\"h\":\"742bdf9d0d861aba\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"6bbcf73554e2a741\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"7095daac3e64dc5e\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"ad3fccf7edd3e5d8\"},\"restock_notify_clicks\":{\"n\":1,\"h\":\"5fc174e0906ac2b2\"},\"restock_notify_cart_adds\":{\"n\":1,\"h\":\"b394441b0dc90f3f\"},\"restock_notify_order_attributions\":{\"n\":1,\"h\":\"31710e3f26c09f20\"},\"line_members\":{\"n\":14,\"h\":\"7962aa37c1dac003\"},\"products\":{\"n\":18,\"h\":\"ffd66839a42f0131\"},\"orders\":{\"n\":11,\"h\":\"0829340f3a73e8c0\"}},\"control_restart_changes\":{\"restock_notify_batches\":[[1,\"status\",\"sending\",\"paused\"],[1,\"pause_reason\",\"\",\"server_restart\"],[1,\"updated_at\",\"2026-12-07 07:00:04\",\"2026-12-07 07:00:12\"]],\"orders\":[[9,\"pickup_type\",\"\",\"store\"],[10,\"pickup_type\",\"\",\"store\"]]},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+    },
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+     "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+    },
+    {
+     "id": "A2",
+     "label": "N",
+     "ok": true,
+     "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+     "detail": "{\"put\":200,\"o3\":[200,null]}"
+    },
+    {
+     "id": "A3",
+     "label": "G",
+     "ok": true,
+     "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+     "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+    },
+    {
+     "id": "A3b",
+     "label": "G",
+     "ok": true,
+     "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+     "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+    },
+    {
+     "id": "A4",
+     "label": "G",
+     "ok": true,
+     "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+     "detail": "{\"diff\":[],\"cols\":{},\"pc\":[true,1,\"22:00\"]}"
+    },
+    {
+     "id": "B0",
+     "label": "G",
+     "ok": true,
+     "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+     "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1],[\"restock_notify_order_attributions\",1,1]],\"sel\":[7,7,4,2,5,1,1,1],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+    },
+    {
+     "id": "B0s",
+     "label": "N",
+     "ok": true,
+     "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+     "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+    },
+    {
+     "id": "B1p",
+     "label": "G",
+     "ok": true,
+     "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+     "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+    },
+    {
+     "id": "B1",
+     "label": "G",
+     "ok": true,
+     "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+     "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[1,1],\"restock_notify_cart_adds\":[1,1],\"restock_notify_order_attributions\":[1,1],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+    },
+    {
+     "id": "B2",
+     "label": "G",
+     "ok": true,
+     "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+     "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+    },
+    {
+     "id": "B3",
+     "label": "N",
+     "ok": true,
+     "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+     "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+    },
+    {
+     "id": "B4",
+     "label": "G",
+     "ok": true,
+     "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+     "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"902ebeb5-b300-494a-9eed-159d70c51ebd\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"902ebeb5-b300-494a-9eed-159d70c51ebd\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+    },
+    {
+     "id": "B5",
+     "label": "N",
+     "ok": true,
+     "name": "預訂設定依既有「系統設定」合併規則搬移：目標店已有值（前 2 日 18:00）→ 不被覆蓋；目標店沒有 → 補上來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+     "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"added\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}],\"st\":[\"done\",\"done\"],\"pwSame\":true}"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+     "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+    }
+   ]
+  },
+  "earlier_final_before_frontend_hint_refactor": {
+   "base": "/home/claude/baserun",
+   "cand": "/home/claude/work",
+   "started": "2026-12-05T03:12:14.076Z",
+   "finished": "2026-12-05T03:13:13.401Z",
+   "summary": {
+    "total": 15,
+    "pass": 15,
+    "fail": 0
+   },
+   "results": [
+    {
+     "id": "A0",
+     "label": "G",
+     "ok": true,
+     "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+     "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"db00f4cdca43509f\"},\"product_demand_consents\":{\"n\":7,\"h\":\"d518da9851bd7431\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"c1043060d151175b\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"ddfcad49c0149a83\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"4cf0fc8dfd57ed09\"},\"restock_notify_clicks\":{\"n\":1,\"h\":\"c4d21310082f5caf\"},\"restock_notify_cart_adds\":{\"n\":1,\"h\":\"80c04f248b2b3925\"},\"restock_notify_order_attributions\":{\"n\":1,\"h\":\"c1daef9dd989ed72\"},\"line_members\":{\"n\":14,\"h\":\"79c8e4ff92f85551\"},\"products\":{\"n\":18,\"h\":\"50ca6587bfbf10b3\"},\"orders\":{\"n\":11,\"h\":\"93775d6884c78a6b\"}},\"control_restart_changes\":{\"restock_notify_batches\":[[1,\"status\",\"sending\",\"paused\"],[1,\"pause_reason\",\"\",\"server_restart\"],[1,\"updated_at\",\"2026-12-07 07:00:03\",\"2026-12-07 07:00:12\"]],\"orders\":[[9,\"pickup_type\",\"\",\"store\"],[10,\"pickup_type\",\"\",\"store\"]]},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+    },
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+     "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+    },
+    {
+     "id": "A2",
+     "label": "N",
+     "ok": true,
+     "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+     "detail": "{\"put\":200,\"o3\":[200,null]}"
+    },
+    {
+     "id": "A3",
+     "label": "G",
+     "ok": true,
+     "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+     "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+    },
+    {
+     "id": "A3b",
+     "label": "G",
+     "ok": true,
+     "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+     "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+    },
+    {
+     "id": "A4",
+     "label": "G",
+     "ok": true,
+     "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+     "detail": "{\"diff\":[],\"cols\":{},\"pc\":[true,1,\"22:00\"]}"
+    },
+    {
+     "id": "B0",
+     "label": "G",
+     "ok": true,
+     "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+     "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1],[\"restock_notify_order_attributions\",1,1]],\"sel\":[7,7,4,2,5,1,1,1],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+    },
+    {
+     "id": "B0s",
+     "label": "N",
+     "ok": true,
+     "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+     "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+    },
+    {
+     "id": "B1p",
+     "label": "G",
+     "ok": true,
+     "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+     "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+    },
+    {
+     "id": "B1",
+     "label": "G",
+     "ok": true,
+     "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+     "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[1,1],\"restock_notify_cart_adds\":[1,1],\"restock_notify_order_attributions\":[1,1],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+    },
+    {
+     "id": "B2",
+     "label": "G",
+     "ok": true,
+     "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+     "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+    },
+    {
+     "id": "B3",
+     "label": "N",
+     "ok": true,
+     "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+     "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+    },
+    {
+     "id": "B4",
+     "label": "G",
+     "ok": true,
+     "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+     "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"555870d5-0460-4b3a-826e-90e5dfa23f5b\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"555870d5-0460-4b3a-826e-90e5dfa23f5b\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+    },
+    {
+     "id": "B5",
+     "label": "N",
+     "ok": true,
+     "name": "預訂設定依既有「系統設定」合併規則搬移：目標店已有值（前 2 日 18:00）→ 不被覆蓋；目標店沒有 → 補上來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+     "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"added\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}],\"st\":[\"done\",\"done\"],\"pwSame\":true}"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+     "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+    }
+   ]
+  },
+  "drafts_and_first_failures": [
+   {
+    "run": "draft0",
+    "result": "例外中止（H.freePort 不存在）",
+    "cause": "測試程式"
+   },
+   {
+    "run": "draft1",
+    "result": "例外中止（建立結構時以未種子資料登入）",
+    "cause": "測試程式"
+   },
+   {
+    "run": "draft2",
+    "file": "dev1-dp.json",
+    "data": {
+     "base": "/home/claude/baserun",
+     "cand": "/home/claude/work",
+     "started": "2026-12-05T03:04:35.742Z",
+     "finished": "2026-12-05T03:05:21.370Z",
+     "summary": {
+      "total": 15,
+      "pass": 9,
+      "fail": 6
+     },
+     "results": [
+      {
+       "id": "A0",
+       "label": "G",
+       "ok": false,
+       "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+       "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"25a931a201a0c943\"},\"product_demand_consents\":{\"n\":7,\"h\":\"9ba62f19e5509c1a\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"7330fb865d6f0fc8\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"3cefc5e7b0835d06\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"eafd7c6cf8fb4dba\"},\"restock_notify_clicks\":{\"n\":0,\"h\":\"4f53cda18c2baa0c\"},\"restock_notify_cart_adds\":{\"n\":0,\"h\":\"4f53cda18c2baa0c\"},\"restock_notify_order_attributions\":{\"n\":0,\"h\":\"4f53cda18c2baa0c\"},\"line_members\":{\"n\":14,\"h\":\"b4bf14685b699b08\"},\"products\":{\"n\":18,\"h\":\"b41e5f5bae94186e\"},\"orders\":{\"n\":11,\"h\":\"ee198d0e778632aa\"}},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+      },
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": false,
+       "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+       "detail": "{\"diff\":[\"restock_notify_batches\",\"orders\"],\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+      },
+      {
+       "id": "A2",
+       "label": "N",
+       "ok": true,
+       "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+       "detail": "{\"put\":200,\"o3\":[200,null]}"
+      },
+      {
+       "id": "A3",
+       "label": "G",
+       "ok": false,
+       "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+       "detail": "{\"diff\":[\"orders\"],\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+      },
+      {
+       "id": "A3b",
+       "label": "G",
+       "ok": true,
+       "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+       "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+      },
+      {
+       "id": "A4",
+       "label": "G",
+       "ok": false,
+       "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+       "detail": "{\"diff\":[\"orders\"],\"pc\":[true,1,\"22:00\"]}"
+      },
+      {
+       "id": "B0",
+       "label": "G",
+       "ok": true,
+       "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+       "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",0,0],[\"restock_notify_cart_adds\",0,0],[\"restock_notify_order_attributions\",0,0]],\"sel\":[7,7,4,2,5,0,0,0],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+      },
+      {
+       "id": "B0s",
+       "label": "N",
+       "ok": true,
+       "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+       "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B1p",
+       "label": "G",
+       "ok": true,
+       "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+       "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+      },
+      {
+       "id": "B1",
+       "label": "G",
+       "ok": true,
+       "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+       "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[0,0],\"restock_notify_cart_adds\":[0,0],\"restock_notify_order_attributions\":[0,0],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+      },
+      {
+       "id": "B2",
+       "label": "G",
+       "ok": false,
+       "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+       "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+      },
+      {
+       "id": "B3",
+       "label": "N",
+       "ok": true,
+       "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+       "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B4",
+       "label": "G",
+       "ok": true,
+       "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+       "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"813b5f4b-0a71-4317-af88-e14c4a041d7e\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"813b5f4b-0a71-4317-af88-e14c4a041d7e\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",0,0],[\"restock_notify_cart_adds\",0,0]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+      },
+      {
+       "id": "B5",
+       "label": "N",
+       "ok": false,
+       "name": "預訂設定依既有「系統設定」規則搬移：合併時保留目標店既有值（前 2 日 18:00 不被覆蓋）；取代時採用來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+       "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"replace\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"st\":[\"done\",null],\"pw\":1}"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+       "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+      }
+     ]
+    },
+    "cause": "測試設計：open_key 長度不符合既有格式；未區分「任何重啟都會發生」的啟動補齊（舊訂單 pickup_type 補值、發送中批次因重啟暫停）；份數關聯比較基準取錯時間點；系統設定以部分備份取代（既有規則不允許）"
+   },
+   {
+    "run": "draft3",
+    "file": "dev2-dp.json",
+    "data": {
+     "base": "/home/claude/baserun",
+     "cand": "/home/claude/work",
+     "started": "2026-12-05T03:05:49.586Z",
+     "finished": "2026-12-05T03:06:34.244Z",
+     "summary": {
+      "total": 15,
+      "pass": 11,
+      "fail": 4
+     },
+     "results": [
+      {
+       "id": "A0",
+       "label": "G",
+       "ok": true,
+       "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+       "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"e1a7e2372240fdea\"},\"product_demand_consents\":{\"n\":7,\"h\":\"93709b94f1d64a3a\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"784ff2e7807612a1\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"e5b44f45b0dc289d\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"35fd98bc4347fd6e\"},\"restock_notify_clicks\":{\"n\":1,\"h\":\"93931b7cf2b5839e\"},\"restock_notify_cart_adds\":{\"n\":1,\"h\":\"35ccacb9d853032f\"},\"restock_notify_order_attributions\":{\"n\":1,\"h\":\"6c247326ab1dcde4\"},\"line_members\":{\"n\":14,\"h\":\"7949e11c736f3ba4\"},\"products\":{\"n\":18,\"h\":\"ced5e80f033f9488\"},\"orders\":{\"n\":11,\"h\":\"0a2573a0ea4d9649\"}},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+      },
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": false,
+       "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+       "detail": "{\"diff\":[\"restock_notify_batches\",\"orders\"],\"cols\":{\"restock_notify_batches\":[[1,\"status\",\"sending\",\"paused\"],[1,\"pause_reason\",\"\",\"server_restart\"],[1,\"updated_at\",\"2026-12-07 07:00:03\",\"2026-12-07 07:00:12\"]],\"orders\":[[9,\"pickup_type\",\"\",\"store\"],[10,\"pickup_type\",\"\",\"store\"]]},\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+      },
+      {
+       "id": "A2",
+       "label": "N",
+       "ok": true,
+       "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+       "detail": "{\"put\":200,\"o3\":[200,null]}"
+      },
+      {
+       "id": "A3",
+       "label": "G",
+       "ok": false,
+       "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+       "detail": "{\"diff\":[\"orders\"],\"cols\":{\"orders\":[[11,\"pickup_type\",\"\",\"store\"]]},\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+      },
+      {
+       "id": "A3b",
+       "label": "G",
+       "ok": true,
+       "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+       "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+      },
+      {
+       "id": "A4",
+       "label": "G",
+       "ok": false,
+       "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+       "detail": "{\"diff\":[\"orders\"],\"cols\":{\"orders\":[[12,\"pickup_type\",\"\",\"store\"]]},\"pc\":[true,1,\"22:00\"]}"
+      },
+      {
+       "id": "B0",
+       "label": "G",
+       "ok": true,
+       "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+       "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1],[\"restock_notify_order_attributions\",1,1]],\"sel\":[7,7,4,2,5,1,1,1],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+      },
+      {
+       "id": "B0s",
+       "label": "N",
+       "ok": true,
+       "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+       "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B1p",
+       "label": "G",
+       "ok": true,
+       "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+       "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+      },
+      {
+       "id": "B1",
+       "label": "G",
+       "ok": true,
+       "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+       "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[1,1],\"restock_notify_cart_adds\":[1,1],\"restock_notify_order_attributions\":[1,1],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+      },
+      {
+       "id": "B2",
+       "label": "G",
+       "ok": true,
+       "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+       "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+      },
+      {
+       "id": "B3",
+       "label": "N",
+       "ok": true,
+       "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+       "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B4",
+       "label": "G",
+       "ok": true,
+       "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+       "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"566aa3d9-0ce3-44c5-8973-eced9f8aff47\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"566aa3d9-0ce3-44c5-8973-eced9f8aff47\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+      },
+      {
+       "id": "B5",
+       "label": "N",
+       "ok": false,
+       "name": "預訂設定依既有「系統設定」規則搬移：合併時保留目標店既有值（前 2 日 18:00 不被覆蓋）；取代時採用來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+       "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"replace\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"st\":[\"done\",null],\"srResp\":[\"{\\\"success\\\":false,\\\"code\\\":\\\"REPLACE_REQUIRES_FULL_BACKUP\\\",\\\"message\\\":\\\"完整取代僅限使用完整備份檔，部分備份不得清除任何資料\\\"}\",\"\",\"\",\"\"],\"pw\":1}"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+       "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+      }
+     ]
+    },
+    "cause": "同上（加入欄位層級差異後確認差異來自同版本重啟）"
+   },
+   {
+    "run": "draft4",
+    "file": "dev3-dp.json",
+    "data": {
+     "base": "/home/claude/baserun",
+     "cand": "/home/claude/work",
+     "started": "2026-12-05T03:06:56.787Z",
+     "finished": "2026-12-05T03:07:53.239Z",
+     "summary": {
+      "total": 15,
+      "pass": 13,
+      "fail": 2
+     },
+     "results": [
+      {
+       "id": "A0",
+       "label": "G",
+       "ok": true,
+       "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+       "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"f9be10ec2b409d4e\"},\"product_demand_consents\":{\"n\":7,\"h\":\"cb61609f71f51bae\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"a027cce5c304df2b\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"9af46032f7777af5\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"e1f2ee5a53ba5750\"},\"restock_notify_clicks\":{\"n\":1,\"h\":\"6dc5d7a0278b8552\"},\"restock_notify_cart_adds\":{\"n\":1,\"h\":\"fca289dfd8f0e77e\"},\"restock_notify_order_attributions\":{\"n\":1,\"h\":\"cd0cae3275cecdf7\"},\"line_members\":{\"n\":14,\"h\":\"8ece25a4e59bc6f6\"},\"products\":{\"n\":18,\"h\":\"29fe45768c82e26a\"},\"orders\":{\"n\":11,\"h\":\"4a54b9c94f289551\"}},\"control_restart_changes\":{\"restock_notify_batches\":[[1,\"status\",\"sending\",\"paused\"],[1,\"pause_reason\",\"\",\"server_restart\"],[1,\"updated_at\",\"2026-12-07 07:00:03\",\"2026-12-07 07:00:12\"]],\"orders\":[[9,\"pickup_type\",\"\",\"store\"],[10,\"pickup_type\",\"\",\"store\"]]},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+      },
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": true,
+       "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+       "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+      },
+      {
+       "id": "A2",
+       "label": "N",
+       "ok": true,
+       "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+       "detail": "{\"put\":200,\"o3\":[200,null]}"
+      },
+      {
+       "id": "A3",
+       "label": "G",
+       "ok": true,
+       "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+       "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+      },
+      {
+       "id": "A3b",
+       "label": "G",
+       "ok": true,
+       "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+       "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+      },
+      {
+       "id": "A4",
+       "label": "G",
+       "ok": false,
+       "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+       "detail": "{\"diff\":[],\"cols\":{},\"pc\":[true,1,\"22:00\"]}"
+      },
+      {
+       "id": "B0",
+       "label": "G",
+       "ok": true,
+       "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+       "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1],[\"restock_notify_order_attributions\",1,1]],\"sel\":[7,7,4,2,5,1,1,1],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+      },
+      {
+       "id": "B0s",
+       "label": "N",
+       "ok": true,
+       "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+       "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B1p",
+       "label": "G",
+       "ok": true,
+       "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+       "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+      },
+      {
+       "id": "B1",
+       "label": "G",
+       "ok": true,
+       "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+       "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[1,1],\"restock_notify_cart_adds\":[1,1],\"restock_notify_order_attributions\":[1,1],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+      },
+      {
+       "id": "B2",
+       "label": "G",
+       "ok": true,
+       "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+       "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+      },
+      {
+       "id": "B3",
+       "label": "N",
+       "ok": true,
+       "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+       "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B4",
+       "label": "G",
+       "ok": true,
+       "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+       "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"c32c55af-f495-400b-81bd-4440f561032b\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"c32c55af-f495-400b-81bd-4440f561032b\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+      },
+      {
+       "id": "B5",
+       "label": "N",
+       "ok": false,
+       "name": "預訂設定依既有「系統設定」規則搬移：合併時保留目標店既有值（前 2 日 18:00 不被覆蓋）；以完整備份只取代「系統設定」時採用來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+       "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"replace\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"st\":[\"done\",null],\"srResp\":[\"{\\\"success\\\":false,\\\"code\\\":\\\"REPLACE_REQUIRES_ALL_CATEGORIES\\\",\\\"message\\\":\\\"完整取代必須選擇備份檔內的全部分類（缺少：商品資料、商品分類、訂單紀錄、食材與扣料公式、LINE 預購、折扣活動、庫存異動、LINE 會員、會員歷程、商品想買登記、補貨通知紀錄、Analytics 事件、快閃取餐活動）\\\"}\",\"\",\"\",\"\"],\"pw\":1}"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+       "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+      }
+     ]
+    },
+    "cause": "測試設計：A4 本人清單比較基準為新訂單之前；B5 取代需全部分類（既有規則）"
+   },
+   {
+    "run": "draft5",
+    "file": "dev4-dp.json",
+    "data": {
+     "base": "/home/claude/baserun",
+     "cand": "/home/claude/work",
+     "started": "2026-12-05T03:08:11.144Z",
+     "finished": "2026-12-05T03:09:11.208Z",
+     "summary": {
+      "total": 15,
+      "pass": 15,
+      "fail": 0
+     },
+     "results": [
+      {
+       "id": "A0",
+       "label": "G",
+       "ok": true,
+       "name": "ALR5 建立測試資料：登記 7 筆（含撤回同意、取消）、補貨批次 2 個（含未完成）、點擊／加購／訂單歸因、份數關聯（已完成＋訂購中）",
+       "detail": "{\"SNAP0\":{\"product_demand_requests\":{\"n\":7,\"h\":\"1b04f69e07a43c62\"},\"product_demand_consents\":{\"n\":7,\"h\":\"f0f453838a09f2e9\"},\"product_demand_order_links\":{\"n\":2,\"h\":\"9353b7302fd5f4a1\"},\"restock_notify_batches\":{\"n\":2,\"h\":\"6d7e42c8e3ac0384\"},\"restock_notify_deliveries\":{\"n\":5,\"h\":\"8122d6ab9ee28eca\"},\"restock_notify_clicks\":{\"n\":1,\"h\":\"14bf45c37819254a\"},\"restock_notify_cart_adds\":{\"n\":1,\"h\":\"5f75325a6cd201a9\"},\"restock_notify_order_attributions\":{\"n\":1,\"h\":\"a9f05b9fa02eb82f\"},\"line_members\":{\"n\":14,\"h\":\"7b8c524065bf834c\"},\"products\":{\"n\":18,\"h\":\"e76602cbe20e6318\"},\"orders\":{\"n\":11,\"h\":\"d9f24ef9e4095d82\"}},\"control_restart_changes\":{\"restock_notify_batches\":[[1,\"status\",\"sending\",\"paused\"],[1,\"pause_reason\",\"\",\"server_restart\"],[1,\"updated_at\",\"2026-12-07 07:00:04\",\"2026-12-07 07:00:12\"]],\"orders\":[[9,\"pickup_type\",\"\",\"store\"],[10,\"pickup_type\",\"\",\"store\"]]},\"cons\":[\"granted\",\"granted\",\"granted\",\"granted\",\"revoked\",\"revoked\",\"granted\"],\"links\":[\"settled\",\"reserved\"],\"dl\":[\"accepted\",\"accepted\",\"accepted\",\"accepted\",\"retry_wait\"],\"batches\":[\"A\",\"B\"]}"
+      },
+      {
+       "id": "A1",
+       "label": "G",
+       "ok": true,
+       "name": "ALR5 → 候選（只換程式）：登記人數／份數／有效期／會員／商品對應、同意（含撤回、不要求重新確認）、份數關聯、補貨通知全部紀錄逐列不變；本人清單相同；新規則預設關閉",
+       "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"rc\":[0,0,0,0,0,0,0],\"pc\":{\"enabled\":false,\"valid\":false,\"config_invalid\":false,\"days_before\":null,\"time\":null,\"dates\":{}}}"
+      },
+      {
+       "id": "A2",
+       "label": "N",
+       "ok": true,
+       "name": "候選版儲存外帶預訂截止（前 1 日 22:00）並在截止前成立新訂單",
+       "detail": "{\"put\":200,\"o3\":[200,null]}"
+      },
+      {
+       "id": "A3",
+       "label": "G",
+       "ok": true,
+       "name": "候選 → 回退 ALR5（同一資料庫）：啟動正常、資料逐列不變、本人清單與升級前一致；ALR5 忽略新設定但不刪除（3 筆保留）；ALR5 可正常成立訂單",
+       "detail": "{\"diff\":[],\"cols\":{},\"mineSame\":true,\"o4\":[200,null],\"pcRows\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]}"
+      },
+      {
+       "id": "A3b",
+       "label": "G",
+       "ok": true,
+       "name": "回退後未被新訂單影響的登記（U5 撤回、U6 取消、U7 另一商品）與升級前完全相同",
+       "detail": "{\"m0\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\",\"m3\":\"[[{\\\"pid\\\":701,\\\"q\\\":5,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}],[],[{\\\"pid\\\":702,\\\"q\\\":2,\\\"st\\\":\\\"active\\\",\\\"cs\\\":null,\\\"rc\\\":null,\\\"settled\\\":0,\\\"reserved\\\":0,\\\"exp\\\":\\\"2027-01-06 07:00:03\\\"}]]\"}"
+      },
+      {
+       "id": "A4",
+       "label": "G",
+       "ok": true,
+       "name": "再升級候選版：資料逐列不變、本人清單與回退時相同；保存的預訂設定再次生效",
+       "detail": "{\"diff\":[],\"cols\":{},\"pc\":[true,1,\"22:00\"]}"
+      },
+      {
+       "id": "B0",
+       "label": "G",
+       "ok": true,
+       "name": "完整匯出與選擇性匯出都包含登記、同意、份數關聯與補貨通知（批次、逐筆、點擊、加購、歸因）；匯出不改動來源的業務資料",
+       "detail": "{\"full\":[[\"product_demand_requests\",7,7],[\"product_demand_consents\",7,7],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1],[\"restock_notify_order_attributions\",1,1]],\"sel\":[7,7,4,2,5,1,1,1],\"srcDiff\":[],\"cats\":[\"products\",\"categories\",\"orders\",\"ingredients\",\"line_preorders\",\"discounts\",\"inventory_movements\",\"line_members\",\"member_history\",\"product_demand\",\"restock_notify\",\"analytics\",\"popup\",\"settings\"]}"
+      },
+      {
+       "id": "B0s",
+       "label": "N",
+       "ok": true,
+       "name": "「系統設定」分類匯出包含新預訂設定（3 個 key）；受保護設定（登入密碼、自動補貨通知開關）不匯出",
+       "detail": "[{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"store_id\":\"store_001\",\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B1p",
+       "label": "G",
+       "ok": true,
+       "name": "預覽不落地；密碼錯誤的取代匯入被拒且不寫入",
+       "detail": "{\"pv\":\"done\",\"bad\":403,\"d1\":[],\"d2\":[]}"
+      },
+      {
+       "id": "B1",
+       "label": "G",
+       "ok": true,
+       "name": "完整搬家到空資料庫：登記（份數、有效期、狀態、已完成份數）逐筆相同，商品以穩定識別對應、會員都存在；補貨通知各表筆數相同",
+       "detail": "{\"st\":\"done\",\"err\":null,\"same\":true,\"n\":[7,7],\"memb\":0,\"cnt\":{\"product_demand_requests\":[7,7],\"product_demand_consents\":[7,7],\"product_demand_order_links\":[4,4],\"restock_notify_batches\":[2,2],\"restock_notify_deliveries\":[5,5],\"restock_notify_clicks\":[1,1],\"restock_notify_cart_adds\":[1,1],\"restock_notify_order_attributions\":[1,1],\"line_members\":[14,14],\"products\":[18,18],\"orders\":[13,13]}}"
+      },
+      {
+       "id": "B2",
+       "label": "G",
+       "ok": true,
+       "name": "搬家語意：匯入的有效同意一律要求重新確認（不直接可發送）、撤回仍為撤回；未完成的通知工作暫停且匯入／重啟後不發送；份數關聯保留歷史（訂購中改待核對、標記匯入來源、對應訂單存在）",
+       "detail": "{\"cons\":[\"granted/1\",\"granted/1\",\"granted/1\",\"granted/1\",\"revoked/1\",\"revoked/1\",\"granted/1\"],\"del\":[{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"accepted\",\"bstatus\":\"completed\"},{\"status\":\"unknown\",\"bstatus\":\"paused\"}],\"pushes\":[6,6],\"links\":[[\"settled\",\"completed\",\"import:\",1],[\"review\",\"imported_reserved\",\"import:\",1],[\"settled\",\"\",\"import:\",1],[\"settled\",\"\",\"import:\",1]]}"
+      },
+      {
+       "id": "B3",
+       "label": "N",
+       "ok": true,
+       "name": "新預訂設定隨「系統設定」分類搬到空資料庫（取代模式），值與來源相同",
+       "detail": "[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}]"
+      },
+      {
+       "id": "B4",
+       "label": "G",
+       "ok": true,
+       "name": "選擇性合併匯入：保護目標店原有有效登記（U9、同一會員 U1 的目前登記都不被覆蓋）；重複匯入不新增重複資料；目標店撤回的同意不因再次匯入而復活",
+       "detail": "{\"m1\":[\"done\",null],\"m2\":[\"done\",null],\"own\":[{\"desired_qty\":4,\"status\":\"active\"},{\"desired_qty\":4,\"status\":\"active\"}],\"u1\":[{\"request_uuid\":\"6ca69b18-9759-4735-a2e3-80454db4b46b\",\"desired_qty\":9,\"status\":\"active\"},{\"request_uuid\":\"6ca69b18-9759-4735-a2e3-80454db4b46b\",\"desired_qty\":9,\"status\":\"active\"}],\"dup\":[],\"cnt\":[[\"product_demand_requests\",9,9],[\"product_demand_consents\",8,8],[\"product_demand_order_links\",4,4],[\"restock_notify_batches\",2,2],[\"restock_notify_deliveries\",5,5],[\"restock_notify_clicks\",1,1],[\"restock_notify_cart_adds\",1,1]],\"u3\":[{\"status\":\"revoked\"},{\"status\":\"revoked\"}]}"
+      },
+      {
+       "id": "B5",
+       "label": "N",
+       "ok": true,
+       "name": "預訂設定依既有「系統設定」合併規則搬移：目標店已有值（前 2 日 18:00）→ 不被覆蓋；目標店沒有 → 補上來源值（前 1 日 22:00）並立即生效；登入密碼不受影響",
+       "detail": "{\"merge\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"2\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"18:00\"}],\"added\":[{\"key\":\"takeout_preorder_cutoff_days_before\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_enabled\",\"value\":\"1\"},{\"key\":\"takeout_preorder_cutoff_time\",\"value\":\"22:00\"}],\"st\":[\"done\",\"done\"],\"pwSame\":true}"
+      },
+      {
+       "id": "Z1",
+       "label": "G",
+       "ok": true,
+       "name": "真實 LINE 呼叫 0；匯入、重啟過程沒有新的（替身）推播",
+       "detail": "{\"real\":0,\"calls\":[6,6,6]}"
+      }
+     ]
+    },
+    "cause": "通過"
+   }
+  ]
+ },
+ "regression_pairs": [
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=1",
+     "pass": 29,
+     "fail": 1,
+     "start_taipei": "2026-12-05 11:13:34",
+     "end_taipei": "2026-12-05 11:15:17"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=1",
+     "pass": 29,
+     "fail": 1,
+     "start_taipei": "2026-12-05 11:15:17",
+     "end_taipei": "2026-12-05 11:17:02"
+    },
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 30,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:07:31",
+     "end_taipei": "2026-12-05 12:09:14"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 30,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:09:14",
+     "end_taipei": "2026-12-05 12:10:57"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 30,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:07:31",
+    "end_taipei": "2026-12-05 12:09:14"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 30,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:09:14",
+    "end_taipei": "2026-12-05 12:10:57"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 44,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:17:02",
+     "end_taipei": "2026-12-05 11:21:17"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 44,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:21:17",
+     "end_taipei": "2026-12-05 11:25:32"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 44,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:17:02",
+    "end_taipei": "2026-12-05 11:21:17"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 44,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:21:17",
+    "end_taipei": "2026-12-05 11:25:32"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 22,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:25:32",
+     "end_taipei": "2026-12-05 11:30:19"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 22,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:30:19",
+     "end_taipei": "2026-12-05 11:35:07"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 22,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:25:32",
+    "end_taipei": "2026-12-05 11:30:19"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 22,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:30:19",
+    "end_taipei": "2026-12-05 11:35:07"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-date-intent-lifecycle-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 27,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:35:07",
+     "end_taipei": "2026-12-05 11:38:06"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 27,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:38:06",
+     "end_taipei": "2026-12-05 11:41:06"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 27,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:35:07",
+    "end_taipei": "2026-12-05 11:38:06"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 27,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:38:06",
+    "end_taipei": "2026-12-05 11:41:06"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-live-snapshot-reconfirm-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 18,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:41:06",
+     "end_taipei": "2026-12-05 11:43:03"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 18,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:43:03",
+     "end_taipei": "2026-12-05 11:45:01"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 18,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:41:06",
+    "end_taipei": "2026-12-05 11:43:03"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 18,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:43:03",
+    "end_taipei": "2026-12-05 11:45:01"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-bundle-mine-refresh-reconfirm-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 18,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:45:01",
+     "end_taipei": "2026-12-05 11:46:38"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 18,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:46:38",
+     "end_taipei": "2026-12-05 11:48:16"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 18,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:45:01",
+    "end_taipei": "2026-12-05 11:46:38"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 18,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:46:38",
+    "end_taipei": "2026-12-05 11:48:16"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-detail-notify-qty-capsule-bundle-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 26,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:48:16",
+     "end_taipei": "2026-12-05 11:52:42"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 26,
+     "fail": 0,
+     "start_taipei": "2026-12-05 11:52:42",
+     "end_taipei": "2026-12-05 11:57:11"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 26,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:48:16",
+    "end_taipei": "2026-12-05 11:52:42"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 26,
+    "fail": 0,
+    "start_taipei": "2026-12-05 11:52:42",
+    "end_taipei": "2026-12-05 11:57:11"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=1",
+     "pass": 43,
+     "fail": 1,
+     "start_taipei": "2026-12-05 11:57:11",
+     "end_taipei": "2026-12-05 11:59:34"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=1",
+     "pass": 43,
+     "fail": 1,
+     "start_taipei": "2026-12-05 11:59:34",
+     "end_taipei": "2026-12-05 12:01:57"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=1",
+    "pass": 43,
+    "fail": 1,
+    "start_taipei": "2026-12-05 11:57:11",
+    "end_taipei": "2026-12-05 11:59:34"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=1",
+    "pass": 43,
+    "fail": 1,
+    "start_taipei": "2026-12-05 11:59:34",
+    "end_taipei": "2026-12-05 12:01:57"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [
+    "B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情顯示購物車 5 份並提示已在購物車、不再累加（購物車仍 5） [N]"
+   ],
+   "failed_items_final_cand": [
+    "B3 [BR] 重新整理不重複開啟（清單或詳情）、不重複加入；再次開啟通知 → 開啟我的補貨登記，點開詳情顯示購物車 5 份並提示已在購物車、不再累加（購物車仍 5） [N]"
+   ]
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-member-change-sync-invalidation-fix.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 17,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:01:57",
+     "end_taipei": "2026-12-05 12:03:48"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 17,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:03:48",
+     "end_taipei": "2026-12-05 12:05:40"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 17,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:01:57",
+    "end_taipei": "2026-12-05 12:03:48"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 17,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:03:48",
+    "end_taipei": "2026-12-05 12:05:40"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 93,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:10:57",
+     "end_taipei": "2026-12-05 12:12:25"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 93,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:12:25",
+     "end_taipei": "2026-12-05 12:13:54"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 93,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:10:57",
+    "end_taipei": "2026-12-05 12:12:25"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 93,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:12:25",
+    "end_taipei": "2026-12-05 12:13:54"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=1",
+     "pass": 328,
+     "fail": 4,
+     "start_taipei": "2026-12-05 12:13:54",
+     "end_taipei": "2026-12-05 12:16:52"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=1",
+     "pass": 328,
+     "fail": 4,
+     "start_taipei": "2026-12-05 12:16:52",
+     "end_taipei": "2026-12-05 12:19:49"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=1",
+    "pass": 328,
+    "fail": 4,
+    "start_taipei": "2026-12-05 12:13:54",
+    "end_taipei": "2026-12-05 12:16:52"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=1",
+    "pass": 328,
+    "fail": 4,
+    "start_taipei": "2026-12-05 12:16:52",
+    "end_taipei": "2026-12-05 12:19:49"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [
+    "O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ],
+   "failed_items_final_cand": [
+    "O1 今日完售：今日訂單被擋，未建立訂單、未扣今日額度",
+    "O6-paused 今日與未來日期都被擋，訂單與額度不變",
+    "O6-sold_out_indefinitely 今日與未來日期都被擋，訂單與額度不變",
+    "O9 今日完售＋未啟用預購份數管理：今日仍擋；未來 30 份（超過原預購每日 20）不限額成功，今日額度不變"
+   ]
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-5-date-consent.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 55,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:19:49",
+     "end_taipei": "2026-12-05 12:20:49"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 55,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:20:49",
+     "end_taipei": "2026-12-05 12:21:49"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 55,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:19:49",
+    "end_taipei": "2026-12-05 12:20:49"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 55,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:20:49",
+    "end_taipei": "2026-12-05 12:21:49"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 94,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:21:49",
+     "end_taipei": "2026-12-05 12:22:46"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 94,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:22:46",
+     "end_taipei": "2026-12-05 12:23:53"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 94,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:21:49",
+    "end_taipei": "2026-12-05 12:22:46"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 94,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:22:46",
+    "end_taipei": "2026-12-05 12:23:53"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 24,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:23:53",
+     "end_taipei": "2026-12-05 12:25:16"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 24,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:25:16",
+     "end_taipei": "2026-12-05 12:26:25"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 24,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:23:53",
+    "end_taipei": "2026-12-05 12:25:16"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 24,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:25:16",
+    "end_taipei": "2026-12-05 12:26:25"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 33,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:26:25",
+     "end_taipei": "2026-12-05 12:28:08"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 33,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:28:08",
+     "end_taipei": "2026-12-05 12:29:51"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 33,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:26:25",
+    "end_taipei": "2026-12-05 12:28:08"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 33,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:28:08",
+    "end_taipei": "2026-12-05 12:29:51"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-migration.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 121,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:29:51",
+     "end_taipei": "2026-12-05 12:30:07"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 121,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:07",
+     "end_taipei": "2026-12-05 12:30:23"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 121,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:29:51",
+    "end_taipei": "2026-12-05 12:30:07"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 121,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:07",
+    "end_taipei": "2026-12-05 12:30:23"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:23",
+     "end_taipei": "2026-12-05 12:30:26"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:26",
+     "end_taipei": "2026-12-05 12:30:28"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:23",
+    "end_taipei": "2026-12-05 12:30:26"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:26",
+    "end_taipei": "2026-12-05 12:30:28"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:28",
+     "end_taipei": "2026-12-05 12:30:31"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:31",
+     "end_taipei": "2026-12-05 12:30:33"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:28",
+    "end_taipei": "2026-12-05 12:30:31"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:31",
+    "end_taipei": "2026-12-05 12:30:33"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:33",
+     "end_taipei": "2026-12-05 12:30:35"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 43,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:35",
+     "end_taipei": "2026-12-05 12:30:37"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:33",
+    "end_taipei": "2026-12-05 12:30:35"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 43,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:35",
+    "end_taipei": "2026-12-05 12:30:37"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=1",
+     "pass": 22,
+     "fail": 3,
+     "start_taipei": "2026-12-05 12:30:37",
+     "end_taipei": "2026-12-05 12:30:37",
+     "note": "PASS/FAIL 格式，由紀錄計數；另有 3 項 MANUAL"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=1",
+     "pass": 22,
+     "fail": 3,
+     "start_taipei": "2026-12-05 12:30:37",
+     "end_taipei": "2026-12-05 12:30:37",
+     "note": "PASS/FAIL 格式，由紀錄計數；另有 3 項 MANUAL"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=1",
+    "pass": 22,
+    "fail": 3,
+    "start_taipei": "2026-12-05 12:30:37",
+    "end_taipei": "2026-12-05 12:30:37",
+    "note": "PASS/FAIL 格式，由紀錄計數；另有 3 項 MANUAL"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=1",
+    "pass": 22,
+    "fail": 3,
+    "start_taipei": "2026-12-05 12:30:37",
+    "end_taipei": "2026-12-05 12:30:37",
+    "note": "PASS/FAIL 格式，由紀錄計數；另有 3 項 MANUAL"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [
+    "switchMode() 呼叫 refreshModeCutoffUI()",
+    "後端截止判斷未如預期限定於今天",
+    "/timeslots 截止判斷未限定於今天"
+   ],
+   "failed_items_final_cand": [
+    "switchMode() 呼叫 refreshModeCutoffUI()",
+    "後端截止判斷未如預期限定於今天",
+    "/timeslots 截止判斷未限定於今天"
+   ]
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c4-2-demand-ui-refresh.js",
+   "runs": [
+    {
+     "side": "base",
+     "rc": "rc=0",
+     "pass": 80,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:30:37",
+     "end_taipei": "2026-12-05 12:37:07"
+    },
+    {
+     "side": "cand",
+     "rc": "rc=0",
+     "pass": 80,
+     "fail": 0,
+     "start_taipei": "2026-12-05 12:37:07",
+     "end_taipei": "2026-12-05 12:43:36"
+    }
+   ],
+   "final_base": {
+    "side": "base",
+    "rc": "rc=0",
+    "pass": 80,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:30:37",
+    "end_taipei": "2026-12-05 12:37:07"
+   },
+   "final_cand": {
+    "side": "cand",
+    "rc": "rc=0",
+    "pass": 80,
+    "fail": 0,
+    "start_taipei": "2026-12-05 12:37:07",
+    "end_taipei": "2026-12-05 12:43:36"
+   },
+   "itemwise_identical": true,
+   "itemwise_diffs": [],
+   "failed_items_final_base": [],
+   "failed_items_final_cand": []
+  }
+ ],
+ "not_run": [
+  "Android／iPhone 真機（含真實 LINE 內建瀏覽器、真實 LIFF SDK、真實會員驗證）",
+  "真實 LINE 推播、LINE Pay／Sandbox、正式資料、部署",
+  "宅配（routes/line-shipping.js 未呼叫本規則、未修改）與快閃（popup 未呼叫本規則、未修改）相關套件",
+  "ALR1～ALR4 的其餘 Android 生命週期／去重套件（line-order.html 本輪只改日期／截止相關函式，未碰補貨通知開啟流程；ALR5 計時與通知分流套件已成對執行）",
+  "後台 POS、多店、Super Admin、GA4／Geo 等與日期判斷無關的套件",
+  "C6.3 多商品合併通知（本輪不實作）"
+ ],
+ "external_calls": {
+  "real_line_messaging": 0,
+  "real_line_pay": 0,
+  "note": "新驗收與資料保留腳本的 Z1 斷言；回歸套件各自有相同檢查"
+ }
+}

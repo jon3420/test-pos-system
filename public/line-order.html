@@ -616,6 +616,7 @@ img{max-width:100%;display:block}
       <div class="fg"><label class="fl">取餐日期 <span class="req">*</span></label>
         <div id="pDateCalWarning" style="display:none;font-size:12px;color:#e65100;background:#fff3e0;border-radius:6px;padding:6px 10px;margin-bottom:6px"></div>
         <select class="fi" id="pDate" onchange="onDateChange()"></select>
+        <div id="pDateCutoffHint" role="status" style="display:none;font-size:12px;color:#5D4037;background:#FFF8E1;border:1px solid #FFE082;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.5"></div>
         <div class="date-intent-box" id="dateIntentBox" style="display:none;margin-top:8px"></div>
       </div>
       <div class="fg"><label class="fl" id="timeLabel">取餐時間 <span class="req">*</span></label><select class="fi" id="pTime" onchange="persistCart()"><option value="">請先選擇日期</option></select></div>
@@ -2203,10 +2204,13 @@ const FULFILLMENT_STATE_LABEL={
 // 這裡只是把後端已算好的結果轉成需求文件指定的介面格式，不重新計算時間比較。
 function getFulfillmentStatus(mode, options){
   const src = mode==='delivery' ? (shopData.delivery_status||{}) : (shopData.takeout_status||{});
-  const state = src.today_state || (toBooleanFlag(src.today_open, !!src.enabled) ? 'open' : 'today_not_open');
-  const reason = src.today_reason!==undefined ? src.today_reason : null;
-  const canOrderNow = toBooleanFlag(src.today_open, !!src.enabled);
-  const label = src.today_label || FULFILLMENT_STATE_LABEL[state] || '目前不可使用';
+  let state = src.today_state || (toBooleanFlag(src.today_open, !!src.enabled) ? 'open' : 'today_not_open');
+  let reason = src.today_reason!==undefined ? src.today_reason : null;
+  let canOrderNow = toBooleanFlag(src.today_open, !!src.enabled);
+  let label = src.today_label || FULFILLMENT_STATE_LABEL[state] || '目前不可使用';
+  // PREORDER_CUTOFF：頁面停留期間跨過「今日取餐」的截止時刻 → 與後端相同改為今日已截止（只在原本開放中／尚未開始時）
+  { let _pcT=null; try{ _pcT=preorderCutoffFor(mode, fmtD(twNow())); }catch(e){}
+    if(_pcT && _pcT.passed && (state==='open' || state==='not_started')){ state='cutoff'; reason='preorder_cutoff'; canOrderNow=false; label=FULFILLMENT_STATE_LABEL.cutoff; } }
   const source = src.schedule_source || null; // 'business_calendar' | 'weekly_schedule' | null
 
   // ══════════════════════════════════════════════════════════════════
@@ -2224,7 +2228,9 @@ function getFulfillmentStatus(mode, options){
   //   的未來可預約日期清單，從明天起算，見 routes/line-orders.js nextAvailableDates()）
   // ══════════════════════════════════════════════════════════════════
   const allowNextDay = !!src.allow_next_day;
-  const nextDatesArr = mode==='delivery' ? (shopData.delivery_next_dates||[]) : (shopData.takeout_next_dates||[]);
+  // PREORDER_CUTOFF：後端清單已排除讀取當下已截止的日期；頁面停留期間新跨過截止的日期也排除
+  const nextDatesArr = (mode==='delivery' ? (shopData.delivery_next_dates||[]) : (shopData.takeout_next_dates||[]))
+    .filter(ds=>{ try{ const pc=preorderCutoffFor(mode, ds); return !(pc && pc.passed); }catch(e){ return true; } });
   const nextAvailableDate = nextDatesArr.length ? nextDatesArr[0] : null;
   const canPreorderFutureDays = allowNextDay && !!nextAvailableDate;
   // H1.4.11.1（需求文件二第五點）：「能不能現在預訂」（canPreorderFutureDays，受
@@ -2712,6 +2718,76 @@ function bizCalRangeWarning(dateList){
   return '';
 }
 function twNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止（依取餐日期的最晚下單時間；外帶／外送各自設定，預設關閉）
+//   規則與每個日期的截止時刻都由後端（utils/preorderCutoff.js，/api/line-shop 的 *_preorder_cutoff.dates）算好；
+//   前台只比較「伺服器時刻（以 server_now_ms 校正本機時鐘差）是否已到達截止時刻」，不另推算規則。
+//   送單、時段、補貨通知的最終判斷一律在後端（同一份規則、送單當下時間）。
+// ══════════════════════════════════════════════════════════════════════
+let _pcClockSkewMs=0;
+function _pcSyncClock(){ try{ const sn=Number(shopData && shopData.server_now_ms); _pcClockSkewMs = Number.isFinite(sn) && sn>0 ? (sn-Date.now()) : 0; }catch(e){ _pcClockSkewMs=0; } }
+function _pcServerNowMs(){ return Date.now()+_pcClockSkewMs; }
+function _pcRule(mode){
+  const x=shopData && shopData[mode==='delivery'?'delivery_preorder_cutoff':'takeout_preorder_cutoff'];
+  return (x && x.enabled && x.valid) ? x : null;
+}
+// { deadline_ms, label, passed }；規則未啟用或日期不在可預訂範圍 → null（不限制）
+function preorderCutoffFor(mode, ds){
+  const r=_pcRule(mode); if(!r || !ds || !r.dates) return null;
+  const t=r.dates[ds]; if(!t) return null;
+  return { deadline_ms:Number(t.deadline_ms), label:t.deadline_label||'', passed: !!t.passed || _pcServerNowMs()>=Number(t.deadline_ms) };
+}
+function _pcMD(ds){ const p=String(ds||'').split('-'); return p.length>=3?`${Number(p[1])}/${Number(p[2])}`:String(ds||''); }
+function _pcRuleText(mode){
+  const r=_pcRule(mode); if(!r) return '';
+  const L=mode==='delivery'?'外送':'外帶';
+  const d=Number(r.days_before);
+  return d===0 ? `${L}採預訂制：取餐當日 ${r.time} 前完成下單` : `${L}採預訂制：須於取餐日前 ${d} 天 ${r.time} 前完成下單`;
+}
+// 日期選單下方提示：已選日期 → 清楚的截止時間；已截止 → 請改選其他日期；尚未選日期 → 規則說明（不替顧客選日期）
+function renderPreorderCutoffHint(mode=currentMode){
+  const el=document.getElementById('pDateCutoffHint'); if(!el) return;
+  const r=_pcRule(mode);
+  if(!r){ el.style.display='none'; el.textContent=''; return; }
+  const sel=document.getElementById('pDate'); const ds=sel ? sel.value : '';
+  if(ds && sel && sel.dataset.pcCutoffDate) delete sel.dataset.pcCutoffDate; // 顧客已重新選擇日期
+  let txt='';
+  const pc=ds ? preorderCutoffFor(mode, ds) : null;
+  if(pc && pc.passed) txt=`⏰ ${_pcMD(ds)} 取餐已於 ${pc.label} 截止下單，請改選其他日期（購物車商品與份數都保留）。`;
+  else if(pc) txt=`⏰ 選 ${_pcMD(ds)} 取餐，最晚 ${pc.label} 前完成下單。`;
+  else if(!ds && sel && sel.dataset.pcCutoffDate){ const pd=sel.dataset.pcCutoffDate; const p2=preorderCutoffFor(mode, pd); txt=`⏰ 原本選的 ${_pcMD(pd)} 取餐已${p2?`於 ${p2.label} `:''}截止下單，請改選其他日期（購物車商品與份數都保留）。`; }
+  else txt=`⏰ ${_pcRuleText(mode)}。`;
+  el.textContent=txt; el.style.display=txt?'block':'none';
+}
+// ── R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF_DATE_SELECTION_GUARD：顧客日期決策（buildDateSelector 與 refreshDateSelectorForCart 共用）──
+// 「顧客的日期」＝ fulfillmentFormState[mode].date（既有欄位：還原、切換模式、以及顧客在 #pDate／#pTime 明確選擇時寫入）。
+// 該日期因預訂截止失效（規則啟用、購物車有商品、日期已過截止時刻或早於今天）→「待重新選擇」：
+//   日期欄空白並標示原日期、清除時段、不查詢替代日期的時段、不自動換日；外層刷新不得再覆寫。
+// 待選狀態不另存新欄位：原日期留在 fulfillmentFormState[mode].date（記憶體）與購物車保存的 pickup_date（localStorage，
+// 既有欄位）；之後每次重建都重新判斷，因此連續刷新、保存、重新整理、登入還原都不會被當成「從未選過日期」。
+// 顧客明確改選日期才解除；購物車清空時一併捨棄已失效的原日期（不帶到下一張購物車）。
+const _PC_DS_RE=/^\d{4}-\d{2}-\d{2}$/;
+function _pcHeldDateExpired(mode, ds){
+  if(!ds || !_PC_DS_RE.test(String(ds)) || !_pcRule(mode)) return null;
+  try{ if(!cart || !Object.keys(cart).length) return null; }catch(e){ return null; }
+  const today=fmtD(twNow());
+  if(String(ds)<today) return { date:String(ds), label:'' };
+  const pc=preorderCutoffFor(mode, String(ds));
+  return (pc && pc.passed) ? { date:String(ds), label:pc.label } : null;
+}
+// 最近一次 buildDateSelector() 的決策：unavailable｜intent｜pending（待重新選擇）｜kept（沿用顧客日期）｜default（初始預設）
+const _dateDecision={ takeout:'', delivery:'' };
+// 目前畫面是否為「待重新選擇」，是的話回傳原日期（供保存，避免空白被當成沒有日期）
+function _pcPendingDate(){ const s=document.getElementById('pDate'); return (s && !s.value && s.dataset.pcCutoffDate) ? s.dataset.pcCutoffDate : ''; }
+// 購物車清空時捨棄已失效的原日期
+function _pcDropExpiredHeldDates(){
+  try{
+    const today=fmtD(twNow());
+    ['takeout','delivery'].forEach(m=>{ const fs=fulfillmentFormState[m]; if(!fs || !fs.date || !_pcRule(m)) return;
+      const pc=preorderCutoffFor(m, fs.date); if(String(fs.date)<today || (pc && pc.passed)){ fs.date=''; fs.time=''; } });
+    const s=document.getElementById('pDate'); if(s) delete s.dataset.pcCutoffDate;
+  }catch(e){}
+}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // H1.4.11（需求文件十）：新提示取代舊提示，不得重疊堆積——用單一 _toastTimer 記錄
 // pending 的隱藏時序，新呼叫一律先清掉前一個 timer 再重新計時。durationMs 為選填
@@ -6606,7 +6682,7 @@ async function init(){
     _shopRequestSucceeded = !!(sr && sr.success && sr.data);
     let _memberGateInitPromise=Promise.resolve(); // R54.4／MBV2-HF1-C3.1：作用域修正
     if(sr.success){
-      shopData=sr.data;
+      shopData=sr.data; _pcSyncClock(); // PREORDER_CUTOFF：伺服器時刻校正
       // fix18-10-hotfix30-B2 第一點：非敏感版本診斷欄位，供確認正式環境實際載入的版本，
       // 不得在一般畫面長期顯示，只寫入 dataset 並在 debug 模式下印出。
       try{
@@ -6706,7 +6782,7 @@ async function init(){
       // 外帶/外送狀態
       const ts=d.takeout_status||{};
       const ds2=d.delivery_status||{};
-      shopData=d; // fix18-10-hotfix30-B1：getFulfillmentStatus() 讀 shopData.takeout_status/delivery_status，
+      shopData=d; _pcSyncClock(); // fix18-10-hotfix30-B1：getFulfillmentStatus() 讀 shopData.takeout_status/delivery_status，
                   // 提前在這裡指定，讓下面就能直接呼叫 getFulfillmentStatus() 作為唯一入口。
       takeoutCutoffPassed  = !!ts.cutoff_passed;
       deliveryCutoffPassed = !!ds2.cutoff_passed;
@@ -7415,7 +7491,8 @@ async function copyPickupAddress(){
 // 真正的持久保存靠這裡）。
 function saveCurrentModeFormState(mode){
   const s=fulfillmentFormState[mode]; if(!s) return;
-  s.date = document.getElementById('pDate')?.value || '';
+  // PREORDER_CUTOFF_DATE_SELECTION_GUARD：待重新選擇時日期欄是空白，保存原日期（否則下次重建會被當成沒選過而自動選日）
+  s.date = document.getElementById('pDate')?.value || _pcPendingDate() || '';
   s.time = document.getElementById('pTime')?.value || '';
   if(mode==='delivery'){
     s.address = document.getElementById('deliveryAddress')?.value || '';
@@ -7735,6 +7812,7 @@ function buildDateSelector(forceNextDay=false, mode=currentMode){
     const pTimeUnavail=document.getElementById('pTime');
     if(pTimeUnavail) pTimeUnavail.innerHTML=`<option value="" disabled>${mode==='delivery'?'外送':'外帶'}目前未開放</option>`;
     updateModeAvailabilityUI();
+    _dateDecision[mode]='unavailable';
     return;
   }
   const now=twNow();
@@ -7756,6 +7834,12 @@ function buildDateSelector(forceNextDay=false, mode=currentMode){
   // 優先沿用；不合法（例如切換模式後已超出可預訂範圍或變成公休日）才落回第一個合法日期。
   const _savedDate = fulfillmentFormState[mode] ? fulfillmentFormState[mode].date : '';
   let _savedDateValid=false;
+  let _savedDateCutoff=false; // PREORDER_CUTOFF：顧客原本的日期已截止 → 不自動改成其他日期，請顧客自行改選
+  // DATE_SELECTION_GUARD：原日期是否失效直接判斷，不依賴它是否落在下面的日期迴圈內
+  // （跳過今天／forceNextDay 時，原選的「今天」不會出現在迴圈中，舊寫法因此漏判並落到明天）。
+  const _savedHeldExpired=_savedDate ? _pcHeldDateExpired(mode, _savedDate) : null;
+  if(_savedHeldExpired) _savedDateCutoff=true;
+  if(mode===currentMode) delete sel.dataset.pcCutoffDate;
   // 統一日期範圍：0（今天）～ line_preorder_days_limit 天後；forceNextDay 時排除今天（今日已售完/不可下單，從明天起選）
   const limit=getPreorderDaysLimit();
   const startOffset=(forceNextDay||_skipToday)?1:0;
@@ -7770,7 +7854,10 @@ function buildDateSelector(forceNextDay=false, mode=currentMode){
     const isSpecificClosed=closedDts.includes(ds);
     const dh=bizHours[wk];
     const notBizDay=!isWeeklyClosed&&!isSpecificClosed&&!bizEmpty&&dh&&!dh.enabled;
-    const {suffix,disabled}=bizCalOptionSuffix(ds,isWeeklyClosed,isSpecificClosed,notBizDay);
+    let {suffix,disabled}=bizCalOptionSuffix(ds,isWeeklyClosed,isSpecificClosed,notBizDay);
+    // PREORDER_CUTOFF：此取餐日期已過最晚下單時間 → 停用（與送單同一份後端截止時刻）
+    const _pcOpt=!disabled ? preorderCutoffFor(mode, ds) : null;
+    if(_pcOpt && _pcOpt.passed){ suffix=` ⏰已截止下單（${_pcOpt.label}）`; disabled=true; if(_savedDate && ds===_savedDate) _savedDateCutoff=true; }
     _dsListForWarning.push(ds);
     const opt=document.createElement('option');opt.value=ds;opt.disabled=disabled;
     opt.textContent=`${lbl} ${mm}/${dd2}(${WD_NAMES[d.getDay()]})${suffix}`;
@@ -7790,6 +7877,7 @@ function buildDateSelector(forceNextDay=false, mode=currentMode){
     const optOk=Array.from(sel.options).some(o=>o.value===_it.date && !o.disabled);
     if(optOk && _cartDateModeOk(_it.date, mode)){
       sel.value=_it.date; _dateIntentState={ date:_it.date, ok:true, mode, modes:[mode] }; _renderDateIntentBox();
+      _dateDecision[mode]='intent';
       if(!forceNextDay) buildTimeSelector(mode);
       return;
     }
@@ -7797,13 +7885,26 @@ function buildDateSelector(forceNextDay=false, mode=currentMode){
     const ph=document.createElement('option'); ph.value=''; ph.textContent=`${_pdDateLbl(_it.date)}（${okModes.length?'請調整取餐方式或日期':'已無法取餐，請重新選擇'}）`;
     sel.insertBefore(ph, sel.firstChild); sel.value='';
     _dateIntentState={ date:_it.date, ok:false, mode, modes:okModes, invalid:!okModes.length }; _renderDateIntentBox();
+    _dateDecision[mode]='intent';
     ++fulfillmentRenderToken; // 讓尚未回來的舊時段回應作廢
     const pt=document.getElementById('pTime'); if(pt) pt.innerHTML='<option value="">請先調整取餐方式或日期</option>';
     return;
   }
   if(mode===currentMode && _dateIntentState){ _dateIntentState=null; _renderDateIntentBox(); }
+  if(_savedDateCutoff && mode===currentMode){
+    // PREORDER_CUTOFF：保留購物車與份數，不擅自換成明日或其他日期；放一個空白選項，送單前必須由顧客重新選擇
+    const ph=document.createElement('option'); ph.value=''; ph.textContent=`${_pcMD(_savedDate)} 已截止下單，請改選其他日期`;
+    sel.insertBefore(ph, sel.firstChild); sel.value=''; sel.dataset.pcCutoffDate=_savedDate;
+    ++fulfillmentRenderToken; // 讓尚未回來的舊時段回應作廢
+    const pt=document.getElementById('pTime'); if(pt) pt.innerHTML='<option value="">請先選擇取餐日期</option>';
+    renderPreorderCutoffHint(mode);
+    _dateDecision[mode]='pending';
+    return;
+  }
   if(_savedDateValid) sel.value=_savedDate;
   else if(first) sel.value=first;
+  _dateDecision[mode]=_savedDateValid ? 'kept' : 'default';
+  if(mode===currentMode) renderPreorderCutoffHint(mode);
   if(!forceNextDay) buildTimeSelector(mode);
 }
 function _dateIntentBlocked(){ return !!(_dateIntentState && !_dateIntentState.ok && _cartDateIntentActive()); }
@@ -7811,6 +7912,14 @@ function onDateChange(){buildTimeSelector().then(()=>{refreshModeCutoffUI();pers
 // R54.4 RESTOCK_DATE_INTENT_LIFECYCLE_FIX：顧客手動改日期（#pDate 的使用者 change 事件，於 inline onDateChange 之前的捕獲階段）
 // → 以顧客的明確選擇為準，清除一起加入留下的日期意圖。程式設定 value 不會觸發 change，不受影響。
 document.addEventListener('change', (e)=>{ if(e.target && e.target.id==='pDate' && _cartDateIntent) _cartDateIntentClear(); }, true);
+// PREORDER_CUTOFF_DATE_SELECTION_GUARD：顧客在 #pDate／#pTime 的明確選擇寫入目前模式的 fulfillmentFormState（既有欄位），
+// 之後的刷新／重建都以它為「顧客的日期」；改選合法日期即解除原日期的待選狀態。程式設定 value 不會觸發 change，不受影響。
+document.addEventListener('change', (e)=>{
+  const t=e.target; if(!t || (t.id!=='pDate' && t.id!=='pTime')) return;
+  const fs=fulfillmentFormState[currentMode]; if(!fs) return;
+  if(t.id==='pDate'){ if(t.value){ fs.date=t.value; delete t.dataset.pcCutoffDate; } }
+  else if(t.value){ fs.time=t.value; }
+}, true);
 
 // fix18-10-hotfix30-B1 第六點：預約資訊獨立區塊。selectedDate==today 時隱藏；
 // selectedDate>today 時顯示「目前正在預約」＋日期／模式／最早時段。
@@ -7850,6 +7959,7 @@ async function buildTimeSelector(mode=currentMode, dateOverride=null){
   const isActiveMode = () => modeSnapshot===currentMode;
   if(isActiveMode()) sel.innerHTML='<option value="">載入中…</option>';
   const sd=dateOverride || dateSel?.value;
+  if(isActiveMode() && !dateOverride){ try{ renderPreorderCutoffHint(modeSnapshot); }catch(e){} } // PREORDER_CUTOFF：日期變更時更新截止提示
   if(!sd){ if(isActiveMode()) sel.innerHTML='<option value="">請先選擇日期</option>'; return; }
   const lbl=document.getElementById('timeLabel');
   if(lbl && isActiveMode()) lbl.childNodes[0].textContent=modeSnapshot==='delivery'?'外送時間 ':'取餐時間 ';
@@ -7863,6 +7973,7 @@ async function buildTimeSelector(mode=currentMode, dateOverride=null){
       if(ctx) ctx.availability.timeslots=[];
       if(stale || !isActiveMode()) return;
       const reasons={
+        preorder_cutoff_passed: res.preorder_cutoff && res.preorder_cutoff.deadline_label ? `已於 ${res.preorder_cutoff.deadline_label} 截止下單，請改選其他日期` : '此日期已截止下單，請改選其他日期',
         cutoff_passed:'今日接單已截止',
         no_slots_today:'今日已無可預約時段',
         closed_day:'此日為店休日',
@@ -8613,7 +8724,9 @@ function _dateSelectableForMode(ds, mode){
   const bizHours=(() => { try { return JSON.parse(shopData[mode==='takeout'?'takeout_business_hours':'delivery_business_hours']||'{}'); } catch { return {}; } })();
   const isW=closedWds.includes(wk), isS=closedDts.includes(ds), dh=bizHours[wk];
   const notBiz=!isW&&!isS&&Object.keys(bizHours).length>0&&dh&&!dh.enabled;
-  return !bizCalOptionSuffix(ds,isW,isS,notBiz).disabled;
+  if(bizCalOptionSuffix(ds,isW,isS,notBiz).disabled) return false;
+  const pc=preorderCutoffFor(mode, ds); // PREORDER_CUTOFF：已過最晚下單時間的日期不可選
+  return !(pc && pc.passed);
 }
 // 購物車整車在 mode 下能否於 ds 取餐（日期規則＋每項商品的方式支援／今日或預購可售）
 function _cartDateModeOk(ds, mode){
@@ -8774,6 +8887,7 @@ function findNextAvailableDate(mode){
     const ds=fmtD(d),wk=WD_KEYS_LOCAL[parseLocalDate(ds).getDay()];
     if(closedWds.includes(wk)||closedDts.includes(ds)) continue;
     if(!bizHoursEmpty){ const dh=bizHours[wk]; if(dh&&!dh.enabled) continue; }
+    { const pc=preorderCutoffFor(mode, ds); if(pc && pc.passed) continue; } // PREORDER_CUTOFF：已截止的日期不是「下一個可預約日」
     return ds;
   }
   return null;
@@ -8893,8 +9007,11 @@ async function refreshDateSelectorForCart(){
   const needsNextDay = Object.values(cart).some(({product:p}) => productRequiresNextDayPreorder(p, mode));
   if(needsNextDay){
     buildDateSelector(true, mode); // forceNextDay=true：從明天起算，範圍到 line_preorder_days_limit
+    // PREORDER_CUTOFF_DATE_SELECTION_GUARD：與 buildDateSelector() 共用同一個決策——沿用顧客仍合法的日期（kept）
+    // 或原日期已截止待重新選擇（pending）時，外層不得再改成最早可訂日，也不載入替代日期的時段。
+    const _dd=_dateDecision[mode];
     // R54.4 RESTOCK_DATE_INTENT_LIFECYCLE_FIX：有日期意圖時由 buildDateSelector() 決定（保留或提示），不改成此方式的下一個可用日
-    if(!_cartDateIntentActive()){
+    if(!_cartDateIntentActive() && _dd!=='kept' && _dd!=='pending'){
       const nextDate=findNextAvailableDate(mode);
       const pDate=document.getElementById('pDate');
       if(pDate&&nextDate){
@@ -8902,7 +9019,7 @@ async function refreshDateSelectorForCart(){
         if(targetOpt) pDate.value=nextDate;
       }
     }
-    if(currentMode===mode && !_dateIntentBlocked()) await buildTimeSelector(mode); // forceNextDay=true 時 buildDateSelector 不會自動呼叫，這裡手動載入時段
+    if(currentMode===mode && !_dateIntentBlocked() && _dd!=='pending') await buildTimeSelector(mode); // forceNextDay=true 時 buildDateSelector 不會自動呼叫，這裡手動載入時段
   } else {
     buildDateSelector(false, mode);
   }
@@ -11416,7 +11533,10 @@ function _restockHintTextFor(link){
   const parts=[];
   if(link.date){ const [y,m,d]=link.date.split('-').map(Number); parts.push(`${m}/${d}`); }
   if(link.mode) parts.push(RESTOCK_MODE_LABEL[link.mode]);
-  return `通知對應：${parts.join(' ')}（僅供參考；取餐方式與日期在結帳時確認）。`;
+  // PREORDER_CUTOFF：通知的日期已截止 → 保留通知參考資訊並說明，不自動套用其他日期
+  let pcNote='';
+  try{ if(link.date && (link.mode==='takeout' || link.mode==='delivery')){ const pc=preorderCutoffFor(link.mode, link.date); if(pc && pc.passed) pcNote=`此日期已於 ${pc.label} 截止下單，請改選其他日期；`; } }catch(e){}
+  return `通知對應：${parts.join(' ')}（${pcNote}僅供參考；取餐方式與日期在結帳時確認）。`;
 }
 // 本次通知商品的最新狀態（依目前商品資料；不因收到通知就宣稱仍有貨）
 function _restockPinStatus(pid){
@@ -11689,6 +11809,7 @@ function _trackCartUpdatedImmediate(eventName, statusOverride, correctionReason)
 //              ④商品已下架（只移除該商品）⑤商家手動清除
 function persistCart(cartTrackStatus){
   try{
+    if(!Object.keys(cart).length) _pcDropExpiredHeldDates(); // PREORDER_CUTOFF_DATE_SELECTION_GUARD：已失效的原日期不帶到下一張購物車
     const cartQtyMap={};
     Object.entries(cart).forEach(([pid,c])=>{ cartQtyMap[pid]=c.qty; });
     let _existingCreatedAt=null;
@@ -11716,7 +11837,8 @@ function persistCart(cartTrackStatus){
         delivery_fee: deliveryFeeCalculated ? calcDeliveryFee : null,
       },
       coupon_code:appliedCoupon?.code||'', // 只存 code，還原時一律重新驗證
-      pickup_date:document.getElementById('pDate')?.value||'',
+      // PREORDER_CUTOFF_DATE_SELECTION_GUARD：待重新選擇時保存原日期（既有欄位；還原時重新判斷仍為待選，不會自動換日）
+      pickup_date:document.getElementById('pDate')?.value||_pcPendingDate()||'',
       pickup_time:document.getElementById('pTime')?.value||'',
       payment_method:selectedPay||'',
       order_note:document.getElementById('oNote')?.value||'',
@@ -11849,16 +11971,21 @@ async function restoreCart(){
       if(String(di.date)>=fmtD(twNow())) _cartDateIntentSet(String(di.date), di.modes);
       else toast('⏰ 原選定的取餐日期已過，請重新選擇日期');
     } }
+  // PREORDER_CUTOFF_DATE_SELECTION_GUARD：把保存的日期交給 buildDateSelector() 的同一個決策：
+  //   仍合法 → 直接沿用（不先載入預設日期的時段）；因預訂截止失效 → 顯示待選，不落到「自動更新為下一個可用時段」；
+  //   其他原因失效（公休、超出可預訂天數等）→ 與原本相同改為下一個可用日期並提示。
+  if(data.pickup_date && _PC_DS_RE.test(String(data.pickup_date)) && Object.keys(cart).length && fulfillmentFormState[currentMode]) fulfillmentFormState[currentMode].date=String(data.pickup_date);
   buildDateSelector();
   const pDateSel=document.getElementById('pDate');
-  if(pDateSel && data.pickup_date && !_cartDateIntentActive()){
+  const _restorePending=!!_pcPendingDate();
+  if(pDateSel && data.pickup_date && !_cartDateIntentActive() && !_restorePending){
     const opt=Array.from(pDateSel.options).find(o=>o.value===data.pickup_date && !o.disabled);
     if(opt) pDateSel.value=data.pickup_date;
     else if(Object.keys(cart).length) _dateChanged=true;
   }
-  if(!_dateIntentBlocked()) await buildTimeSelector();
+  if(!_dateIntentBlocked() && !_restorePending) await buildTimeSelector();
   const pTimeSel=document.getElementById('pTime');
-  if(pTimeSel && data.pickup_time && !_dateIntentBlocked()){
+  if(pTimeSel && data.pickup_time && !_dateIntentBlocked() && !_restorePending){
     const topt=Array.from(pTimeSel.options).find(o=>o.value===data.pickup_time && !o.disabled);
     if(topt) pTimeSel.value=data.pickup_time;
     else if(Object.keys(cart).length) _timeChanged=true;
@@ -12309,7 +12436,10 @@ async function submitOrder(event){
   }
   if(!selectedPay){trackCheckoutValidationFailed('missing_payment');toast('請選擇付款方式');return;}
   if(_dateIntentBlocked()){ trackCheckoutValidationFailed('missing_date'); toast(_dateIntentState.modes.length?'你選的取餐日期目前的取餐方式不提供，請改用可用的方式或改選日期':'你選的取餐日期已無法取餐，請重新選擇日期'); try{ document.getElementById('dateIntentBox')?.scrollIntoView({block:'center'}); }catch(e){} return; }
-  if(!pickupDate){trackCheckoutValidationFailed('missing_date');toast('請選擇日期');return;}
+  if(!pickupDate){trackCheckoutValidationFailed('missing_date');toast(_pcPendingDate()?`原選 ${_pcMD(_pcPendingDate())} 取餐已截止下單，請改選其他日期`:'請選擇日期');return;}
+  // PREORDER_CUTOFF：已知此日期已截止 → 不送出、不改日期、不動購物車；最終仍以後端當下判斷為準
+  { const _pcS=preorderCutoffFor(type, pickupDate);
+    if(_pcS && _pcS.passed){ trackCheckoutValidationFailed('preorder_cutoff'); toast(`${_pcMD(pickupDate)} 取餐已於 ${_pcS.label} 截止下單，請改選其他日期`, 4500); try{ buildDateSelector(); document.getElementById('pDateCutoffHint')?.scrollIntoView({block:'center'}); }catch(e){} return; } }
   // CART_DATE_INTENT_QUOTA_CONTEXT_FIX：送出前份數檢查（與加購相同的供應日期與額度規則；不自動減少份數）
   { const _over=_cartOverLimitItems();
     if(_over.length){ trackCheckoutValidationFailed('inventory_unavailable'); toast(_cartOverLimitMessage(_over), 4500); try{ _enterCartStage(); renderCartItems(); document.getElementById('cartQtyLimitBox')?.scrollIntoView({block:'center'}); }catch(e){} return; } }
@@ -12419,6 +12549,15 @@ async function submitOrder(event){
         setTimeout(()=>location.reload(),2000);
       }
       if(orderRes.reason==='real_sold_out') setTimeout(()=>location.reload(),2000);
+      // PREORDER_CUTOFF：後端判斷此取餐日期已截止（停留舊畫面、跨過截止或店家剛修改設定）。
+      // 不重新整理、不清空購物車、不改日期、不自動重送：更新店家設定後重建日期選單，請顧客自行改選日期。
+      if(orderRes.reason==='preorder_cutoff_passed'){
+        toast(orderRes.message||'此取餐日期已截止下單，請改選其他日期', 4500);
+        try{ await refreshShopStatus(); }catch(e){}
+        try{ buildDateSelector(); document.getElementById('pDateCutoffHint')?.scrollIntoView({block:'center'}); }catch(e){}
+        btn.disabled=false; updateCheckoutActionAmounts();
+        return;
+      }
       if(orderRes.reason==='maps_unavailable'||orderRes.reason==='out_of_range'){
         resetDeliveryFee();
       }
@@ -12582,7 +12721,7 @@ async function refreshShopStatus(){
     // API 失敗：完全不觸碰 shopData、不重繪，畫面維持刷新前的舊資料原樣顯示，不得用
     // 半套新資料覆蓋（H1.4.11.2 需求文件二第五點延伸：API 失敗不重繪舊資料）。
     if(!res.success)return;
-    shopData=res.data;
+    shopData=res.data; _pcSyncClock(); // PREORDER_CUTOFF：伺服器時刻校正
     // H1.4.11.1（需求文件五）：頁面模式（combined_checkout ↔ fulfillment_switcher）
     // 本身改變時，清除純顯示用 _ffViewMode（不清空購物車、不改變 currentMode／oType）。
     const _pageModeAfter = getLineOrderPageMode();

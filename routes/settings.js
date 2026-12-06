@@ -13,6 +13,7 @@ const { validateLineMemberReturnUrl } = require('../utils/returnUrlValidator');
 const { resolveSameAsStoreFlag } = require('../utils/pickupLocation');
 const { resolveAddFriendUrl } = require('../utils/lineCheckoutHandoff'); // fix18-10-hotfix29-C：加好友網址單一來源
 const { normalizeDeliveryDistanceFeeRules } = require('../utils/deliveryFeeCalc'); // C3：距離級距滿額免運設定驗證單一來源
+const PreorderCutoff = require('../utils/preorderCutoff'); // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止設定驗證單一來源
 // H1.4.11.1（需求文件四）：line_order_page_mode 合法值只定義這一份，驗證邏輯與
 // router.__test 匯出共用同一個陣列參照，不維護兩份清單。
 const VALID_LINE_ORDER_PAGE_MODES = ['combined_checkout', 'fulfillment_switcher'];
@@ -66,6 +67,8 @@ const LINE_KEYS = new Set([
   'delivery_today_cutoff_time', 'delivery_today_cutoff_date',
   // Hotfix15 LINE 營業中心 V3：顧客可提前預訂天數（0~60，預設14）
   'line_preorder_days_limit',
+  // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：外帶／外送預訂截止規則（開關、取餐日前 N 個日曆日、截止時間 HH:mm；預設關閉）
+  ...PreorderCutoff.ALL_KEYS,
   // Hotfix17：商家公告中心
   'line_announcement_enabled', 'line_announcement_type',
   'line_announcement_title', 'line_announcement_body', 'line_announcement_image_url',
@@ -406,6 +409,16 @@ router.put('/', (req, res) => {
         });
       }
       req.body.line_order_page_mode = pageMode;
+    }
+
+    // ── R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止設定格式與範圍驗證（不只依賴前端輸入限制）──
+    // 只檢查本次送出的 key；啟用時與既有值合併後必須完整（天數 0～60、時間 HH:mm）。不合法 → 400，且不寫入任何設定。
+    if (PreorderCutoff.ALL_KEYS.some(k => Object.prototype.hasOwnProperty.call(req.body, k))) {
+      const existing = {};
+      db.all('SELECT key, value FROM settings WHERE store_id=?', [storeId]).forEach(r => { if (PreorderCutoff.ALL_KEYS.includes(r.key)) existing[r.key] = r.value; });
+      const pcv = PreorderCutoff.validateSettingsPatch(req.body, existing);
+      if (!pcv.ok) return res.status(400).json({ success: false, error: 'INVALID_PREORDER_CUTOFF', message: pcv.message });
+      Object.assign(req.body, pcv.normalized);
     }
 
     // ── R54.4／MBV2-HF1-C6.2：商品加購方式 enum 驗證（與頁面模式相同的嚴格規則；不合法 → 400 且不寫入任何設定）──

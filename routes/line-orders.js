@@ -41,6 +41,8 @@ const { resolveLineChannelPaymentCodes } = require('../utils/linePaymentMethods'
 // formattedAddress 字串 fallback（confidence=medium），不臆測 high。
 const { normalizeDeliveryGeo, buildFulfillmentEventGeo } = require('../utils/geoResolver');
 const { GEO_SOURCE, GEO_CONTEXT } = require('../utils/geoConstants');
+// R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：依取餐日期的最晚下單時間（外帶／外送各自設定，預設關閉）——單一共用判斷
+const PreorderCutoff = require('../utils/preorderCutoff');
 
 // ── fix18-06：外送費後端重算 helper ──────────────────
 const SERVER_KEY = () => process.env.GOOGLE_MAPS_SERVER_KEY || '';
@@ -179,6 +181,31 @@ const ANNOUNCEMENT_ICONS = {
   general: '📢', holiday: '🏖️', promo: '🎉', new_product: '🆕',
   delivery: '📦', member: '🎁', custom: '✨',
 };
+
+// ── R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止（共用判斷，見 utils/preorderCutoff.js）──
+// 只適用一般 LINE 外帶／外送；宅配（routes/line-shipping.js）與快閃（popup）不呼叫。
+// 與營業日、通路開關、備餐時間、可預訂天數、停售、額度「同時成立」：只會額外拒絕，不放寬任何既有限制。
+function getPreorderCutoffRule(db, storeId, mode) {
+  return PreorderCutoff.readRule((k, d) => getSetting(db, storeId, k, d), mode === 'delivery' ? 'delivery' : 'takeout');
+}
+function checkPreorderCutoff(db, storeId, mode, dateStr, nowMs) {
+  const rule = getPreorderCutoffRule(db, storeId, mode);
+  return PreorderCutoff.evaluate(rule, dateStr, nowMs == null ? Date.now() : nowMs);
+}
+// /shop 回傳用：今日起到可預訂天數內，每個日期的截止時刻（只回傳時刻，前台只做「現在是否已到達」的比較，不另推算規則）
+function buildPreorderCutoffInfo(db, storeId, mode, todayStr, limitDays, nowMs) {
+  const rule = getPreorderCutoffRule(db, storeId, mode);
+  const out = { enabled: rule.enabled, valid: rule.valid, config_invalid: rule.enabled && !rule.valid,
+    days_before: rule.days_before, time: rule.time, dates: {} };
+  if (!rule.enabled || !rule.valid) return out;
+  const [y, m, d] = todayStr.split('-').map(Number);
+  for (let i = 0; i <= limitDays; i++) {
+    const ds = new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10);
+    const ev = PreorderCutoff.evaluate(rule, ds, nowMs);
+    if (ev.applies) out.dates[ds] = { deadline_ms: ev.deadline_ms, deadline_label: ev.deadline_label, passed: !ev.ok };
+  }
+  return out;
+}
 
 // ── 台灣時間工具 ──────────────────────────────────────────
 function twNow() {
@@ -755,12 +782,31 @@ router.get('/shop', (req, res) => {
     const takeoutFulfillState  = resolveFulfillmentState('takeout',  takeoutSchedule,  takeoutMode,  closedInfo, nowMins);
     const deliveryFulfillState = resolveFulfillmentState('delivery', deliverySchedule, deliveryMode, closedInfo, nowMins);
 
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：外帶／外送各自的預訂截止（未啟用時 dates 為空，行為與升級前相同）。
+    // 每個日期只回傳後端算好的截止時刻；前台只比較「現在是否已到達」，不另推算規則。
+    const _pcNowMs = Date.now();
+    const _pcLimit = getPreorderDaysLimit(db, storeId);
+    const takeoutPreorderCutoff  = buildPreorderCutoffInfo(db, storeId, 'takeout',  todayStr, _pcLimit, _pcNowMs);
+    const deliveryPreorderCutoff = buildPreorderCutoffInfo(db, storeId, 'delivery', todayStr, _pcLimit, _pcNowMs);
+    // 今日取餐已過預訂截止 → 今日狀態改為「今日已截止」（只在原本為開放中／尚未開始時；休假等原狀態不變）
+    function applyPreorderCutoffToday(st, pcInfo) {
+      const t = pcInfo.dates[todayStr];
+      if (!t || !t.passed || (st.state !== 'open' && st.state !== 'not_started')) return st;
+      const sameDay = PreorderCutoff.taipeiParts(t.deadline_ms).date === todayStr;
+      return { ...st, state: 'cutoff', reason: 'preorder_cutoff', enabled: false, selectable: false, canOrderToday: false,
+        cutoffTime: sameDay ? PreorderCutoff.taipeiParts(t.deadline_ms).time : st.cutoffTime,
+        preorderCutoffLabel: t.deadline_label, label: '今日已截止', shortLabel: '今日已截止' };
+    }
+    const takeoutTodayState  = applyPreorderCutoffToday(takeoutFulfillState,  takeoutPreorderCutoff);
+    const deliveryTodayState = applyPreorderCutoffToday(deliveryFulfillState, deliveryPreorderCutoff);
+    const _pcPassed = (pcInfo, ds) => !!(pcInfo.dates[ds] && pcInfo.dates[ds].passed);
+
     settings.takeout_status = {
       enabled:        takeoutMode.enabled,
       // fix18-10-hotfix30-B1：cutoff_passed 改用「有效截止時間」（Business Calendar 覆蓋時段
       // 的結束時間 與 今日臨時截止 取較早者），修正「Calendar 設定了特殊時段但沒設全域
       // cutoff_time，導致永遠判斷不到已截止」的 root cause（需求文件第九點）。
-      cutoff_passed:  takeoutFulfillState.state === 'cutoff',
+      cutoff_passed:  takeoutTodayState.state === 'cutoff',
       allow_next_day: takeoutMode.allowNextDay,
       is_closed_day:  closedInfo.closed || !takeoutSchedule.enabled,
       earliest_today: takeoutMode.enabled && !closedInfo.closed
@@ -773,17 +819,18 @@ router.get('/shop', (req, res) => {
       today_schedule:  takeoutSchedule,
       // fix18-10-hotfix30-B1：單一狀態解析器輸出，line-order.html 的 getFulfillmentStatus()
       // 「今日快照」（useTodaySnapshot）唯一資料來源，不得再自行拼狀態。
-      today_open:   takeoutFulfillState.enabled,
-      today_state:  takeoutFulfillState.state,
-      today_reason: takeoutFulfillState.reason,
-      today_label:  takeoutFulfillState.label,
-      today_start_time:  takeoutFulfillState.startTime,
-      today_cutoff_time: takeoutFulfillState.cutoffTime,
-      today_holiday_source: takeoutFulfillState.holidaySource || null,
+      today_open:   takeoutTodayState.enabled,
+      today_state:  takeoutTodayState.state,
+      today_reason: takeoutTodayState.reason,
+      today_label:  takeoutTodayState.label,
+      today_start_time:  takeoutTodayState.startTime,
+      today_cutoff_time: takeoutTodayState.cutoffTime,
+      today_holiday_source: takeoutTodayState.holidaySource || null,
+      today_preorder_cutoff_label: takeoutTodayState.preorderCutoffLabel || null,
     };
     settings.delivery_status = {
       enabled:        deliveryMode.enabled,
-      cutoff_passed:  deliveryFulfillState.state === 'cutoff',
+      cutoff_passed:  deliveryTodayState.state === 'cutoff',
       allow_next_day: deliveryMode.allowNextDay,
       is_closed_day:  closedInfo.closed || !deliverySchedule.enabled,
       earliest_today: deliveryMode.enabled && !closedInfo.closed
@@ -792,13 +839,14 @@ router.get('/shop', (req, res) => {
       today_cutoff:   deliveryMode.todayCutoff || '',
       schedule_source: deliverySchedule.source,
       today_schedule:  deliverySchedule,
-      today_open:   deliveryFulfillState.enabled,
-      today_state:  deliveryFulfillState.state,
-      today_reason: deliveryFulfillState.reason,
-      today_label:  deliveryFulfillState.label,
-      today_start_time:  deliveryFulfillState.startTime,
-      today_cutoff_time: deliveryFulfillState.cutoffTime,
-      today_holiday_source: deliveryFulfillState.holidaySource || null,
+      today_open:   deliveryTodayState.enabled,
+      today_state:  deliveryTodayState.state,
+      today_reason: deliveryTodayState.reason,
+      today_label:  deliveryTodayState.label,
+      today_start_time:  deliveryTodayState.startTime,
+      today_cutoff_time: deliveryTodayState.cutoffTime,
+      today_holiday_source: deliveryTodayState.holidaySource || null,
+      today_preorder_cutoff_label: deliveryTodayState.preorderCutoffLabel || null,
     };
 
     // fix18-10-hotfix22A：外帶/外送付款方式（通路獨立開關，未設定時 fallback 沿用全域設定）
@@ -812,10 +860,11 @@ router.get('/shop', (req, res) => {
       const dates = [];
       const d = new Date(now);
       d.setDate(d.getDate() + 1); // 從明天開始
+      const pcInfo = mode === 'delivery' ? deliveryPreorderCutoff : takeoutPreorderCutoff;
       for (let i=0; i<_preorderLimitForScan && dates.length<count; i++) {
         const ds = twDateStr(d);
         const cInfo = isClosedDate(db, storeId, ds);
-        if (!cInfo.closed) {
+        if (!cInfo.closed && !_pcPassed(pcInfo, ds)) { // PREORDER_CUTOFF：已過最晚下單時間的日期不列為可預約
           const oc = getDayOpenClose(db, storeId, mode, ds, modeSettings);
           if (oc) dates.push(ds);
         }
@@ -846,10 +895,11 @@ router.get('/shop', (req, res) => {
       if (!toBooleanFlag(modeSettingsForMode.enabled, true)) return null;
       const d = new Date(now);
       d.setDate(d.getDate() + 1); // 「下一次」定義為明天起算，今天本身的情況已由 today_state 表達
+      const pcInfo = mode === 'delivery' ? deliveryPreorderCutoff : takeoutPreorderCutoff;
       for (let i = 0; i < 60; i++) { // 60 天上限：純防呆避免異常設定造成無窮迴圈，不是預訂視窗限制
         const ds = twDateStr(d);
         const cInfo = getDateClosedStatus(db, storeId, ds);
-        if (!cInfo.closed) {
+        if (!cInfo.closed && !_pcPassed(pcInfo, ds)) { // PREORDER_CUTOFF：該日已過最晚下單時間 → 不是「仍可接單」的服務日
           const sched = getEffectiveModeSchedule(db, storeId, mode, ds, modeSettingsForMode);
           if (sched.enabled && sched.start) return { date: ds, start_time: sched.start };
         }
@@ -863,6 +913,10 @@ router.get('/shop', (req, res) => {
     settings.today_closed_info   = closedInfo;
     settings.today = todayStr;
     settings.now_mins = nowMins;
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：預訂截止（規則＋各日期截止時刻）與伺服器時刻（前台以此校正本機時鐘差）
+    settings.takeout_preorder_cutoff  = takeoutPreorderCutoff;
+    settings.delivery_preorder_cutoff = deliveryPreorderCutoff;
+    settings.server_now_ms = _pcNowMs;
 
     // ── Hotfix16 BUG-004/007：休假公告 Banner（單一資料來源，前台 Banner 與後台今日摘要都吃這份）──
     const _preorderLimitForBanner = getPreorderDaysLimit(db, storeId);
@@ -1019,10 +1073,13 @@ router.get('/menu', (req, res) => {
     // （getEffectiveCutoffMins：Business Calendar 覆蓋時段的結束時間 與 今日臨時截止 取較早者），
     // 不再只比對全域 cutoffTime 設定。修正「店家主要靠 Business Calendar 設定特殊時段，
     // 卻沒另外設定全域截止時間，導致已超過 Calendar 時段仍判斷成『尚未截止』」的問題。
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：今日取餐已過預訂截止（啟用時）同樣視為今日截止（只影響今日；未來日期另依各日截止判斷）
+    const toPreorderCutoffToday = (() => { const pc = checkPreorderCutoff(db, storeId, 'takeout', todayStr); return pc.applies && !pc.ok; })();
+    const dlPreorderCutoffToday = (() => { const pc = checkPreorderCutoff(db, storeId, 'delivery', todayStr); return pc.applies && !pc.ok; })();
     const toCutoff = takeoutSchedule.enabled
-      && (() => { const m = getEffectiveCutoffMins(takeoutSchedule, takeoutMode.todayCutoff); return m != null && nowMins > m; })();
+      && ((() => { const m = getEffectiveCutoffMins(takeoutSchedule, takeoutMode.todayCutoff); return m != null && nowMins > m; })() || toPreorderCutoffToday);
     const dlCutoff = deliverySchedule.enabled
-      && (() => { const m = getEffectiveCutoffMins(deliverySchedule, deliveryMode.todayCutoff); return m != null && nowMins > m; })();
+      && ((() => { const m = getEffectiveCutoffMins(deliverySchedule, deliveryMode.todayCutoff); return m != null && nowMins > m; })() || dlPreorderCutoffToday);
 
     // ── Hotfix16 BUG-003/006：今日休假狀態（優先序改為 fix18-10-hotfix30-B5-R6：今日臨時休息 > Business Calendar > 固定公休），
     //    命中時所有商品當天皆視為休假（今日售完原因統一顯示為休假，不再各別顯示販售時段/份數狀態）
@@ -1289,6 +1346,13 @@ router.get('/timeslots', (req, res) => {
       return res.json({ success: true, slots: [], reason: 'preorder_limit_exceeded' });
     }
 
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：此取餐日期已過最晚下單時間 → 無可選時段（與送單同一判斷）
+    const pcSlots = checkPreorderCutoff(db, storeId, mode, dateStr);
+    const pcInfo = pcSlots.applies ? { deadline_iso: pcSlots.deadline_iso, deadline_label: pcSlots.deadline_label, passed: !pcSlots.ok } : null;
+    if (pcSlots.applies && !pcSlots.ok) {
+      return res.json({ success: true, slots: [], reason: 'preorder_cutoff_passed', message: pcSlots.message, preorder_cutoff: pcInfo });
+    }
+
     // 截止判斷（今日才判斷 cutoff）
     // fix18-10-hotfix30-B5-R2 root cause fix：改用「有效截止時間」（Business Calendar
     // 特殊營業時段的結束時間 與 今日臨時截止 取較早者，與 resolveFulfillmentState()/
@@ -1313,7 +1377,7 @@ router.get('/timeslots', (req, res) => {
     for (let t = earliestMins; t < oc.closeMins; t += 30) {
       slots.push(minsToTime(t));
     }
-    res.json({ success: true, slots, earliest: minsToTime(earliestMins), mode, date: dateStr });
+    res.json({ success: true, slots, earliest: minsToTime(earliestMins), mode, date: dateStr, ...(pcInfo ? { preorder_cutoff: pcInfo } : {}) });
   } catch(e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -1358,7 +1422,8 @@ router.get('/validate-cart', (req, res) => {
       return { product_id: pid, ok: true, name: p.name };
     });
 
-    res.json({ success: true, mode_ok: checks.ok, mode_reason: checks.reason, products: productResults });
+    res.json({ success: true, mode_ok: checks.ok, mode_reason: checks.reason, products: productResults,
+      ...(checks.preorder_cutoff ? { mode_message: checks.message, preorder_cutoff: checks.preorder_cutoff } : {}) });
   } catch(e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -1505,12 +1570,22 @@ function validateOrderConditions(db, storeId, mode, dateStr, pickupTime, nowMins
   if (!modeSettings.enabled)
     return { ok: false, reason: 'mode_closed', message: `目前${mode==='takeout'?'外帶':'外送'}服務已關閉` };
 
+  // 4b. R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：依取餐日期的最晚下單時間（啟用時才檢查；以後端當下時間與最新設定判斷）。
+  //     取餐時間內嵌日期與 orderDate 不一致時，與今日截止相同交由 POST 既有 mismatch guard 處理。
+  const embeddedDateMismatch = pickupEmbeddedDateMismatch(pickupTime, orderDate);
+  if (!embeddedDateMismatch) {
+    const pc = checkPreorderCutoff(db, storeId, mode, orderDate);
+    if (pc.applies && !pc.ok) {
+      return { ok: false, reason: 'preorder_cutoff_passed', message: pc.message,
+        preorder_cutoff: { deadline_iso: pc.deadline_iso, deadline_label: pc.deadline_label, date: orderDate, mode } };
+    }
+  }
+
   // 5. 今日截止時間（只針對今天的訂單，明日以後不受此限制）
   // fix18-10-hotfix30-B1 第九點 root cause fix：改用「有效截止時間」（Business Calendar
   // 覆蓋時段的結束時間 與 今日臨時截止 取較早者），不再只比對全域 cutoffTime 設定，
   // 與 GET /menu、GET /shop 的判斷邏輯一致（見 getEffectiveCutoffMins()）。
   // R6（ledger row 7）：pickup_time 內嵌日期與 orderDate 不一致時不做今日截止（時間類）判斷，交給 POST mismatch guard。
-  const embeddedDateMismatch = pickupEmbeddedDateMismatch(pickupTime, orderDate);
   if (orderDate === todayStr && !embeddedDateMismatch) {
     const effCutoffMins = getEffectiveCutoffMins(effSchedule, modeSettings.todayCutoff);
     if (effCutoffMins != null && nowMins > effCutoffMins) {
@@ -1596,7 +1671,8 @@ router.post('/', async (req, res) => {
     const mode = order_type === 'delivery' ? 'delivery' : 'takeout';
     const validation = validateOrderConditions(db, storeId, mode, orderDate, pickup_time, nowMins);
     if (!validation.ok)
-      return res.status(403).json({ success: false, message: validation.message, reason: validation.reason });
+      return res.status(403).json({ success: false, message: validation.message, reason: validation.reason,
+        ...(validation.preorder_cutoff ? { preorder_cutoff: validation.preorder_cutoff } : {}) });
 
     // R54.4／MBV2-HF1-C3：未來日期訂單需落在該日、該通路的實際營業時段內（有指定時間時）。
     // 今日完售商品的未來預購與一般自然售完商品的預購共用同一套驗證，不另開放寬路徑。
@@ -1901,6 +1977,17 @@ router.post('/', async (req, res) => {
     let cartTokenConsumed = false;
     let _pdBind = null; // R54.4／MBV2-HF1-C6.2
     db.runDurableTransaction(() => {
+    // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：交易內以「當下時間＋最新設定」重驗（送單前的檢查到寫入之間可能跨過截止時刻，
+    // 例如外送距離查詢）。已過截止 → 固定 403、整筆回滾（不建立訂單、不扣額度、不扣登記、不改日期）。
+    if (!pickupEmbeddedDateMismatch(pickup_time, orderDate)) {
+      const pcTx = checkPreorderCutoff(db, storeId, mode, orderDate);
+      if (pcTx.applies && !pcTx.ok) {
+        const ce = new Error('preorder cutoff passed'); ce.httpStatus = 403;
+        ce.publicBody = { success: false, message: pcTx.message, reason: 'preorder_cutoff_passed',
+          preorder_cutoff: { deadline_iso: pcTx.deadline_iso, deadline_label: pcTx.deadline_label, date: orderDate, mode } };
+        throw ce;
+      }
+    }
     // R44.2D：交易內 fresh 重建 canonical items／subtotal，再重算 coupon 折扣與總額。
     {
       const canon = buildCanonicalItems(db, storeId, items);
@@ -2479,4 +2566,6 @@ module.exports.getEffectiveCutoffMins = getEffectiveCutoffMins;
 // R54.4／MBV2-HF1-C4：補貨通知共用同一套可訂購判斷（唯讀）
 module.exports.evaluateProductOrderability = evaluateProductOrderability;
 module.exports.twDateStr = twDateStr;
+// R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：供測試與補貨通知核對同一份判斷（唯讀）
+module.exports.checkPreorderCutoff = checkPreorderCutoff;
 module.exports.twNow = twNow;
