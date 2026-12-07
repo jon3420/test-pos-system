@@ -474,6 +474,55 @@ img{max-width:100%;display:block}
 #demandOverlay .dm-submit:disabled{background:#bbb}
 #demandOverlay .dm-link{background:none;border:none;color:#c62828;font-size:13px;text-decoration:underline;padding:8px 0;margin-top:4px}
 #demandOverlay .dm-login{width:100%;height:44px;border:none;border-radius:10px;background:#06C755;color:#fff;font-size:15px;font-weight:700;margin-top:6px}
+/* ══ PREORDER_CUSTOMER_STATUS／COMPACT_LAYOUT（一般 LINE 外帶／外送頁）══
+   只作用在 .lo-* 與 #content 內的頁首／取餐區；快閃頁（body.popup-order-mode）整個 #content 收起，宅配是獨立頁面，皆不受影響。
+   不引用外部字型、圖片或 UI 套件。 */
+#content .hdr.lo-hdr{padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.lo-shop{display:flex;align-items:center;gap:12px;min-width:0}
+#content .shop-logo.lo-logo{width:48px;height:48px;background:#fff;color:var(--gd);font-size:24px;border:2px solid rgba(255,255,255,.85)}
+.lo-shop-txt{flex:1;min-width:0;display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}
+#content .hdr .lo-name{flex:1 1 9em;min-width:0;font-size:18px;line-height:1.3;font-weight:800;color:#fff;overflow-wrap:anywhere}
+.lo-chip{flex:0 0 auto;font-size:12px;font-weight:700;line-height:1.2;padding:4px 10px;border-radius:999px;background:#fff;white-space:nowrap}
+.lo-chip[hidden]{display:none}
+.lo-chip-open{color:#00873a}
+.lo-chip-pre{color:#1d4ed8}
+.lo-chip-off{color:#6b7280}
+.lo-info{background:#fff;padding:6px 14px 10px;border-bottom:1px solid var(--bd)}
+.lo-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13px;line-height:1.45;color:#444;min-height:30px;padding:2px 0}
+.lo-row[hidden],.lo-hours-panel[hidden],.lo-toggle[hidden],.lo-hours-note[hidden]{display:none}
+.lo-ic{flex:0 0 auto;width:18px;text-align:center}
+.lo-addr{flex:1;min-width:0;overflow-wrap:anywhere}
+.lo-lbl{font-weight:700;color:#333;white-space:nowrap}
+.lo-today{order:2;font-size:12.5px;font-weight:600;color:#00873a;background:#eefaf2;border:1px solid #cdeed9;padding:1px 8px;border-radius:6px;overflow-wrap:anywhere}
+.lo-toggle{order:3;margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:12.5px;font-weight:700;color:#00873a;background:#fff;border:1px solid #cdeed9;border-radius:999px;padding:0 12px;min-height:32px;-webkit-tap-highlight-color:transparent}
+.lo-today.lo-today-long{order:4;flex:1 1 100%;margin-left:24px;background:none;border:none;padding:0}
+.lo-toggle .lo-caret{display:inline-block;transition:transform .15s}
+.lo-toggle.open .lo-caret{transform:rotate(180deg)}
+.lo-toggle:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.lo-hours-panel{margin:2px 0 4px 24px;padding:6px 10px;background:#f8faf9;border:1px solid #e6ece8;border-radius:8px;font-size:12.5px;color:#444}
+.lo-wk{display:grid;grid-template-columns:3em minmax(0,1fr) minmax(0,1fr);gap:6px;padding:2px 0}
+.lo-wk.lo-wk-2{grid-template-columns:3em minmax(0,1fr)}
+.lo-wk-h{color:#888;font-size:11.5px}
+.lo-wk-today{font-weight:700;color:#00873a}
+.lo-hours-note{white-space:pre-line;color:#666;margin-top:4px;overflow-wrap:anywhere}
+#content .hdr-btns.lo-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#content .lo-quick .hdr-btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:40px;padding:6px 10px;border-radius:10px;background:#f1f8f3;color:#1b5e20;border:1px solid #d6efdf;font-size:13px;line-height:1.25;white-space:normal;text-align:center}
+#content .lo-quick .hdr-btn:active{background:#e1f3e7}
+#content .fulfillment-tiles-wrap.lo-ff{margin:8px 12px 0}
+#content .lo-seg{gap:6px}
+#content .lo-seg .ff-tile{min-height:0;padding:7px 10px;border-width:1.5px;border-radius:10px;align-items:center;text-align:center;gap:0}
+#content .lo-seg .ff-tile-icon-row{justify-content:center;font-size:14px}
+#content .lo-seg .ff-tile-name{flex:0 1 auto}
+#content .lo-seg .ff-tile-status{text-align:center}
+#content .lo-seg .ff-tile.ff-selected{background:var(--g);border-color:var(--g)}
+#content .lo-seg .ff-tile.ff-selected .ff-tile-icon-row,#content .lo-seg .ff-tile.ff-selected .ff-tile-status,#content .lo-seg .ff-tile.ff-selected .ff-tile-check{color:#fff}
+#content .lo-ff .ff-tile-detail.lo-summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin-top:6px;padding:7px 10px;font-size:13px;line-height:1.5}
+#content .lo-ff .lo-sum-text{font-weight:600;color:#1f2937;overflow-wrap:anywhere}
+#content .lo-ff .lo-ff-hint{margin:4px 2px 0}
+#content .cat-bar{padding-top:8px}
+@media (prefers-color-scheme: dark){
+  #content .lo-ff .lo-sum-text{color:#e2e8f0}
+}
 </style>
 <link rel="stylesheet" href="/css/product-detail-modal.css">
 <!-- R48：快閃取餐（/popup-order）顧客前台專用樣式；所有 selector 皆限定在 popup scope，一般 LINE 點餐頁不受影響。 -->
@@ -483,18 +532,30 @@ img{max-width:100%;display:block}
 
 <div id="loading" class="loading"><div class="spinner"></div><p>載入中…</p></div>
 <div id="content" style="display:none">
-  <div class="hdr">
-    <h1 id="shopName">點餐中</h1>
-    <p id="shopHours"></p>
-    <div class="hdr-btns">
+  <!-- PREORDER_CUSTOMER_STATUS／COMPACT_LAYOUT：店家資訊精簡為一塊（Logo＋店名只出現一次）；地址、營業時間只用後台公開資料，
+       沒有資料就不顯示；三個入口沿用原本按鈕（顯示規則與點擊行為不變）。樣式只作用在 .lo-* 與 #content 內。 -->
+  <div class="hdr lo-hdr">
+    <div class="lo-shop">
+      <div class="shop-logo lo-logo" id="logoWrap">🍱</div>
+      <div class="lo-shop-txt">
+        <h1 id="shopName" class="lo-name">點餐中</h1>
+        <span class="lo-chip" id="orderStatusChip" role="status" hidden></span>
+      </div>
+    </div>
+  </div>
+  <div class="lo-info" id="shopInfoBox">
+    <div class="lo-row" id="shopAddrRow" hidden><span class="lo-ic" aria-hidden="true">📍</span><span class="lo-addr" id="shopAddr"></span></div>
+    <div class="lo-row" id="shopHoursRow" hidden>
+      <span class="lo-ic" aria-hidden="true">🕒</span><span class="lo-lbl">營業時間</span>
+      <span class="lo-today" id="shopTodayHours"></span>
+      <button type="button" class="lo-toggle" id="shopHoursToggle" aria-expanded="false" aria-controls="shopHoursPanel" onclick="toggleShopHours()" hidden>展開<span class="lo-caret" aria-hidden="true">⌄</span></button>
+    </div>
+    <div class="lo-hours-panel" id="shopHoursPanel" hidden><div id="shopWeekHours"></div><p class="lo-hours-note" id="shopHours"></p></div>
+    <div class="hdr-btns lo-quick">
       <button class="hdr-btn" onclick="openQuerySheet()">🔍 查詢訂單</button>
       <button class="hdr-btn" onclick="openMyOrders()">📜 我的訂單</button>
       <button class="hdr-btn" id="myDemandsBtn" style="display:none" onclick="openMyDemandsSheet()">🔔 我的補貨登記</button>
     </div>
-  </div>
-  <div class="shop-card">
-    <div class="shop-logo" id="logoWrap">🍱</div>
-    <div class="shop-info"><h2 id="shopName2"></h2><p id="shopAddr"></p></div>
   </div>
   <div class="announce" id="announce"></div>
   <!-- Hotfix17：商家公告中心（modal / banner，取代自動休假公告時的舊 Banner 顯示）-->
@@ -508,7 +569,8 @@ img{max-width:100%;display:block}
   <!-- fix18-10-hotfix30-B5：今天完全不能下單但仍可預約未來日期時的提示（不得整頁擋住），
        與 #serviceStatusBar（永遠只描述今天真實狀態）分開，避免混用 -->
   <div id="holidayPreorderBanner" style="display:none;margin:10px 12px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe"></div>
-  <div class="cutoff-banner" id="cutoffBanner"></div>
+  <!-- PREORDER_CUSTOMER_STATUS：舊的黃色「今日接單已截止…商品顯示今日售完／允許預約明日」橫幅已移除；
+       日期相關提醒改在購物車日期欄（#pDateCutoffHint／#pDateClosedHint）顯示。 -->
   <!-- hotfix22-F 補正：目前選擇的模式（外帶/外送）被店家關閉時顯示，不清空購物車，只擋送單 -->
   <div class="cutoff-banner" id="modeUnavailableBanner" style="display:none;background:#ffebee;color:#c62828;border-color:#ffcdd2"></div>
   <div class="cat-bar" id="catBar"></div>
@@ -617,6 +679,7 @@ img{max-width:100%;display:block}
         <div id="pDateCalWarning" style="display:none;font-size:12px;color:#e65100;background:#fff3e0;border-radius:6px;padding:6px 10px;margin-bottom:6px"></div>
         <select class="fi" id="pDate" onchange="onDateChange()"></select>
         <div id="pDateCutoffHint" role="status" style="display:none;font-size:12px;color:#5D4037;background:#FFF8E1;border:1px solid #FFE082;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.5"></div>
+        <div id="pDateClosedHint" role="status" style="display:none;font-size:12px;color:#c62828;background:#ffebee;border:1px solid #ffcdd2;border-radius:6px;padding:6px 10px;margin-top:6px;line-height:1.5"></div>
         <div class="date-intent-box" id="dateIntentBox" style="display:none;margin-top:8px"></div>
       </div>
       <div class="fg"><label class="fl" id="timeLabel">取餐時間 <span class="req">*</span></label><select class="fi" id="pTime" onchange="persistCart()"><option value="">請先選擇日期</option></select></div>
@@ -6730,9 +6793,8 @@ async function init(){
       if(couponAreaEl) couponAreaEl.style.display = couponFeatureEnabled ? '' : 'none';
       const d=sr.data;
       document.getElementById('shopName').textContent=d.shop_name||'點餐';
-      document.getElementById('shopName2').textContent=d.shop_name||'點餐';
-      document.getElementById('shopAddr').textContent=d.shop_address||'';
-      document.getElementById('shopHours').textContent=d.shop_hours||'';
+      // COMPACT_LAYOUT：店名只顯示一次（舊白色店名卡 #shopName2 已合併）；地址／營業時間由 renderShopInfo() 依公開資料顯示
+      try{ renderShopInfo(); }catch(e){}
       if(d.shop_logo)document.getElementById('logoWrap').innerHTML=`<img src="${d.shop_logo}" alt="logo">`;
       const ann=document.getElementById('announce');
       if(d.shop_announcement){ann.textContent=d.shop_announcement;ann.style.display='block';}
@@ -7333,7 +7395,7 @@ function _ffTileHtml(mode, fs, opts){
       <span class="ff-tile-name">${name}</span>
       <span class="ff-tile-check">✓</span>
     </span>
-    <span class="ff-tile-status">${esc(_ffShortLabel(fs))}</span>
+    <span class="ff-tile-status">${esc(_loTileLabel(fs))}</span>
   </button>`;
 }
 
@@ -7341,39 +7403,153 @@ function buildServiceStatusBar(){
   const bar=document.getElementById('serviceStatusBar');
   if(!bar) return;
   bar.style.display='block';
-  bar.className='service-status-bar fulfillment-tiles-wrap';
+  bar.className='service-status-bar fulfillment-tiles-wrap lo-ff';
 
   const pageMode=getLineOrderPageMode();
   const toStatus=getFulfillmentStatus('takeout');
   const dlStatus=getFulfillmentStatus('delivery');
 
-  // 需求文件五第一、二點：Uber 排列順序——左外送、右外帶；每排同一列，手機版
-  // 用 CSS grid 兩欄，不會橫向捲動。
-  const tilesHtml = `<div class="fulfillment-tiles">`
+  // 需求文件五第一、二點：Uber 排列順序——左外送、右外帶（COMPACT_LAYOUT 維持同一順序，改為緊湊雙選項）。
+  const tilesHtml = `<div class="fulfillment-tiles lo-seg">`
     + _ffTileHtml('delivery', dlStatus, {pageMode, viewMode:_ffViewMode})
     + _ffTileHtml('takeout',  toStatus, {pageMode, viewMode:_ffViewMode})
     + `</div>`;
 
-  // 詳細說明區塊（需求文件八）：
-  // - 取餐切換模式：永遠顯示目前有效的 currentMode（購物車/結帳實際會用的那個）。
-  // - 合併點餐模式：優先顯示使用者「正在查看」的圖塊（_ffViewMode）；尚未點擊過時，
-  //   預設顯示 currentMode 對應的資訊方便閱讀，但這只是顯示預設值，不代表已選定
-  //   （需求文件六：查看用途與訂單取餐方式完全分開，購物車/結帳仍要求正式選擇）。
+  // 摘要（COMPACT_LAYOUT：原本的標題、說明、詳細卡合併為一行）：
+  // - 取餐切換模式：目前有效的 currentMode（購物車／結帳實際會用的那個）。
+  // - 合併點餐模式：正在查看的圖塊（_ffViewMode）；未點擊前顯示 currentMode 的資訊，只是顯示預設值，
+  //   不代表已選定（查看用途與訂單取餐方式完全分開，購物車／結帳仍要求正式選擇）。
   const detailMode = (pageMode==='combined_checkout' && _ffViewMode) ? _ffViewMode : currentMode;
   const detailFs = detailMode==='delivery' ? dlStatus : toStatus;
-  const detailName = detailMode==='delivery' ? '🛵 外送到府' : '🛍️ 外帶自取';
-  const detailHtml = `<div class="ff-tile-detail"><span class="ff-tile-detail-title">${detailName}</span>`
-    + `<span>${esc(_ffShortLabel(detailFs))}</span>`
-    + `<div class="ff-tile-detail-hint">${esc(_ffDetailText(detailFs, detailMode))}</div></div>`;
+  const detailName = detailMode==='delivery' ? '🛵 外送' : '🛍️ 外帶';
+  const hint = pageMode==='fulfillment_switcher' ? '可先選擇，結帳前仍可更改' : '外帶、外送共用商品頁，實際取餐方式於結帳時選擇';
+  const detailHtml = `<div class="ff-tile-detail lo-summary"><span class="ff-tile-detail-title">${detailName}</span>`
+    + `<span class="lo-sum-text">${esc(_loSummaryText(detailFs, detailMode))}</span></div>`
+    + `<div class="ff-tile-detail-hint lo-ff-hint">${esc(hint)}</div>`;
 
-  const titleHtml = pageMode==='fulfillment_switcher'
-    ? `<div class="service-title" style="margin-bottom:6px">選擇取餐方式</div>`
-    : `<div class="service-title" style="margin-bottom:6px">查看取餐方式</div>`;
-  const hintHtml = pageMode==='fulfillment_switcher'
-    ? `<div class="ff-tile-detail-hint" style="margin:2px 0 8px">可先選擇，結帳前仍可更改</div>`
-    : `<div class="ff-tile-detail-hint" style="margin:2px 0 8px">外帶、外送共用商品頁，實際取餐方式於結帳時選擇</div>`;
+  bar.innerHTML = tilesHtml + detailHtml;
+  try{ renderOrderStatusChip(toStatus, dlStatus); }catch(e){}
+  try{ _renderTodayHours(); }catch(e){}
+}
 
-  bar.innerHTML = titleHtml + hintHtml + tilesHtml + detailHtml;
+// ══════════════════════════════════════════════════════════════════════
+// PREORDER_CUSTOMER_STATUS／COMPACT_LAYOUT：店家資訊、營業時間、今日訂購狀態、取餐摘要
+//   - 只讀後台公開資料（shop_address／shop_hours／takeout_business_hours／delivery_business_hours／
+//     takeout_status.today_schedule…）；沒有資料就不顯示，不硬編碼地址、營業時間或取餐時間。
+//   - 「營業時間」只描述店家時段；「今日可訂／接受預訂」描述現在能不能訂今天，兩者分開（預訂制不被誤解為可以立刻取餐）。
+//   - 最早可預約日期取自 getFulfillmentStatus().nextAvailableDate（後端可預約日期清單，已排除休假、已截止、超出可預訂天數），
+//     時間只在後端「下一次服務日」與該日期相同時才顯示，不固定寫「明日」。
+// ══════════════════════════════════════════════════════════════════════
+let _loHoursOpen=false;
+function _loMD(ds){ const p=String(ds||'').split('-'); if(p.length<3) return String(ds||''); let wd=''; try{ wd=WD_NAMES[parseLocalDate(ds).getDay()]; }catch(e){} return `${Number(p[1])}/${Number(p[2])}${wd?`（${wd}）`:''}`; }
+function _loEarliestText(fs){
+  if(!fs || !fs.nextAvailableDate) return '';
+  const t = (fs.nextServiceDate===fs.nextAvailableDate && fs.nextServiceStartTime) ? ` ${fs.nextServiceStartTime}` : '';
+  return `最早可預約：${_loMD(fs.nextAvailableDate)}${t}`;
+}
+// 圖塊短標籤：今日不能訂、只能預約未來日期時寫「可預約」（日期在摘要列出，不固定寫「明日」）；其他狀態沿用 _ffShortLabel()
+function _loTileLabel(fs){
+  if(fs && fs.selectable && !fs.canOrderNow && !fs.canScheduleToday && fs.canPreorderFutureDays) return '可預約';
+  return _ffShortLabel(fs);
+}
+function _loSummaryText(fs, mode){
+  if(fs && fs.selectable && !fs.canOrderNow && !fs.canScheduleToday && fs.canPreorderFutureDays && fs.nextAvailableDate){
+    return _loEarliestText(fs);
+  }
+  return _ffDetailText(fs, mode);
+}
+function _loHoursOfMode(mode){
+  if(!shopData) return null;
+  const st = mode==='delivery' ? shopData.delivery_status : shopData.takeout_status;
+  if(st && st.enabled===false) return null; // 店家關閉此取餐方式 → 不列營業時間
+  let bh={}; try{ bh=JSON.parse(shopData[mode==='delivery'?'delivery_business_hours':'takeout_business_hours']||'{}')||{}; }catch(e){ bh={}; }
+  if(!bh || typeof bh!=='object' || !Object.keys(bh).length) return null; // 沒有每週營業時間資料 → 省略（不顯示後端的預設值）
+  return bh;
+}
+function _loDayText(dh){ return (dh && dh.enabled && dh.open && dh.close) ? `${dh.open}–${dh.close}` : '休息'; }
+function _renderTodayHours(){
+  const row=document.getElementById('shopHoursRow'), todayEl=document.getElementById('shopTodayHours'), tog=document.getElementById('shopHoursToggle');
+  if(!row || !todayEl) return;
+  const to=_loHoursOfMode('takeout'), dl=_loHoursOfMode('delivery');
+  const note=(shopData && shopData.shop_hours) ? String(shopData.shop_hours).trim() : '';
+  // HOURS_CALENDAR_FIX：今日時段與每週展開資料分開判斷。
+  //   今日命中營業行事曆（today_schedule.source=business_calendar）→ 以行事曆的今日時段為準，
+  //   不被全域開關關閉或每週營業時間空白擋掉（後端 getEffectiveModeSchedule 的優先序：行事曆 > 全域 > 每週）。
+  //   沒有命中行事曆 → 只在店家開放此方式且確實填了每週營業時間時顯示（不把後端預設 09:00–21:00 當成店家設定）。
+  const todayOf=(mode, bh)=>{
+    const st=mode==='delivery' ? (shopData.delivery_status||{}) : (shopData.takeout_status||{});
+    const sc=st.today_schedule; // 已含營業行事曆的今日時段
+    // HOURS_CLOSED_PRIORITY：先尊重後端已判定的今日整店休假（今日臨時休息 > 營業行事曆 > 每週／固定公休）。
+    //   /shop 在今日臨時休息時仍會回傳行事曆原排程（today_schedule），但 is_closed_day=true、today_state=holiday。
+    //   只列「此方式本來就有資料」的情況（每週資料、行事曆或方式本身開放），不因此重新把全域關閉當成一律隱藏的依據。
+    if(st.is_closed_day && st.today_state==='holiday'){
+      if(!(bh || (sc && sc.source==='business_calendar') || st.enabled!==false)) return null;
+      return st.today_holiday_source==='today_closed' ? '臨時休息' : '休息';
+    }
+    if(sc && sc.source==='business_calendar'){
+      if(sc.enabled===false) return (bh || st.enabled!==false) ? '休息' : null; // 行事曆今日關閉此方式；方式本身全域關閉又沒有每週資料時不列
+      if(sc.start && sc.end) return `${sc.start}–${sc.end}`;
+      return null;
+    }
+    if(!bh) return null;
+    if(st.is_closed_day || (sc && sc.enabled===false)) return '休息';
+    if(sc && sc.start && sc.end) return `${sc.start}–${sc.end}`;
+    return _loDayText(bh[WD_KEYS[twNow().getDay()]]);
+  };
+  const a=todayOf('takeout', to), b=todayOf('delivery', dl);
+  let txt='';
+  if(a!=null && b!=null) txt = a===b ? `今日 ${a}` : `今日 外帶 ${a}・外送 ${b}`;
+  else if(a!=null) txt=`今日 ${a}`;
+  else if(b!=null) txt=`今日 ${b}`;
+  if(!txt && !note){ row.hidden=true; return; }
+  row.hidden=false;
+  todayEl.textContent = txt || note;
+  todayEl.classList.toggle('lo-today-long', (txt||note).length>12); // 外帶／外送時間不同等較長文字 → 獨立一行，「展開」留在標題列
+  const hasPanel = !!(to || dl) || (!!txt && !!note);
+  if(tog){ tog.hidden=!hasPanel; tog.setAttribute('aria-expanded', String(hasPanel && _loHoursOpen)); tog.firstChild.textContent = _loHoursOpen ? '收合' : '展開'; tog.classList.toggle('open', _loHoursOpen); }
+  _renderWeekHours(to, dl, txt ? note : '');
+  const panel=document.getElementById('shopHoursPanel'); if(panel) panel.hidden = !(hasPanel && _loHoursOpen);
+}
+function _renderWeekHours(to, dl, note){
+  const box=document.getElementById('shopWeekHours'), noteEl=document.getElementById('shopHours');
+  if(noteEl){ noteEl.textContent=note||''; noteEl.hidden=!note; }
+  if(!box) return;
+  if(!to && !dl){ box.innerHTML=''; return; }
+  const order=['mon','tue','wed','thu','fri','sat','sun'];
+  const todayKey=WD_KEYS[twNow().getDay()];
+  const same = !!(to && dl) && order.every((k)=>_loDayText(to[k])===_loDayText(dl[k]));
+  const head = (to && dl && !same) ? `<div class="lo-wk lo-wk-h"><span></span><span>外帶</span><span>外送</span></div>` : '';
+  box.innerHTML = head + order.map((k)=>{
+    const d=WD_NAMES[WD_KEYS.indexOf(k)];
+    const cells = (to && dl && !same) ? `<span>${esc(_loDayText(to[k]))}</span><span>${esc(_loDayText(dl[k]))}</span>`
+      : `<span class="lo-wk-one">${esc(_loDayText((to||dl)[k]))}</span>`;
+    return `<div class="lo-wk${k===todayKey?' lo-wk-today':''}${(to && dl && !same)?'':' lo-wk-2'}"><span>週${d}</span>${cells}</div>`;
+  }).join('');
+}
+function toggleShopHours(){
+  _loHoursOpen=!_loHoursOpen;
+  _renderTodayHours();
+}
+function renderShopInfo(){
+  const d=shopData||{};
+  const addrRow=document.getElementById('shopAddrRow'), addrEl=document.getElementById('shopAddr');
+  if(addrRow && addrEl){
+    const addr = d.shop_address ? String(d.shop_address).trim() : '';
+    addrEl.textContent=addr; addrRow.hidden=!addr;
+  }
+  _renderTodayHours();
+}
+// 今日訂購狀態（不是營業狀態）：今日可訂／今日稍後可訂／接受預訂／今日休息／暫停接單
+function renderOrderStatusChip(toStatus, dlStatus){
+  const chip=document.getElementById('orderStatusChip'); if(!chip) return;
+  const list=[toStatus, dlStatus].filter(Boolean);
+  let txt='', cls='';
+  if(list.some((f)=>f.canOrderNow)){ txt='今日可訂'; cls='lo-chip-open'; }
+  else if(list.some((f)=>f.canScheduleToday)){ txt='今日稍後可訂'; cls='lo-chip-open'; }
+  else if(list.some((f)=>f.canPreorderFutureDays)){ txt='接受預訂'; cls='lo-chip-pre'; }
+  else if(list.some((f)=>f.state==='holiday')){ txt='今日休息'; cls='lo-chip-off'; }
+  else { txt='暫停接單'; cls='lo-chip-off'; }
+  chip.textContent=txt; chip.className='lo-chip '+cls; chip.hidden=false;
 }
 // fix18-08: 統一控制外送地址區塊顯示/隱藏
 function updateDeliveryAddressVisibility(){
@@ -7718,25 +7894,21 @@ function refreshModeCutoffUI(){
   if(cartOpen) buildFulfillmentOptions();
 }
 function updateCutoffBanner(){
-  const banner=document.getElementById('cutoffBanner');
-  // fix18-10-hotfix26-F2：改用日期感知的 cutoffPassedForMode()，選到未來日期時
-  // 永遠不會是 true（即使「今天」已經截止），修正核心 BUG。
-  const cutoff=cutoffPassedForMode(currentMode);
-  const allowNext = currentMode==='takeout'
-    ? (shopData.takeout_status?.allow_next_day)
-    : (shopData.delivery_status?.allow_next_day);
-  if(cutoff){
-    banner.style.display='block';
-    const ct=shopData[currentMode==='takeout'?'takeout_cutoff_time':'delivery_cutoff_time']||'';
-    banner.innerHTML=`⏰ ${currentMode==='takeout'?'外帶':'外送'}今日接單已截止（${ct||'今日'}），商品顯示今日售完。`
-      + (allowNext ? `<br>💡 <strong>允許預約明日</strong>，請在購物車選擇明日取餐時間。` : '');
-  }else if(!isSelectedDateToday() && isSelectedDateOptionDisabled()){
-    // fix18-10-hotfix26-F2：選到的未來日期本身不營業（休假／非該模式營業日），
-    // 明確提示「該日未營業」，不得誤用「已截止」字樣。
-    banner.style.display='block';
-    banner.innerHTML=`🚫 ${currentMode==='takeout'?'外帶':'外送'}（${dayOffsetLabel(selectedPickupDateStr())}未營業），請選擇其他日期。`;
+  // PREORDER_CUSTOMER_STATUS：舊的頁首黃色截止橫幅（「今日接單已截止（HH:MM），商品顯示今日售完」＋「允許預約明日」）
+  // 已移除——它在日期待重新選擇（#pDate 為空）時被當成「選今天」而出現，且時間讀自舊的每日截止設定，不代表預訂截止規則。
+  // 今日是否可訂改由取餐摘要與商品徽章表達；日期相關提醒只放在購物車日期欄：
+  //   已截止的日期 → #pDateCutoffHint（renderPreorderCutoffHint，既有）
+  //   選到不營業的未來日期 → #pDateClosedHint（下方，原本位於頁首的同一段文字）
+  // 函式名稱與呼叫點（refreshModeCutoffUI）保留，元素不存在時安全略過。
+  const legacy=document.getElementById('cutoffBanner');
+  if(legacy){ legacy.style.display='none'; legacy.innerHTML=''; }
+  const hint=document.getElementById('pDateClosedHint');
+  if(!hint) return;
+  if(!isSelectedDateToday() && isSelectedDateOptionDisabled()){
+    hint.style.display='block';
+    hint.textContent=`🚫 ${currentMode==='takeout'?'外帶':'外送'}（${dayOffsetLabel(selectedPickupDateStr())}未營業），請選擇其他日期。`;
   }else{
-    banner.style.display='none';
+    hint.style.display='none'; hint.textContent='';
   }
 }
 
@@ -8156,7 +8328,9 @@ function computeProductSaleView(p){
   const isDayClosed = soldOutReason==='calendar_closed' || soldOutReason==='today_closed' || soldOutReason==='weekly_closed';
   const quota=p.line_quota||{hasQuota:false};
   // canPreorderNextDay：今日不可下單且允許預約下個營業日（人工暫停／長期下架永遠為 false）
-  const canPreorderNextDay = !manualBlocked && !anyImmediate && (isSoldOut || !!soldOutReason) && !!canNextDay && soldOutReason !== 'mode_closed';
+  // PREORDER_CUSTOMER_STATUS：另需至少一種取餐方式目前可選（anyModeEnabled）——兩種方式都不可選時（例如未來日期全休假、
+  // 全部已截止或超出可預訂天數），購物車根本選不到日期，不得承諾「可預購」或提供加購入口（送單本來就會被擋）。
+  const canPreorderNextDay = !manualBlocked && !anyImmediate && anyModeEnabled && (isSoldOut || !!soldOutReason) && !!canNextDay && soldOutReason !== 'mode_closed';
   const quotaRealSoldOut = quota.hasQuota && Number(quota.remaining??0) <= 0;
   const unavailFully = (isSoldOut && !canPreorderNextDay) || (quotaRealSoldOut && !canPreorderNextDay);
   const preorderInfo=p.line_preorder||{hasPreorder:false};
@@ -8176,8 +8350,19 @@ function computeProductSaleView(p){
   else if(soldOutReason==='product_not_started'){ soldLbl='尚未開始販售'; soldCls='badge-orange'; }
   else if(soldOutReason==='product_time_ended'){  soldLbl='今日售完';   soldCls='badge-soldout-today'; }
   else if(soldOutReason==='real_sold_out'){       soldLbl='今日售完';   soldCls='badge-soldout-today'; }
+  // PREORDER_CUSTOMER_STATUS：今日是因「預訂截止」不能訂（不是售完）→ 文字改為「今日已截止」（只在不能預購時才會顯示）
+  else if(soldOutReason==='cutoff_sold_out' && _pcTodayPassedFor(mode) && !quotaRealSoldOut && Number(p.line_sold_out)!==1){ soldLbl='今日已截止'; soldCls='badge-soldout-today'; } // 真正售完時仍寫「今日售完」
   else if(soldOutReason==='cutoff_sold_out'){     soldLbl='今日售完';   soldCls='badge-soldout-today'; }
   else if(ss==='sold_out_today'){             soldLbl='今日完售';     soldCls='badge-soldout-today'; }
+
+  // PREORDER_CUSTOMER_STATUS：商品「只因預訂截止」不能訂今天、且該取餐方式仍有可訂的未來日期 → 只顯示「🟢 可預購」。
+  //   只改顯示語意：不清 cutoff、不改 can_next_day／額度桶／後端驗證；送單仍由後端以當下時間判斷。
+  //   以下任一成立都不套用（維持原本標示與限制）：人工販售狀態非正常（今日完售／暫停／長期下架）、LINE 售完旗標、
+  //   今日份數已售完、預購額度已滿、目前可立即下單的取餐方式、代表模式不是預訂截止原因、該模式沒有可訂的未來日期。
+  const preorderFull = !!preorderInfo.hasPreorder && Number(preorderInfo.remaining??0)<=0;
+  const anyOrderNow = ['takeout','delivery'].some((m)=>modeAvail[m].enabled && !modeAvail[m].reason && !modeAvail[m].preorderOnly);
+  const pcPreorderOnly = ss==='available' && Number(p.line_sold_out)!==1 && !quotaRealSoldOut && !preorderFull && !anyOrderNow
+    && _pcPreorderOnlyMode(modeAvail, mode);
 
   // 想買登記入口（只決定是否顯示；登記本身不建立訂單、不扣額度）：
   //   暫停販售／長期下架 → 顯示；今日完售 → 無法預購或預購已滿時；
@@ -8188,7 +8373,43 @@ function computeProductSaleView(p){
   else if(ss==='available') demandEligible = ((quotaRealSoldOut || Number(p.line_sold_out)===1) && (!canPreorderNextDay || preorderFullBlocked)) || preorderFullBlocked;
   return { ss, manualBlocked, modeAvail, anyModeEnabled, onlyTakeout, onlyDelivery, anyImmediate, mode,
     soldOutReason, canNextDay, isSoldOut, isDayClosed, quota, canPreorderNextDay, quotaRealSoldOut,
-    unavailFully, preorderInfo, preorderFullBlocked, soldLbl, soldCls, demandEligible };
+    unavailFully, preorderInfo, preorderFullBlocked, soldLbl, soldCls, demandEligible, pcPreorderOnly };
+}
+// PREORDER_CUSTOMER_STATUS：今日取餐是否已過該取餐方式的預訂截止（沿用 /shop 回傳的同一份截止時刻與伺服器時鐘校正）
+function _pcTodayPassedFor(mode){
+  try{ const pc=preorderCutoffFor(mode, fmtD(twNow())); return !!(pc && pc.passed); }catch(e){ return false; }
+}
+// 代表模式是否「只因預訂截止而只能預購」：
+//   該模式商品可加入（後端 can_next_day 成立），今日原因是截止（cutoff_sold_out），或頁面停留期間剛跨過截止、菜單尚未刷新
+//   （原因仍為空、店家狀態已是預訂截止）；今日預訂截止已過；且該模式確實有可訂的未來日期（getFulfillmentStatus 已排除
+//   休假、已截止日期、超出可預訂天數與「不允許次日預購」）。
+function _pcPreorderOnlyMode(modeAvail, mode){
+  const a=modeAvail && modeAvail[mode];
+  if(!a || !a.enabled) return false;
+  if(!(a.reason==='cutoff_sold_out' || (!a.reason && a.preorderOnly))) return false;
+  if(!_pcTodayPassedFor(mode)) return false;
+  const fs=getFulfillmentStatus(mode);
+  return !!fs.canPreorderFutureDays && !fs.canOrderNow && !fs.canScheduleToday;
+}
+// 商品卡狀態列（buildCard 與 updateProductCard 共用，首次渲染與局部更新一致）
+function _statusRowHtml(p, v){
+  if(v.preorderFullBlocked) return `<span class="badge ${v.soldCls}">預購已滿</span>`;
+  if(v.pcPreorderOnly) return '<span class="badge badge-green">🟢 可預購</span>';
+  if(v.canPreorderNextDay) return `<span class="badge ${v.soldCls}">🔴 ${v.soldLbl}</span><span class="badge badge-green">🟢 可預購</span>`;
+  if(v.isSoldOut) return `<span class="badge ${v.soldCls}">${v.soldLbl}</span>`;
+  if(!v.isSoldOut && p.pre_sale_available) return '<span class="badge badge-green">🟢 可預約</span>';
+  return '';
+}
+function _stockBadgeHtml(p, v){
+  // 預訂截止只能預購時，不顯示「今日」份數（那是今天的額度，今天已不能訂）
+  if(v.isSoldOut || v.pcPreorderOnly) return '';
+  const quota=v.quota, isInPreorderMode=!!(v.preorderInfo && v.preorderInfo.hasPreorder);
+  if(!(quota.hasQuota && !isInPreorderMode)) return '';
+  const r=Number(quota.remaining??0);
+  if(r<=0)               return '<div class="prod-stock-badge stock-zero">🔴 今日售完</div>';
+  if(r<=quota.low)       return `<div class="prod-stock-badge stock-low">🟠 即將售完（剩${r}份）</div>`;
+  if(r>=quota.high)      return '<div class="prod-stock-badge stock-ok">🟢 供應充足</div>';
+  return `<div class="prod-stock-badge stock-ok">🟢 剩 ${r} 份</div>`;
 }
 
 // ── 商品卡片（fix18-10-hotfix30-A：任一模式可買即顯示可買，不再要求先選外帶/外送）──
@@ -8217,17 +8438,8 @@ function buildCard(p){
 
   // 份數狀態標籤（第四位階）
   // 今日：用 line_quota；預購（hasNextDayMode=true 或購物車選的是明日）：用 line_preorder
-  const isInPreorderMode=!!preorderInfo.hasPreorder;  // 後端已判斷
-  let stockBadge='';
-  if(!isSoldOut){
-    if(quota.hasQuota && !isInPreorderMode){
-      const r=Number(quota.remaining??0);
-      if(r<=0)               stockBadge='<div class="prod-stock-badge stock-zero">🔴 今日售完</div>';
-      else if(r<=quota.low)  stockBadge=`<div class="prod-stock-badge stock-low">🟠 即將售完（剩${r}份）</div>`;
-      else if(r>=quota.high) stockBadge='<div class="prod-stock-badge stock-ok">🟢 供應充足</div>';
-      else                   stockBadge=`<div class="prod-stock-badge stock-ok">🟢 剩 ${r} 份</div>`;
-    }
-  }
+  // PREORDER_CUSTOMER_STATUS：份數標籤與狀態列改由共用函式產生（updateProductCard 局部更新同一份）
+  const stockBadge=_stockBadgeHtml(p, v);
 
   // Hotfix16 BUG-002/006：🟢 可預約（尚未開賣但允許預購今天稍後時段）— 不灰掉、可直接加入購物車
   const preSaleBadge = (!isSoldOut && preSaleAvailable)
@@ -8249,16 +8461,8 @@ function buildCard(p){
   // 取代舊版「可預約明日／預約下個營業日」單一徽章；其餘不可預購狀態維持原本單一徽章。
   // hotfix22-F：這些「今日售完／休假中／可預購」屬於狀態標籤，固定顯示在照片下方（status-row），
   // 不參與行銷標籤排序、不佔用照片上的行銷標籤版位。
-  let statusRowHtml='';
-  if(preorderFullBlocked){
-    statusRowHtml=`<span class="badge ${soldCls}">預購已滿</span>`;
-  } else if(canPreorderNextDay){
-    statusRowHtml=`<span class="badge ${soldCls}">🔴 ${soldLbl}</span><span class="badge badge-green">🟢 可預購</span>`;
-  } else if(isSoldOut){
-    statusRowHtml=`<span class="badge ${soldCls}">${soldLbl}</span>`;
-  } else if(preSaleBadge){
-    statusRowHtml=preSaleBadge;
-  }
+  // PREORDER_CUSTOMER_STATUS：只因預訂截止而只能預購時，只顯示「🟢 可預購」（見 _statusRowHtml）。
+  const statusRowHtml=_statusRowHtml(p, v);
 
   // hotfix22-F 第九點：行銷標籤（左上主緞帶／右上小膠囊，最多顯示 2 個）。
   // 本版維持預設優先順序：優惠 > 新品 > 店長推薦 > 熱銷；「新品」「店長推薦」需要商品資料表
@@ -8409,7 +8613,7 @@ function openProductDetail(id, openOpts) {
     // R54.4／MBV2-HF1-C3：人工販售狀態直接標示（暫停販售／長期下架／今日完售）
     blockedLabel = preorderFullBlocked ? '預購已滿'
       : (v.manualBlocked || v.ss==='sold_out_today') ? v.soldLbl
-      : (isSoldOut ? '今日售完' : '無法加入');
+      : (isSoldOut ? (v.soldLbl==='今日已截止' ? v.soldLbl : '今日售完') : '無法加入'); // PREORDER_CUSTOMER_STATUS：預訂截止不是售完
   }
   // R54.4／MBV2-HF1-C2：詳情「能否再加 1 份」直接使用 checkCartIncrement(id,p,1)，與商品卡＋／
   // 購物車＋／addCart() 同一判斷（C1 用 Math.max(1, limit-inCart) 會把剩 0 份算成 1 份，卻未停用加入鈕）。
@@ -8501,7 +8705,7 @@ function _pdEditCaps(id, p){
   const v=computeProductSaleView(p);
   const blocked=(v.isSoldOut && !v.canPreorderNextDay) || (v.quotaRealSoldOut && !v.canPreorderNextDay) || v.preorderFullBlocked;
   if(blocked){
-    const lbl=v.preorderFullBlocked?'預購已滿':((v.manualBlocked||v.ss==='sold_out_today')?v.soldLbl:(v.isSoldOut?'今日售完':'目前無法加入'));
+    const lbl=v.preorderFullBlocked?'預購已滿':((v.manualBlocked||v.ss==='sold_out_today')?v.soldLbl:(v.isSoldOut?(v.soldLbl==='今日已截止'?v.soldLbl:'今日售完'):'目前無法加入'));
     caps.incBlocked=true; caps.incReason=`${lbl}，目前無法增加份數；仍可減少或移除`; return caps;
   }
   const inc=checkCartIncrement(id, p, 1);
@@ -9084,6 +9288,10 @@ function updateProductCard(id){
   // R54.4／MBV2-HF1-C3：與 buildCard() 共用 computeProductSaleView()／_cardFooterHtml()，
   // 不再自行讀原始 can_next_day（C2 局部更新會把停售商品重新畫出可用的＋）。
   const v=computeProductSaleView(p);
+  // PREORDER_CUSTOMER_STATUS：局部更新同時刷新狀態列與份數標籤（與 buildCard 同一份判斷）
+  { const row=card.querySelector('.status-row'); if(row){ const h=_statusRowHtml(p, v); if(row.innerHTML!==h) row.innerHTML=h; }
+    const sb=card.querySelector('.prod-stock-badge'); const sh=_stockBadgeHtml(p, v);
+    if(sb){ if(sh) sb.outerHTML=sh; else sb.remove(); } else if(sh && row) row.insertAdjacentHTML('afterend', sh); }
   const footer=card.querySelector('.prod-footer');if(!footer)return;
   const html=_cardFooterHtml(p, v);
   const last=footer.lastElementChild;
@@ -11547,6 +11755,7 @@ function _restockPinStatus(pid){
     const v=computeProductSaleView(p);
     const blocked=(v.isSoldOut && !v.canPreorderNextDay) || (v.quotaRealSoldOut && !v.canPreorderNextDay) || v.preorderFullBlocked;
     if(blocked){ const lbl=v.preorderFullBlocked?'預購已滿':((v.manualBlocked||v.ss==='sold_out_today')?v.soldLbl:'目前無法訂購'); return `${lbl}，目前無法加入購物車（登記保留）`; }
+    if(v.pcPreorderOnly) return '可預購（今日已截止下單，請在購物車選擇取餐日期）'; // PREORDER_CUSTOMER_STATUS
     if((v.isSoldOut || v.quotaRealSoldOut) && v.canPreorderNextDay) return '今日無法供應，可預約下個營業日';
   }catch(e){}
   return '';
