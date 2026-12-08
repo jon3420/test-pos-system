@@ -487,6 +487,12 @@ img{max-width:100%;display:block}
 .lo-chip-open{color:#00873a}
 .lo-chip-pre{color:#1d4ed8}
 .lo-chip-off{color:#6b7280}
+/* BUSINESS_STATUS_LIGHT：圖示＋文字同時呈現（不只靠顏色）；白底上的文字色皆 ≥4.5:1 對比 */
+.lo-chip.lo-biz{display:inline-flex;align-items:center;gap:2px}
+.lo-biz-dot{font-size:11px;line-height:1}
+.lo-biz-open{color:#00873a}
+.lo-biz-soon{color:#8a5a00}
+.lo-biz-closed{color:#c62828}
 .lo-info{background:#fff;padding:6px 14px 10px;border-bottom:1px solid var(--bd)}
 .lo-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:13px;line-height:1.45;color:#444;min-height:30px;padding:2px 0}
 .lo-row[hidden],.lo-hours-panel[hidden],.lo-toggle[hidden],.lo-hours-note[hidden]{display:none}
@@ -7436,7 +7442,7 @@ function buildServiceStatusBar(){
 // PREORDER_CUSTOMER_STATUS／COMPACT_LAYOUT：店家資訊、營業時間、今日訂購狀態、取餐摘要
 //   - 只讀後台公開資料（shop_address／shop_hours／takeout_business_hours／delivery_business_hours／
 //     takeout_status.today_schedule…）；沒有資料就不顯示，不硬編碼地址、營業時間或取餐時間。
-//   - 「營業時間」只描述店家時段；「今日可訂／接受預訂」描述現在能不能訂今天，兩者分開（預訂制不被誤解為可以立刻取餐）。
+//   - 「營業時間」只描述店家時段；頁首營業燈號（BUSINESS_STATUS_LIGHT）只描述現在是否在營業時段內；能不能訂、可訂哪天由取餐摘要／日期欄說明。
 //   - 最早可預約日期取自 getFulfillmentStatus().nextAvailableDate（後端可預約日期清單，已排除休假、已截止、超出可預訂天數），
 //     時間只在後端「下一次服務日」與該日期相同時才顯示，不固定寫「明日」。
 // ══════════════════════════════════════════════════════════════════════
@@ -7539,18 +7545,65 @@ function renderShopInfo(){
   }
   _renderTodayHours();
 }
-// 今日訂購狀態（不是營業狀態）：今日可訂／今日稍後可訂／接受預訂／今日休息／暫停接單
-function renderOrderStatusChip(toStatus, dlStatus){
-  const chip=document.getElementById('orderStatusChip'); if(!chip) return;
-  const list=[toStatus, dlStatus].filter(Boolean);
-  let txt='', cls='';
-  if(list.some((f)=>f.canOrderNow)){ txt='今日可訂'; cls='lo-chip-open'; }
-  else if(list.some((f)=>f.canScheduleToday)){ txt='今日稍後可訂'; cls='lo-chip-open'; }
-  else if(list.some((f)=>f.canPreorderFutureDays)){ txt='接受預訂'; cls='lo-chip-pre'; }
-  else if(list.some((f)=>f.state==='holiday')){ txt='今日休息'; cls='lo-chip-off'; }
-  else { txt='暫停接單'; cls='lo-chip-off'; }
-  chip.textContent=txt; chip.className='lo-chip '+cls; chip.hidden=false;
+// ══════════════════════════════════════════════════════════════════════
+// BUSINESS_STATUS_LIGHT：頁首營業燈號（🟢 營業中／🟡 即將營業／🔴 未營業）
+//   - 只代表「店家現在是否在營業時段內」，資料來源是 /shop 的唯讀 business_light（後端以 resolveFulfillmentState()
+//     同一套優先序計算：今日臨時休息＞營業行事曆＞全域開關＞每週排程，台灣時間）。
+//   - 不讀預訂截止、允許預購、最短備餐、商品庫存或購物車日期；「能不能訂、可訂哪天」仍由取餐摘要／日期欄說明。
+//   - 不改 currentMode、_ffViewMode、購物車或日期：點「查看外送／外帶資訊」不影響燈號。
+//   - 同一天內的開始／結束邊界：以 server_now_ms 校正後的時鐘，依各通路 start/end 在前台切換（與後端相同邊界：
+//     開始分鐘起算營業中，結束分鐘之後才算結束），只排一個到下一個邊界的計時器，不另外輪詢；
+//     跨日（台灣日期與 business_light.date 不同）則交給既有 requestShopStatusRefresh() 重新讀取。
+// ══════════════════════════════════════════════════════════════════════
+const _BL_VIEW = {
+  open:   { icon:'🟢', text:'營業中',   cls:'lo-biz-open' },
+  soon:   { icon:'🟡', text:'即將營業', cls:'lo-biz-soon' },
+  closed: { icon:'🔴', text:'未營業',   cls:'lo-biz-closed' },
+};
+let _blTimer=null, _blStaleKey='';
+function _blTwParts(ms){ const d=new Date(ms+8*3600e3); const p=(n)=>String(n).padStart(2,'0');
+  return { date:`${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`, mins:d.getUTCHours()*60+d.getUTCMinutes(), secMs:d.getUTCSeconds()*1000+d.getUTCMilliseconds() }; }
+function _blMins(t){ const m=/^(\d{1,2}):(\d{2})/.exec(String(t||'')); return m ? Number(m[1])*60+Number(m[2]) : null; }
+// 依目前（伺服器校正）時刻計算整體燈號；回傳 { state, stale, nextMs }（nextMs＝距離下一個邊界的毫秒，用來排計時器）
+function computeBusinessLight(){
+  const bl=shopData && shopData.business_light;
+  if(!bl || !bl.modes) return null;
+  const now=_blTwParts(_pcServerNowMs());
+  if(now.date!==bl.date) return { state: bl.state || 'closed', stale:true, nextMs:null };
+  let anyOpen=false, anySoon=false, next=null;
+  const toMinMs=(m)=>(m-now.mins)*60000-now.secMs; // 距離某分鐘開始的毫秒
+  Object.keys(bl.modes).forEach((k)=>{
+    const m=bl.modes[k]||{};
+    if(m.state==='closed') return;
+    const s=_blMins(m.start), e=_blMins(m.end);
+    if(s==null || e==null){ if(m.state==='open') anyOpen=true; else if(m.state==='upcoming') anySoon=true; return; }
+    if(now.mins<s){ anySoon=true; const t=toMinMs(s); if(next==null || t<next) next=t; }
+    else if(now.mins<=e){ anyOpen=true; const t=toMinMs(e+1); if(next==null || t<next) next=t; }
+  });
+  const midnight=toMinMs(24*60); if(next==null || midnight<next) next=midnight;
+  return { state: anyOpen ? 'open' : (anySoon ? 'soon' : 'closed'), stale:false, nextMs:next };
 }
+function renderBusinessLight(){
+  const chip=document.getElementById('orderStatusChip'); if(!chip) return;
+  if(_blTimer){ clearTimeout(_blTimer); _blTimer=null; }
+  const r=computeBusinessLight();
+  if(!r){ chip.hidden=true; chip.textContent=''; return; }
+  const v=_BL_VIEW[r.state] || _BL_VIEW.closed;
+  chip.innerHTML=`<span class="lo-biz-dot" aria-hidden="true">${v.icon}</span> <span class="lo-biz-txt">${v.text}</span>`;
+  chip.className='lo-chip lo-biz '+v.cls; chip.dataset.biz=r.state; chip.hidden=false;
+  chip.setAttribute('aria-label','營業狀態：'+v.text);
+  if(r.stale){ // 跨日：沿用既有單一刷新入口（有 in-flight 合併）；同一份舊資料只觸發一次，避免時鐘差造成連續請求
+    const key=String(shopData.business_light.date)+'@'+String(shopData.server_now_ms);
+    if(_blStaleKey!==key){ _blStaleKey=key; try{ requestShopStatusRefresh(); }catch(e){} }
+    return;
+  }
+  if(r.nextMs!=null){
+    const wait=Math.min(Math.max(r.nextMs, 0)+250, 6*3600e3); // 越過邊界 250ms 再算，避免剛好落在邊界前；最長 6 小時（回到前景另有既有刷新）
+    _blTimer=setTimeout(()=>{ _blTimer=null; try{ renderBusinessLight(); }catch(e){} }, wait);
+  }
+}
+// 名稱保留（buildServiceStatusBar() 既有呼叫點）；內容改為營業燈號，不再顯示「今日可訂／接受預訂」等接單能力。
+function renderOrderStatusChip(_toStatus, _dlStatus){ renderBusinessLight(); }
 // fix18-08: 統一控制外送地址區塊顯示/隱藏
 function updateDeliveryAddressVisibility(){
   const wrap=document.getElementById('deliveryAddrWrap');

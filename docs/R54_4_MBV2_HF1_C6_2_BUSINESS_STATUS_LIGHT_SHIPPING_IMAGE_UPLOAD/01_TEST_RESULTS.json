@@ -1,0 +1,2466 @@
+{
+ "round": "R54_4_MBV2_HF1_C6_2_BUSINESS_STATUS_LIGHT_SHIPPING_IMAGE_UPLOAD",
+ "baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_PREORDER_CUSTOMER_STATUS_COMPACT_LAYOUT_FIX_R3_APP_ROOT.zip",
+  "sha256": "05ef0a97fff922844e2d934c621c8e29a63cdc9ca9f80b46b6fcbd45446cbeed",
+  "bytes": 46985485,
+  "files": 1578,
+  "zip_entries": 1679,
+  "manifest_rows_verified": 1575,
+  "self_reference": 3
+ },
+ "scope_note": "日期異常修正已由使用者取消，本輪未處理；日期流程只做相容回歸。",
+ "first_failures_and_reruns": [
+  {
+   "run": "draft1（候選）",
+   "summary": {
+    "all_counted": {
+     "total": 36,
+     "pass": 36,
+     "fail": 0
+    },
+    "N": {
+     "total": 28,
+     "pass": 28,
+     "fail": 0
+    },
+    "G": {
+     "total": 8,
+     "pass": 8,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "note": "草稿腳本首次執行"
+  },
+  {
+   "run": "draft1（基準）",
+   "summary": {
+    "all_counted": {
+     "total": 36,
+     "pass": 7,
+     "fail": 29
+    },
+    "N": {
+     "total": 28,
+     "pass": 0,
+     "fail": 28
+    },
+    "G": {
+     "total": 8,
+     "pass": 7,
+     "fail": 1
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "note": "G S17 失敗：測試使用本輪新增的 #shipSaveBtn 選擇器，基準沒有；改用兩版都有的「儲存宅配設定」按鈕（只改測試）"
+  },
+  {
+   "run": "draft 資料保留",
+   "summary": {
+    "total": 7,
+    "pass": 7,
+    "fail": 0
+   },
+   "note": "圖片可讀判斷只看 HTTP 200，但伺服器對不存在路徑回後台首頁（200 text/html）→ 改為 200＋image/*；行事曆表名改為 store_business_calendar（只改測試）"
+  },
+  {
+   "run": "定稿 attempt1（基準）",
+   "summary": {
+    "all_counted": {
+     "total": 36,
+     "pass": 7,
+     "fail": 29
+    },
+    "N": {
+     "total": 28,
+     "pass": 0,
+     "fail": 28
+    },
+    "G": {
+     "total": 8,
+     "pass": 7,
+     "fail": 1
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "note": "G S17 失敗：前面 N 案例在基準例外時設定視窗未關，遮罩擋住點擊；新增案例間隔離（開啟前先按兩版都有的「取消」）後重跑（只改測試）"
+  },
+  {
+   "run": "定稿 attempt1（候選）",
+   "summary": {
+    "all_counted": {
+     "total": 36,
+     "pass": 36,
+     "fail": 0
+    },
+    "N": {
+     "total": 28,
+     "pass": 28,
+     "fail": 0
+    },
+    "G": {
+     "total": 8,
+     "pass": 8,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "note": "通過；之後因後台深色主題對比問題修改樣式（產品），作廢並重跑"
+  },
+  {
+   "run": "定稿 attempt2（候選，已作廢）",
+   "summary": {
+    "all_counted": {
+     "total": 36,
+     "pass": 36,
+     "fail": 0
+    },
+    "N": {
+     "total": 28,
+     "pass": 28,
+     "fail": 0
+    },
+    "G": {
+     "total": 8,
+     "pass": 8,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "note": "通過；截圖發現宅配圖片區在深色主題下單選文字對比不足、單選鈕與文字上下排列 → 產品樣式修正後重跑（最終 acc_cand）"
+  }
+ ],
+ "regression_paired": [
+  {
+   "suite": "__r3orig_acceptance.js",
+   "base_sha": "6d70cd8ce3fa09d0aad68540e8e7efffa67a1de9a6b2ad2a2fb652a822137512",
+   "base": {
+    "exit": 0,
+    "pass": 52,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:48:32+08:00",
+    "end": "2026-12-08T09:51:09+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "6d70cd8ce3fa09d0aad68540e8e7efffa67a1de9a6b2ad2a2fb652a822137512",
+   "cand": {
+    "exit": 1,
+    "pass": 48,
+    "fail": 4,
+    "source": "per-item",
+    "start": "2026-12-08T09:51:09+08:00",
+    "end": "2026-12-08T09:53:47+08:00",
+    "failed_items": [
+     "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」；沒有每週資料時不顯示「展開」",
+     "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」",
+     "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）",
+     "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、訂購狀態「今日可訂」"
+    ]
+   },
+   "same_script": true,
+   "itemwise_same": false,
+   "diff": {
+    "only_base": [
+     [
+      true,
+      "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」；沒有每週資料時不顯示「展開」"
+     ],
+     [
+      true,
+      "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」"
+     ],
+     [
+      true,
+      "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）"
+     ],
+     [
+      true,
+      "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、訂購狀態「今日可訂」"
+     ]
+    ],
+    "only_cand": [
+     [
+      false,
+      "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」；沒有每週資料時不顯示「展開」"
+     ],
+     [
+      false,
+      "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、訂購狀態「今日可訂」"
+     ],
+     [
+      false,
+      "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）"
+     ],
+     [
+      false,
+      "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、訂購狀態「今日可訂」"
+     ]
+    ]
+   }
+  },
+  {
+   "suite": "__r3adj_acceptance.js",
+   "base_sha": "3f94cbcd78ad5f37493e6dc130c72dc8fe9df7608be11ec3ba2ed35b6e630ea3",
+   "base": {
+    "exit": 1,
+    "pass": 48,
+    "fail": 4,
+    "source": "per-item",
+    "start": "2026-12-08T09:53:47+08:00",
+    "end": "2026-12-08T09:56:24+08:00",
+    "failed_items": [
+     "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）；沒有每週資料時不顯示「展開」",
+     "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）",
+     "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）；頁首「🟢 營業中」（原斷言：今日可訂）",
+     "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）"
+    ]
+   },
+   "cand_sha": "3f94cbcd78ad5f37493e6dc130c72dc8fe9df7608be11ec3ba2ed35b6e630ea3",
+   "cand": {
+    "exit": 0,
+    "pass": 52,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:56:24+08:00",
+    "end": "2026-12-08T09:59:02+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": false,
+   "diff": {
+    "only_base": [
+     [
+      false,
+      "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）；沒有每週資料時不顯示「展開」"
+     ],
+     [
+      false,
+      "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）"
+     ],
+     [
+      false,
+      "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）；頁首「🟢 營業中」（原斷言：今日可訂）"
+     ],
+     [
+      false,
+      "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）"
+     ]
+    ],
+    "only_cand": [
+     [
+      true,
+      "[N] J# 只有營業行事曆（今日 #:#–#:#）、每週營業時間空白：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）；沒有每週資料時不顯示「展開」"
+     ],
+     [
+      true,
+      "[N] J# 外帶、外送全域關閉，營業行事曆今日單獨開放 #:#–#:#：營業時間列顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）"
+     ],
+     [
+      true,
+      "[G] J# 控制：每週營業時間已填＋營業行事曆覆蓋今日 #:#–#:# → 顯示行事曆時段「今日 #:#–#:#」，且有「展開」（每週資料）；頁首「🟢 營業中」（原斷言：今日可訂）"
+     ],
+     [
+      true,
+      "[G] J# 解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 #:#–#:#」、頁首「🟢 營業中」（原斷言：今日可訂）"
+     ]
+    ]
+   }
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "base_sha": "3206556e7ea153eedfdbcfaf94fda203339b7017751db9092c4f65c077d4f5ed",
+   "base": {
+    "exit": 1,
+    "pass": 22,
+    "fail": 3,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:02+08:00",
+    "end": "2026-12-08T09:59:02+08:00",
+    "failed_items": [
+     "switchMode() 呼叫 refreshModeCutoffUI() — 未在原始碼中找到對應呼叫",
+     "後端截止判斷未如預期限定於今天",
+     "/timeslots 截止判斷未限定於今天"
+    ]
+   },
+   "cand_sha": "3206556e7ea153eedfdbcfaf94fda203339b7017751db9092c4f65c077d4f5ed",
+   "cand": {
+    "exit": 1,
+    "pass": 22,
+    "fail": 3,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:02+08:00",
+    "end": "2026-12-08T09:59:02+08:00",
+    "failed_items": [
+     "switchMode() 呼叫 refreshModeCutoffUI() — 未在原始碼中找到對應呼叫",
+     "後端截止判斷未如預期限定於今天",
+     "/timeslots 截止判斷未限定於今天"
+    ]
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "base_sha": "66c365ce26fc446274d089e2d776df41616ca9347380c8e5d391cd9a4c5d781f",
+   "base": {
+    "exit": 0,
+    "pass": 80,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:02+08:00",
+    "end": "2026-12-08T09:59:05+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "66c365ce26fc446274d089e2d776df41616ca9347380c8e5d391cd9a4c5d781f",
+   "cand": {
+    "exit": 0,
+    "pass": 80,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:05+08:00",
+    "end": "2026-12-08T09:59:08+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-2-fixes.js",
+   "base_sha": "de505acef88581e6d71165b9df263b3bd16065bbdaf0c8a05b77042d929247a9",
+   "base": {
+    "exit": 0,
+    "pass": 84,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:08+08:00",
+    "end": "2026-12-08T09:59:10+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "de505acef88581e6d71165b9df263b3bd16065bbdaf0c8a05b77042d929247a9",
+   "cand": {
+    "exit": 0,
+    "pass": 84,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:10+08:00",
+    "end": "2026-12-08T09:59:13+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "base_sha": "8968d7b2b108fca1e90268ad6d2fb6218a94bc977c7a68784970291f0e546ff6",
+   "base": {
+    "exit": 0,
+    "pass": 66,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:13+08:00",
+    "end": "2026-12-08T09:59:16+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "8968d7b2b108fca1e90268ad6d2fb6218a94bc977c7a68784970291f0e546ff6",
+   "cand": {
+    "exit": 0,
+    "pass": 66,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:16+08:00",
+    "end": "2026-12-08T09:59:18+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-4-product-mode-visibility.js",
+   "base_sha": "7a7af58184bfcc6d55a951b52e6763bd3e25d1d3cf6d1c6d9af2b5b5c5b2f4fb",
+   "base": {
+    "exit": 0,
+    "pass": 75,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:18+08:00",
+    "end": "2026-12-08T09:59:20+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "7a7af58184bfcc6d55a951b52e6763bd3e25d1d3cf6d1c6d9af2b5b5c5b2f4fb",
+   "cand": {
+    "exit": 0,
+    "pass": 75,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:20+08:00",
+    "end": "2026-12-08T09:59:23+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-4-1-both-disabled-product-filter.js",
+   "base_sha": "fa2999405eceb3fecb17a9ad27b847afc68f4272f690e40402649ca12155f446",
+   "base": {
+    "exit": 0,
+    "pass": 60,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:23+08:00",
+    "end": "2026-12-08T09:59:25+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "fa2999405eceb3fecb17a9ad27b847afc68f4272f690e40402649ca12155f446",
+   "cand": {
+    "exit": 0,
+    "pass": 60,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:25+08:00",
+    "end": "2026-12-08T09:59:27+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js",
+   "base_sha": "1ef5b31e224a0f6afabd5bcdc4fcd1fb67b9c520b43498814e925d52fb41e637",
+   "base": {
+    "exit": 0,
+    "pass": 35,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T09:59:27+08:00",
+    "end": "2026-12-08T10:00:08+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "1ef5b31e224a0f6afabd5bcdc4fcd1fb67b9c520b43498814e925d52fb41e637",
+   "cand": {
+    "exit": 0,
+    "pass": 35,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:00:08+08:00",
+    "end": "2026-12-08T10:00:51+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff-date-selection-guard.js",
+   "base_sha": "553be91093463722cbfc1908cd5c3213cbd546b5822752f198a1cffbb6d4dd2a",
+   "base": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:00:51+08:00",
+    "end": "2026-12-08T10:03:33+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "553be91093463722cbfc1908cd5c3213cbd546b5822752f198a1cffbb6d4dd2a",
+   "cand": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:03:33+08:00",
+    "end": "2026-12-08T10:06:16+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js",
+   "base_sha": "809fad301484d2d327725fa4ac4c6573df0531b0e17db504f4a6897fa640c21e",
+   "base": {
+    "exit": 0,
+    "pass": 22,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:06:16+08:00",
+    "end": "2026-12-08T10:11:07+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "809fad301484d2d327725fa4ac4c6573df0531b0e17db504f4a6897fa640c21e",
+   "cand": {
+    "exit": 0,
+    "pass": 22,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:11:07+08:00",
+    "end": "2026-12-08T10:15:59+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": false,
+   "diff": {
+    "only_base": [
+     [
+      true,
+      "C# [BR][DB] 保留 D＋# 後改外送、實際畫面送單：訂單方式／日期／時段／份數（# 份）與最後確認一致；送單後無殘留日期意圖 [N]  — {\"fin\":[\"delivery\",\"#-#-#\",\"#:#\",{\"#\":#,\"#\":#}],\"o\":[{\"uuid\":\"a#b#-#ea-#bd#-b#ef-#de#"
+     ]
+    ],
+    "only_cand": [
+     [
+      true,
+      "C# [BR][DB] 保留 D＋# 後改外送、實際畫面送單：訂單方式／日期／時段／份數（# 份）與最後確認一致；送單後無殘留日期意圖 [N]  — {\"fin\":[\"delivery\",\"#-#-#\",\"#:#\",{\"#\":#,\"#\":#}],\"o\":[{\"uuid\":\"#d#bf-#d#-#-bebf-ea#be#"
+     ]
+    ]
+   }
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.js",
+   "base_sha": "3c938d5aeb67f07e4669a92644ee22ff51d58d7d80d6faeb7ed1c122bb8b020a",
+   "base": {
+    "exit": 0,
+    "pass": 30,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:15:59+08:00",
+    "end": "2026-12-08T10:17:45+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "3c938d5aeb67f07e4669a92644ee22ff51d58d7d80d6faeb7ed1c122bb8b020a",
+   "cand": {
+    "exit": 0,
+    "pass": 30,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:17:45+08:00",
+    "end": "2026-12-08T10:19:29+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+   "base_sha": "3ada3e8f35dc1ecb6a908074bce84d67f5812039d90125a9d164ce2f205e7b9c",
+   "base": {
+    "exit": 0,
+    "pass": 44,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:19:29+08:00",
+    "end": "2026-12-08T10:23:49+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "3ada3e8f35dc1ecb6a908074bce84d67f5812039d90125a9d164ce2f205e7b9c",
+   "cand": {
+    "exit": 0,
+    "pass": 44,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:23:49+08:00",
+    "end": "2026-12-08T10:28:07+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-hotfix30-b5-r5-cart-order-hours.js",
+   "base_sha": "1466ccec27a4a14a768d7b78db2ef336c6a7ac3dc6b769a1ff4ba52860d04286",
+   "base": {
+    "exit": 0,
+    "pass": 110,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:28:07+08:00",
+    "end": "2026-12-08T10:28:09+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "1466ccec27a4a14a768d7b78db2ef336c6a7ac3dc6b769a1ff4ba52860d04286",
+   "cand": {
+    "exit": 0,
+    "pass": 110,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:28:09+08:00",
+    "end": "2026-12-08T10:28:11+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "base_sha": "96e462637cb035cfc9509cb6a5e72ae5026151e99a4c30e4106aef5661d4e4b3",
+   "base": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:28:11+08:00",
+    "end": "2026-12-08T10:29:42+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "96e462637cb035cfc9509cb6a5e72ae5026151e99a4c30e4106aef5661d4e4b3",
+   "cand": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:29:42+08:00",
+    "end": "2026-12-08T10:31:13+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-4-view-item-runtime.js",
+   "base_sha": "26d9f508bc6f49362e2051b3f8327a8a5db81521138702383c30e1bbf437c16c",
+   "base": {
+    "exit": 1,
+    "pass": 0,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:31:13+08:00",
+    "end": "2026-12-08T10:31:14+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "26d9f508bc6f49362e2051b3f8327a8a5db81521138702383c30e1bbf437c16c",
+   "cand": {
+    "exit": 1,
+    "pass": 0,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:31:14+08:00",
+    "end": "2026-12-08T10:31:14+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime.js",
+   "base_sha": "337a5cd71d046c6283c870299bf8a3110bda97ac8bb06b0146e499e07261b03f",
+   "base": {
+    "exit": 0,
+    "pass": 113,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:31:14+08:00",
+    "end": "2026-12-08T10:31:25+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "337a5cd71d046c6283c870299bf8a3110bda97ac8bb06b0146e499e07261b03f",
+   "cand": {
+    "exit": 0,
+    "pass": 113,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T10:31:25+08:00",
+    "end": "2026-12-08T10:31:36+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  }
+ ],
+ "regression_notes": {
+  "__r3orig_acceptance.js": "R3 交付的原驗收腳本（未修改）：基準 52/0；候選 48/4，失敗只有 J4/J5/J6/J9 的頁首文字（今日可訂 → 🟢 營業中），營業時間列、展開、行事曆來源都相同",
+  "__r3adj_acceptance.js": "同腳本只改 J4/J5/J6/J9 四條頁首文字斷言（套件內 scripts/smoke-r54-4-mbv2-hf1-c6-2-preorder-customer-status-compact-layout.js）：候選 52/0；基準 48/4（預期）",
+  "smoke-hotfix26-f2.js": "兩版同樣 3 項既有舊靜態比對失敗（R3 已記錄）",
+  "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js": "逐項標記「不同」只因項目名稱內含執行期訂單 uuid；兩版 22/0",
+  "run-g1-6-ga4-h1-4-4-view-item-runtime.js": "兩版都在第 146 行 TypeError 崩潰（JSDOM 腳本與目前頁面結構不相容，既有問題）→ 列為未驗證，不計入"
+ },
+ "not_executed": [
+  "Android／iPhone 真機與真實 LINE／LIFF",
+  "正式資料、部署",
+  "R3 全部 30 支回歸中未列入本輪清單的 16 支（補貨生命週期細項、需求結算、首屏重映射等，本輪未改相關程式）",
+  "POS、多店、Super Admin、GA4／Geo",
+  "run-g1-6-ga4-h1-4-4-view-item-runtime.js（既有崩潰）"
+ ],
+ "open_timing_interleaved": {
+  "script": "scripts/perf-r54-4-mbv2-hf1-c6-2-preorder-customer-compact-layout-open.js（R3 既有腳本，未修改）",
+  "started": "2026-12-08T02:33:27.824Z",
+  "finished": "2026-12-08T02:36:25.076Z",
+  "rounds": 12,
+  "summary": {
+   "S1": {
+    "base": {
+     "firstMs": {
+      "median": 252,
+      "p25": 234,
+      "p75": 273,
+      "min": 218,
+      "max": 318
+     },
+     "dcl": {
+      "median": 138,
+      "p25": 125,
+      "p75": 141,
+      "min": 117,
+      "max": 166
+     },
+     "firstCardTop": {
+      "median": 393,
+      "p25": 393,
+      "p75": 393,
+      "min": 393,
+      "max": 393
+     },
+     "catBarTop": {
+      "median": 347,
+      "p25": 347,
+      "p75": 347,
+      "min": 347,
+      "max": 347
+     },
+     "requests": {
+      "median": 23,
+      "p25": 23,
+      "p75": 23,
+      "min": 23,
+      "max": 23
+     }
+    },
+    "cand": {
+     "firstMs": {
+      "median": 244,
+      "p25": 234,
+      "p75": 258,
+      "min": 219,
+      "max": 336
+     },
+     "dcl": {
+      "median": 132,
+      "p25": 123,
+      "p75": 138,
+      "min": 108,
+      "max": 171
+     },
+     "firstCardTop": {
+      "median": 393,
+      "p25": 393,
+      "p75": 393,
+      "min": 393,
+      "max": 393
+     },
+     "catBarTop": {
+      "median": 347,
+      "p25": 347,
+      "p75": 347,
+      "min": 347,
+      "max": 347
+     },
+     "requests": {
+      "median": 23,
+      "p25": 23,
+      "p75": 23,
+      "min": 23,
+      "max": 23
+     }
+    }
+   },
+   "S2": {
+    "base": {
+     "firstMs": {
+      "median": 260,
+      "p25": 250,
+      "p75": 310,
+      "min": 214,
+      "max": 374
+     },
+     "dcl": {
+      "median": 134,
+      "p25": 128,
+      "p75": 149,
+      "min": 105,
+      "max": 162
+     },
+     "firstCardTop": {
+      "median": 393,
+      "p25": 393,
+      "p75": 393,
+      "min": 393,
+      "max": 393
+     },
+     "catBarTop": {
+      "median": 347,
+      "p25": 347,
+      "p75": 347,
+      "min": 347,
+      "max": 347
+     },
+     "requests": {
+      "median": 24,
+      "p25": 24,
+      "p75": 24,
+      "min": 24,
+      "max": 24
+     }
+    },
+    "cand": {
+     "firstMs": {
+      "median": 256,
+      "p25": 242,
+      "p75": 279,
+      "min": 205,
+      "max": 333
+     },
+     "dcl": {
+      "median": 134,
+      "p25": 126,
+      "p75": 145,
+      "min": 106,
+      "max": 157
+     },
+     "firstCardTop": {
+      "median": 393,
+      "p25": 393,
+      "p75": 393,
+      "min": 393,
+      "max": 393
+     },
+     "catBarTop": {
+      "median": 347,
+      "p25": 347,
+      "p75": 347,
+      "min": 347,
+      "max": 347
+     },
+     "requests": {
+      "median": 24,
+      "p25": 24,
+      "p75": 24,
+      "min": 24,
+      "max": 24
+     }
+    }
+   }
+  }
+ },
+ "revision": "R2（獨立審核回應：宅配設定儲存歸屬；取代第一版 c55eafe7…53beed）",
+ "round1": {
+  "acceptance_final": {
+   "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js",
+   "script_sha256_same_both_sides": true,
+   "base": {
+    "root": "/home/claude/w/baserun",
+    "started": "2026-12-08T01:37:53.069Z",
+    "finished": "2026-12-08T01:41:48.829Z",
+    "summary": {
+     "all_counted": {
+      "total": 36,
+      "pass": 8,
+      "fail": 28
+     },
+     "N": {
+      "total": 28,
+      "pass": 0,
+      "fail": 28
+     },
+     "G": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+     },
+     "D": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+     }
+    },
+    "results": [
+     {
+      "id": "L1",
+      "label": "N",
+      "ok": false,
+      "name": "08:10（外送 11:00、外帶 15:50 都未開始，今天仍有營業時段）→「🟡 即將營業」，圖示與文字同時呈現、aria-label 含文字",
+      "detail": "{\"c\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"not_started\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00 起可配送\"}}"
+     },
+     {
+      "id": "L2",
+      "label": "N",
+      "ok": false,
+      "name": "11:30（外送已開始、外帶未開始）→ 整體「🟢 營業中」",
+      "detail": "{\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}"
+     },
+     {
+      "id": "L3",
+      "label": "N",
+      "ok": false,
+      "name": "22:30（外帶、外送今天都已結束）→「🔴 未營業」",
+      "detail": "{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"cutoff\",\"dl\":\"cutoff\",\"toReason\":\"after_cutoff\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+     },
+     {
+      "id": "L4",
+      "label": "N",
+      "ok": false,
+      "name": "其中一種通路關閉：外送關閉 12:00 →🟡（外帶 15:50 才開始）；外帶關閉 12:00 →🟢（外送營業中）；兩種都關閉 12:00 →🔴",
+      "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+     },
+     {
+      "id": "L5",
+      "label": "N",
+      "ok": false,
+      "name": "今日臨時休息（12:00，外送原本營業中）→🔴；解除今日臨時休息後恢復🟢",
+      "detail": "{\"a\":{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}},\"b\":{\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}}"
+     },
+     {
+      "id": "L6",
+      "label": "N",
+      "ok": false,
+      "name": "營業行事曆今日 18:30–23:00 覆蓋每週排程：17:00 →🟡（每週外送 11:00–22:00 不再適用）、19:00 →🟢、22:30 →🟢；同時啟用今日臨時休息 →🔴（休息優先）；解除後恢復🟢",
+      "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"d\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"e\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"bl\":null}"
+     },
+     {
+      "id": "L7",
+      "label": "N",
+      "ok": false,
+      "name": "每週營業時間空白、只有營業行事曆（今日 18:30–23:00）：12:00 →🟡、19:00 →🟢、23:30 →🔴",
+      "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+     },
+     {
+      "id": "L8",
+      "label": "N",
+      "ok": false,
+      "name": "外帶、外送全域關閉，但營業行事曆今日例外開放 18:30–23:00：19:00 →🟢；17:00 →🟡",
+      "detail": "{\"a\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+     },
+     {
+      "id": "L9",
+      "label": "N",
+      "ok": false,
+      "name": "同一營業時間條件（16:00，兩通路都在營業時段內）：預訂截止 開／關 × 允許預購 開／關 四種組合燈號都是🟢；預訂截止開啟時今日送單仍被擋（接單規則不變）",
+      "detail": "[{\"cut\":false,\"nd\":true,\"chip\":\"今日可訂\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":false,\"nd\":false,\"chip\":\"今日可訂\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":true,\"nd\":true,\"chip\":\"接受預訂\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]},{\"cut\":true,\"nd\":false,\"chip\":\"暫停接單\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]}]"
+     },
+     {
+      "id": "L10",
+      "label": "N",
+      "ok": false,
+      "name": "今天臨時休息但允許預購未來日期 →🔴（不因可預購而顯示營業中）；取餐摘要仍說明可預約日期",
+      "detail": "{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+     },
+     {
+      "id": "L11",
+      "label": "N",
+      "ok": false,
+      "name": "開始邊界：10:59:50 開頁為🟡，跨過 11:00:00 後自動變🟢；結束邊界：22:00:50 為🟢，跨過 22:01:00 後自動變🔴（與後端「結束分鐘之後才算結束」一致）；邊界切換不另外讀取 /api/line-shop",
+      "detail": "{\"a0\":\"今日稍後可訂\",\"a1\":\"今日稍後可訂\",\"aReq\":0,\"b0\":\"今日可訂\",\"b1\":\"今日可訂\",\"bReq\":0}"
+     },
+     {
+      "id": "L12",
+      "label": "N",
+      "ok": false,
+      "name": "後端唯讀判斷與既有時間規則一致：同一排程 11:00–22:00 在 10:59／11:00／22:00／22:01 為 upcoming／open／open／ended，與 resolveFulfillmentState() 的 not_started／open／open／cutoff 邊界相同；今日臨時最後接單時間（todayCutoff 20:00）不改變燈號",
+      "detail": "resolveBusinessHoursState 不存在"
+     },
+     {
+      "id": "L13",
+      "label": "N",
+      "ok": false,
+      "name": "回到前景：10:30 開頁🟡 → 時鐘移到 11:30、觸發 visibilitychange → 經既有單一刷新入口更新為🟢（只讀 /api/line-shop 一次）",
+      "detail": "{\"a\":\"今日稍後可訂\",\"b\":\"今日可訂\",\"shopReqs\":1}"
+     },
+     {
+      "id": "L14",
+      "label": "N",
+      "ok": false,
+      "name": "跨日：12/7（一）23:59:52 開頁🔴（今日都已結束）→ 過 00:00 後自動重新讀取店家狀態（一次）→ 12/8 尚未開始為🟡，business_light.date 改為 12/8",
+      "detail": "{\"a\":\"接受預訂\",\"b\":\"接受預訂\",\"shopReqs\":0,\"date\":null}"
+     },
+     {
+      "id": "L15",
+      "label": "G",
+      "ok": true,
+      "name": "點「外送／外帶」查看資訊：頁首狀態文字不變；購物車取餐方式、日期、時段、地址、份數與保存資料都不變",
+      "detail": "{\"s0\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s1\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s2\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"c\":[\"今日可訂\",\"今日可訂\",\"今日可訂\"]}"
+     },
+     {
+      "id": "L16",
+      "label": "N",
+      "ok": false,
+      "name": "窄螢幕 320px 與放大文字（390px＋縮放 130%）：燈號圖示與文字完整顯示、不截斷、不超出畫面、不與店名重疊",
+      "detail": "{\"a\":{\"text\":\"今日可訂\",\"w\":68,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false},\"b\":{\"text\":\"今日可訂\",\"w\":88,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false}}"
+     },
+     {
+      "id": "L17",
+      "label": "G",
+      "ok": true,
+      "name": "既有取餐摘要與商品標示維持（16:00、外帶外送預訂截止提前 1 天已過）：商品只顯示「🟢 可預購」，取餐摘要寫「最早可預約」",
+      "detail": "{\"row\":\"🟢可預購\",\"sum\":\"最早可預約：12/9（三） 11:00\"}"
+     },
+     {
+      "id": "L18",
+      "label": "D",
+      "ok": true,
+      "name": "開啟量測（390px、12:00、無購物車；各 3 次）：頁面請求數、/api/line-shop 次數、第一張商品卡出現時間",
+      "detail": "[{\"firstMs\":196,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":209,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":237,\"requests\":23,\"shop\":1,\"menu\":1}]"
+     },
+     {
+      "id": "S1",
+      "label": "N",
+      "ok": false,
+      "name": "未設定宅配專用圖的商品：預設選「沿用商品管理圖片」，預覽為商品管理主圖並標示「商品管理」",
+      "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null}"
+     },
+     {
+      "id": "S2",
+      "label": "G",
+      "ok": true,
+      "name": "沿用語意（後端）：宅配 API 圖片＝商品管理主圖；商品管理換圖後宅配跟著更新（不回退 LINE 外帶／外送專用圖）",
+      "detail": "{\"a\":\"/uploads/store_001-1796702400053-6d9gxz.png\",\"b\":\"/uploads/store_001-1796702400060-ssvv62.png\",\"c\":\"/uploads/store_001-1796702400053-6d9gxz.png\"}"
+     },
+     {
+      "id": "S3",
+      "label": "N",
+      "ok": false,
+      "name": "主圖更新後重新開啟設定：沿用狀態的預覽跟著顯示新的商品管理圖片",
+      "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null}"
+     },
+     {
+      "id": "S4",
+      "label": "N",
+      "ok": false,
+      "name": "選「使用宅配專用圖片」→ 選檔上傳：上傳中／成功提示、預覽與「宅配專用」標示；儲存前資料庫不變；儲存後 shipping_image_url 為上傳網址，圖片可讀取（例外）",
+      "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgSrcCustom')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:425:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+     },
+     {
+      "id": "S5",
+      "label": "N",
+      "ok": false,
+      "name": "儲存後重新開啟設定、宅配列表、顧客宅配頁商品卡與詳情：都顯示宅配專用圖與正確來源",
+      "detail": "{\"m\":[false,\"\",\"\"],\"li\":{\"src\":\"/uploads/store_001-1796702400053-6d9gxz.png\",\"tag\":\"\"},\"cs\":{\"cardImg\":\"/uploads/store_001-1796702400053-6d9gxz.png\",\"detailImg\":\"/uploads/store_001-1796702400053-6d9gxz.png\"}}"
+     },
+     {
+      "id": "S6",
+      "label": "G",
+      "ok": true,
+      "name": "宅配專用圖不影響 POS／LINE：商品管理 image 與 line_image_url 不變，LINE 菜單回傳的圖片欄位不變，其他商品不受影響",
+      "detail": "{\"image\":\"/uploads/store_001-1796702400053-6d9gxz.png\",\"line\":\"/uploads/line-only-not-exist.png\",\"menu\":{\"image\":\"/uploads/store_001-1796702400053-6d9gxz.png\",\"line_image_url\":\"/uploads/line-only-not-exist.png\"},\"p3\":[\"/uploads/store_001-1796702400053-6d9gxz.png\",\"\"],\"sh3\":\"/uploads/store_001-1796702400053-6d9gxz.png\"}"
+     },
+     {
+      "id": "S7",
+      "label": "N",
+      "ok": false,
+      "name": "替換圖片：重新上傳另一張 → 預覽更新 → 儲存後宅配改用新圖；舊上傳檔仍可讀取（不刪檔）（例外）",
+      "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:381:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:452:33"
+     },
+     {
+      "id": "S8",
+      "label": "N",
+      "ok": false,
+      "name": "「恢復沿用商品圖片」：清除專用設定、預覽改回商品管理圖並標示來源；儲存後 shipping_image_url 為空、宅配顧客頁顯示主圖；主圖與已上傳的檔案都沒有被刪除（例外）",
+      "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgRestoreBtn')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:458:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+     },
+     {
+      "id": "S9",
+      "label": "N",
+      "ok": false,
+      "name": "既有宅配圖片網址（升級前由舊介面設定）：開啟時辨識為「宅配專用」並保留原值；只改其他欄位（規格）儲存後原網址不變",
+      "detail": "{\"m\":[false,\"https://example.invalid/legacy-ship.png\",\"\"],\"saved\":[\"https://example.invalid/legacy-ship.png\",\"300g 測試規格\"]}"
+     },
+     {
+      "id": "S10",
+      "label": "N",
+      "ok": false,
+      "name": "商品管理沒有主圖：沿用時顯示「無圖片」與說明，不借用其他商品的圖片；宅配 API 圖片為空",
+      "detail": "{\"m\":{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null},\"img\":\"\"}"
+     },
+     {
+      "id": "S11",
+      "label": "N",
+      "ok": false,
+      "name": "選「使用宅配專用圖片」但沒有任何圖片就儲存：清楚提示、不送出儲存、不切回沿用、資料庫不變（例外）",
+      "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgSrcCustom')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:480:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+     },
+     {
+      "id": "S12",
+      "label": "N",
+      "ok": false,
+      "name": "上傳失敗（伺服器 500）、不支援格式（.txt）、過大檔案（4.5MB，前端擋下）、超過傳輸上限（3.9MB，伺服器 413）：各有清楚提示；原專用圖設定保留、資料庫不變（例外）",
+      "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:381:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:489:62"
+     },
+     {
+      "id": "S13",
+      "label": "G",
+      "ok": true,
+      "name": "後端既有上傳限制：不支援的圖片類型（image/bmp）回 400，不寫檔",
+      "detail": "[400,\"不支援的圖片格式：image/bmp\"]"
+     },
+     {
+      "id": "S14",
+      "label": "N",
+      "ok": false,
+      "name": "上傳新圖後按「取消」：商品設定不變；重開仍是原本儲存的狀態（例外）",
+      "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:381:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:502:33"
+     },
+     {
+      "id": "S15",
+      "label": "N",
+      "ok": false,
+      "name": "重複操作：連點兩次儲存只送出一次；上傳中再點選檔按鈕不會重複上傳；同一檔案連續選兩次都能上傳（例外）",
+      "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:381:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:509:72"
+     },
+     {
+      "id": "S16",
+      "label": "N",
+      "ok": false,
+      "name": "晚到回應不污染：A 上傳中關閉後開 B，A 的上傳結果不寫進 B；同商品關閉重開，舊上傳結果不覆蓋；A 的商品讀取晚到不覆蓋 B；換店別後的上傳結果被丟棄；全程沒有送出儲存（例外）",
+      "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:381:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:520:51"
+     },
+     {
+      "id": "S17",
+      "label": "G",
+      "ok": true,
+      "name": "既有宅配設定欄位（名稱、售價、規格、排序、描述、加購、共用份數）照常讀取與儲存",
+      "detail": "{\"v\":[\"宅配鳳爪\",\"199\",\"1kg\",\"3\",\"冷藏\",true,false],\"saved\":[\"宅配鳳爪\",\"2kg\",1,0]}"
+     },
+     {
+      "id": "S18",
+      "label": "G",
+      "ok": true,
+      "name": "後台頁面沒有 JavaScript 錯誤",
+      "detail": "[]"
+     },
+     {
+      "id": "Z1",
+      "label": "G",
+      "ok": true,
+      "name": "顧客頁沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+      "detail": "{\"errs\":[],\"real\":0}"
+     }
+    ],
+    "measure": {
+     "open": [
+      {
+       "firstMs": 196,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      },
+      {
+       "firstMs": 209,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      },
+      {
+       "firstMs": 237,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      }
+     ]
+    }
+   },
+   "cand": {
+    "root": "/home/claude/w/cand",
+    "started": "2026-12-08T01:45:32.511Z",
+    "finished": "2026-12-08T01:48:06.819Z",
+    "summary": {
+     "all_counted": {
+      "total": 36,
+      "pass": 36,
+      "fail": 0
+     },
+     "N": {
+      "total": 28,
+      "pass": 28,
+      "fail": 0
+     },
+     "G": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+     },
+     "D": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+     }
+    },
+    "results": [
+     {
+      "id": "L1",
+      "label": "N",
+      "ok": true,
+      "name": "08:10（外送 11:00、外帶 15:50 都未開始，今天仍有營業時段）→「🟡 即將營業」，圖示與文字同時呈現、aria-label 含文字",
+      "detail": "{\"c\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":490,\"state\":\"soon\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"upcoming\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"not_started\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00 起可配送\"}}"
+     },
+     {
+      "id": "L2",
+      "label": "N",
+      "ok": true,
+      "name": "11:30（外送已開始、外帶未開始）→ 整體「🟢 營業中」",
+      "detail": "{\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":690,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}"
+     },
+     {
+      "id": "L3",
+      "label": "N",
+      "ok": true,
+      "name": "22:30（外帶、外送今天都已結束）→「🔴 未營業」",
+      "detail": "{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":1350,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"ended\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"ended\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"cutoff\",\"dl\":\"cutoff\",\"toReason\":\"after_cutoff\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+     },
+     {
+      "id": "L4",
+      "label": "N",
+      "ok": true,
+      "name": "其中一種通路關閉：外送關閉 12:00 →🟡（外帶 15:50 才開始）；外帶關閉 12:00 →🟢（外送營業中）；兩種都關閉 12:00 →🔴",
+      "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"}}"
+     },
+     {
+      "id": "L5",
+      "label": "N",
+      "ok": true,
+      "name": "今日臨時休息（12:00，外送原本營業中）→🔴；解除今日臨時休息後恢復🟢",
+      "detail": "{\"a\":{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"closed\",\"start\":null,\"end\":null},\"delivery\":{\"state\":\"closed\",\"start\":null,\"end\":null}}},\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}},\"b\":{\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}}"
+     },
+     {
+      "id": "L6",
+      "label": "N",
+      "ok": true,
+      "name": "營業行事曆今日 18:30–23:00 覆蓋每週排程：17:00 →🟡（每週外送 11:00–22:00 不再適用）、19:00 →🟢、22:30 →🟢；同時啟用今日臨時休息 →🔴（休息優先）；解除後恢復🟢",
+      "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"d\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"e\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":1020,\"state\":\"soon\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"18:30\",\"end\":\"23:00\"},\"delivery\":{\"state\":\"upcoming\",\"start\":\"18:30\",\"end\":\"23:00\"}}}}"
+     },
+     {
+      "id": "L7",
+      "label": "N",
+      "ok": true,
+      "name": "每週營業時間空白、只有營業行事曆（今日 18:30–23:00）：12:00 →🟡、19:00 →🟢、23:30 →🔴",
+      "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"}}"
+     },
+     {
+      "id": "L8",
+      "label": "N",
+      "ok": true,
+      "name": "外帶、外送全域關閉，但營業行事曆今日例外開放 18:30–23:00：19:00 →🟢；17:00 →🟡",
+      "detail": "{\"a\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"b\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"}}"
+     },
+     {
+      "id": "L9",
+      "label": "N",
+      "ok": true,
+      "name": "同一營業時間條件（16:00，兩通路都在營業時段內）：預訂截止 開／關 × 允許預購 開／關 四種組合燈號都是🟢；預訂截止開啟時今日送單仍被擋（接單規則不變）",
+      "detail": "[{\"cut\":false,\"nd\":true,\"chip\":\"🟢營業中\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":false,\"nd\":false,\"chip\":\"🟢營業中\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":true,\"nd\":true,\"chip\":\"🟢營業中\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]},{\"cut\":true,\"nd\":false,\"chip\":\"🟢營業中\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]}]"
+     },
+     {
+      "id": "L10",
+      "label": "N",
+      "ok": true,
+      "name": "今天臨時休息但允許預購未來日期 →🔴（不因可預購而顯示營業中）；取餐摘要仍說明可預約日期",
+      "detail": "{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":960,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"closed\",\"start\":null,\"end\":null},\"delivery\":{\"state\":\"closed\",\"start\":null,\"end\":null}}},\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+     },
+     {
+      "id": "L11",
+      "label": "N",
+      "ok": true,
+      "name": "開始邊界：10:59:50 開頁為🟡，跨過 11:00:00 後自動變🟢；結束邊界：22:00:50 為🟢，跨過 22:01:00 後自動變🔴（與後端「結束分鐘之後才算結束」一致）；邊界切換不另外讀取 /api/line-shop",
+      "detail": "{\"a0\":\"🟡即將營業\",\"a1\":\"🟢營業中\",\"aReq\":0,\"b0\":\"🟢營業中\",\"b1\":\"🔴未營業\",\"bReq\":0}"
+     },
+     {
+      "id": "L12",
+      "label": "N",
+      "ok": true,
+      "name": "後端唯讀判斷與既有時間規則一致：同一排程 11:00–22:00 在 10:59／11:00／22:00／22:01 為 upcoming／open／open／ended，與 resolveFulfillmentState() 的 not_started／open／open／cutoff 邊界相同；今日臨時最後接單時間（todayCutoff 20:00）不改變燈號",
+      "detail": "{\"bl\":[\"upcoming\",\"open\",\"open\",\"ended\"],\"fs2\":[\"not_started\",\"open\",\"open\",\"cutoff\"],\"withTodayCutoff\":\"open\",\"fsTodayCutoff\":\"cutoff\",\"hol\":\"closed\"}"
+     },
+     {
+      "id": "L13",
+      "label": "N",
+      "ok": true,
+      "name": "回到前景：10:30 開頁🟡 → 時鐘移到 11:30、觸發 visibilitychange → 經既有單一刷新入口更新為🟢（只讀 /api/line-shop 一次）",
+      "detail": "{\"a\":\"🟡即將營業\",\"b\":\"🟢營業中\",\"shopReqs\":1}"
+     },
+     {
+      "id": "L14",
+      "label": "N",
+      "ok": true,
+      "name": "跨日：12/7（一）23:59:52 開頁🔴（今日都已結束）→ 過 00:00 後自動重新讀取店家狀態（一次）→ 12/8 尚未開始為🟡，business_light.date 改為 12/8",
+      "detail": "{\"a\":\"🔴未營業\",\"b\":\"🟡即將營業\",\"shopReqs\":1,\"date\":\"2026-12-08\"}"
+     },
+     {
+      "id": "L15",
+      "label": "G",
+      "ok": true,
+      "name": "點「外送／外帶」查看資訊：頁首狀態文字不變；購物車取餐方式、日期、時段、地址、份數與保存資料都不變",
+      "detail": "{\"s0\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s1\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s2\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"c\":[\"🟢營業中\",\"🟢營業中\",\"🟢營業中\"]}"
+     },
+     {
+      "id": "L16",
+      "label": "N",
+      "ok": true,
+      "name": "窄螢幕 320px 與放大文字（390px＋縮放 130%）：燈號圖示與文字完整顯示、不截斷、不超出畫面、不與店名重疊",
+      "detail": "{\"a\":{\"text\":\"🟢營業中\",\"w\":72,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false},\"b\":{\"text\":\"🟢營業中\",\"w\":93,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false}}"
+     },
+     {
+      "id": "L17",
+      "label": "G",
+      "ok": true,
+      "name": "既有取餐摘要與商品標示維持（16:00、外帶外送預訂截止提前 1 天已過）：商品只顯示「🟢 可預購」，取餐摘要寫「最早可預約」",
+      "detail": "{\"row\":\"🟢可預購\",\"sum\":\"最早可預約：12/9（三） 11:00\"}"
+     },
+     {
+      "id": "L18",
+      "label": "D",
+      "ok": true,
+      "name": "開啟量測（390px、12:00、無購物車；各 3 次）：頁面請求數、/api/line-shop 次數、第一張商品卡出現時間",
+      "detail": "[{\"firstMs\":239,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":228,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":269,\"requests\":23,\"shop\":1,\"menu\":1}]"
+     },
+     {
+      "id": "S1",
+      "label": "N",
+      "ok": true,
+      "name": "未設定宅配專用圖的商品：預設選「沿用商品管理圖片」，預覽為商品管理主圖並標示「商品管理」",
+      "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"宅配頁跟隨「商品管理」的主圖；之後主圖更換，宅配頁會一起更新。\",\"preview\":\"/uploads/store_001-1796702400050-6p96vw.png\",\"noimg\":false,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false}"
+     },
+     {
+      "id": "S2",
+      "label": "G",
+      "ok": true,
+      "name": "沿用語意（後端）：宅配 API 圖片＝商品管理主圖；商品管理換圖後宅配跟著更新（不回退 LINE 外帶／外送專用圖）",
+      "detail": "{\"a\":\"/uploads/store_001-1796702400050-6p96vw.png\",\"b\":\"/uploads/store_001-1796702400054-ipwh9p.png\",\"c\":\"/uploads/store_001-1796702400050-6p96vw.png\"}"
+     },
+     {
+      "id": "S3",
+      "label": "N",
+      "ok": true,
+      "name": "主圖更新後重新開啟設定：沿用狀態的預覽跟著顯示新的商品管理圖片",
+      "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"宅配頁跟隨「商品管理」的主圖；之後主圖更換，宅配頁會一起更新。\",\"preview\":\"/uploads/store_001-1796702400054-ipwh9p.png\",\"noimg\":false,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false}"
+     },
+     {
+      "id": "S4",
+      "label": "N",
+      "ok": true,
+      "name": "選「使用宅配專用圖片」→ 選檔上傳：上傳中／成功提示、預覽與「宅配專用」標示；儲存前資料庫不變；儲存後 shipping_image_url 為上傳網址，圖片可讀取",
+      "detail": "{\"m0\":[true,\"請上傳圖片或貼上圖片網址。\"],\"mid\":[\"上傳中…\",true,true],\"m1\":{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":true,\"url\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"label\":\"目前預覽：宅配專用圖片\",\"note\":\"只用於冷藏宅配頁；不影響 POS、LINE 外帶／外送與商品管理圖片。\",\"preview\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"noimg\":false,\"hint\":\"✅ 上傳成功，已設為宅配專用圖片（按「儲存宅配設定」後生效）。\",\"hintKind\":\"ok\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false},\"before\":\"\",\"after\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"st\":200}"
+     },
+     {
+      "id": "S5",
+      "label": "N",
+      "ok": true,
+      "name": "儲存後重新開啟設定、宅配列表、顧客宅配頁商品卡與詳情：都顯示宅配專用圖與正確來源",
+      "detail": "{\"m\":[true,\"/uploads/store_001-1796702406403-t34ypj.png\",\"目前預覽：宅配專用圖片\"],\"li\":{\"src\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"tag\":\"custom\"},\"cs\":{\"cardImg\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"detailImg\":\"/uploads/store_001-1796702406403-t34ypj.png\"}}"
+     },
+     {
+      "id": "S6",
+      "label": "G",
+      "ok": true,
+      "name": "宅配專用圖不影響 POS／LINE：商品管理 image 與 line_image_url 不變，LINE 菜單回傳的圖片欄位不變，其他商品不受影響",
+      "detail": "{\"image\":\"/uploads/store_001-1796702400050-6p96vw.png\",\"line\":\"/uploads/line-only-not-exist.png\",\"menu\":{\"image\":\"/uploads/store_001-1796702400050-6p96vw.png\",\"line_image_url\":\"/uploads/line-only-not-exist.png\"},\"p3\":[\"/uploads/store_001-1796702400050-6p96vw.png\",\"\"],\"sh3\":\"/uploads/store_001-1796702400050-6p96vw.png\"}"
+     },
+     {
+      "id": "S7",
+      "label": "N",
+      "ok": true,
+      "name": "替換圖片：重新上傳另一張 → 預覽更新 → 儲存後宅配改用新圖；舊上傳檔仍可讀取（不刪檔）",
+      "detail": "{\"m\":[\"/uploads/store_001-1796702413456-a5zsl4.png\",\"/uploads/store_001-1796702413456-a5zsl4.png\"],\"saved\":\"/uploads/store_001-1796702413456-a5zsl4.png\",\"oldSt\":200}"
+     },
+     {
+      "id": "S8",
+      "label": "N",
+      "ok": true,
+      "name": "「恢復沿用商品圖片」：清除專用設定、預覽改回商品管理圖並標示來源；儲存後 shipping_image_url 為空、宅配顧客頁顯示主圖；主圖與已上傳的檔案都沒有被刪除",
+      "detail": "{\"m\":[true,\"/uploads/store_001-1796702400050-6p96vw.png\",\"目前預覽：商品管理圖片\"],\"beforeSave\":\"/uploads/store_001-1796702413456-a5zsl4.png\",\"after\":\"\",\"cs\":{\"cardImg\":\"/uploads/store_001-1796702400050-6p96vw.png\",\"detailImg\":\"/uploads/store_001-1796702400050-6p96vw.png\"},\"st\":[200,200,200]}"
+     },
+     {
+      "id": "S9",
+      "label": "N",
+      "ok": true,
+      "name": "既有宅配圖片網址（升級前由舊介面設定）：開啟時辨識為「宅配專用」並保留原值；只改其他欄位（規格）儲存後原網址不變",
+      "detail": "{\"m\":[true,\"https://example.invalid/legacy-ship.png\",\"目前預覽：宅配專用圖片\"],\"saved\":[\"https://example.invalid/legacy-ship.png\",\"300g 測試規格\"]}"
+     },
+     {
+      "id": "S10",
+      "label": "N",
+      "ok": true,
+      "name": "商品管理沒有主圖：沿用時顯示「無圖片」與說明，不借用其他商品的圖片；宅配 API 圖片為空",
+      "detail": "{\"m\":{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"商品管理尚未設定圖片，宅配頁會顯示預設圖示（📦）。\",\"preview\":\"\",\"noimg\":true,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false},\"img\":\"\"}"
+     },
+     {
+      "id": "S11",
+      "label": "N",
+      "ok": true,
+      "name": "選「使用宅配專用圖片」但沒有任何圖片就儲存：清楚提示、不送出儲存、不切回沿用、資料庫不變",
+      "detail": "{\"hint\":\"已選「使用宅配專用圖片」但尚未設定圖片：請上傳或貼上網址，或改回「沿用商品管理圖片」。尚未儲存。\",\"custom\":true,\"patches\":0,\"db\":\"\"}"
+     },
+     {
+      "id": "S12",
+      "label": "N",
+      "ok": true,
+      "name": "上傳失敗（伺服器 500）、不支援格式（.txt）、過大檔案（4.5MB，前端擋下）、超過傳輸上限（3.9MB，伺服器 413）：各有清楚提示；原專用圖設定保留、資料庫不變",
+      "detail": "{\"f1\":\"上傳失敗：測試用伺服器錯誤。原設定未變更。\",\"f2\":[\"不支援的圖片格式，請使用 PNG、JPG、WebP 或 GIF。原設定未變更。\",0],\"f3\":[\"圖片檔案過大（4.5MB，上限 4MB）。原設定未變更。\",0],\"f4\":\"上傳失敗：檔案過大，目前最多接受 5MB。原設定未變更。\",\"url\":[\"/uploads/store_001-1796702406403-t34ypj.png\",\"/uploads/store_001-1796702406403-t34ypj.png\",\"/uploads/store_001-1796702406403-t34ypj.png\",\"/uploads/store_001-1796702406403-t34ypj.png\"],\"db\":\"/uploads/store_001-1796702406403-t34ypj.png\"}"
+     },
+     {
+      "id": "S13",
+      "label": "G",
+      "ok": true,
+      "name": "後端既有上傳限制：不支援的圖片類型（image/bmp）回 400，不寫檔",
+      "detail": "[400,\"不支援的圖片格式：image/bmp\"]"
+     },
+     {
+      "id": "S14",
+      "label": "N",
+      "ok": true,
+      "name": "上傳新圖後按「取消」：商品設定不變；重開仍是原本儲存的狀態",
+      "detail": "{\"uploaded\":\"/uploads/store_001-1796702429103-agmq3c.png\",\"db\":\"/uploads/store_001-1796702406403-t34ypj.png\",\"reopen\":\"/uploads/store_001-1796702406403-t34ypj.png\"}"
+     },
+     {
+      "id": "S15",
+      "label": "N",
+      "ok": true,
+      "name": "重複操作：連點兩次儲存只送出一次；上傳中再點選檔按鈕不會重複上傳；同一檔案連續選兩次都能上傳",
+      "detail": "{\"nSave\":1,\"second\":\"no-chooser\",\"nUp1\":1,\"nUp2\":2,\"urls\":[\"/uploads/store_001-1796702435215-fzz11w.png\",\"/uploads/store_001-1796702435603-hhjaqa.png\"],\"t3\":true}"
+     },
+     {
+      "id": "S16",
+      "label": "N",
+      "ok": true,
+      "name": "晚到回應不污染：A 上傳中關閉後開 B，A 的上傳結果不寫進 B；同商品關閉重開，舊上傳結果不覆蓋；A 的商品讀取晚到不覆蓋 B；換店別後的上傳結果被丟棄；全程沒有送出儲存",
+      "detail": "{\"a\":[\"測試鳳爪 （飯類）\",true,\"\",\"\"],\"b\":[\"/uploads/store_001-1796702406403-t34ypj.png\",\"\"],\"c\":[\"測試鳳爪 （飯類）\",true,\"\"],\"d\":[\"/uploads/store_001-1796702406403-t34ypj.png\",\"上傳中…\"],\"patches\":0,\"db\":[\"/uploads/store_001-1796702406403-t34ypj.png\",\"\"]}"
+     },
+     {
+      "id": "S17",
+      "label": "G",
+      "ok": true,
+      "name": "既有宅配設定欄位（名稱、售價、規格、排序、描述、加購、共用份數）照常讀取與儲存",
+      "detail": "{\"v\":[\"宅配鳳爪\",\"199\",\"1kg\",\"3\",\"冷藏\",true,false],\"saved\":[\"宅配鳳爪\",\"2kg\",1,0]}"
+     },
+     {
+      "id": "S18",
+      "label": "G",
+      "ok": true,
+      "name": "後台頁面沒有 JavaScript 錯誤",
+      "detail": "[]"
+     },
+     {
+      "id": "Z1",
+      "label": "G",
+      "ok": true,
+      "name": "顧客頁沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+      "detail": "{\"errs\":[],\"real\":0}"
+     }
+    ],
+    "measure": {
+     "open": [
+      {
+       "firstMs": 239,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      },
+      {
+       "firstMs": 228,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      },
+      {
+       "firstMs": 269,
+       "requests": 23,
+       "shop": 1,
+       "menu": 1
+      }
+     ]
+    }
+   },
+   "base_time": [
+    "2026-12-08T09:37:52+08:00",
+    "2026-12-08T09:41:48+08:00"
+   ],
+   "cand_time": [
+    "2026-12-08T09:45:32+08:00",
+    "2026-12-08T09:48:06+08:00"
+   ]
+  },
+  "data_preservation_final": {
+   "base": "/home/claude/w/baserun",
+   "cand": "/home/claude/w/cand",
+   "started": "2026-12-08T01:48:06.886Z",
+   "finished": "2026-12-08T01:48:19.652Z",
+   "summary": {
+    "total": 7,
+    "pass": 7,
+    "fail": 0
+   },
+   "results": [
+    {
+     "id": "A1",
+     "label": "G",
+     "ok": true,
+     "name": "升級（R3 → 候選，同一資料庫）：商品（含 image／line_image_url／shipping_image_url）、設定、營業行事曆逐列不變；既有宅配專用圖保留、沿用商品回傳主圖、沒有主圖的回傳空值",
+     "detail": "{\"diff\":[],\"i0\":{\"701\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"702\":\"/uploads/store_001-1796702403177-be1455.png\",\"703\":\"\"},\"i1\":{\"701\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"702\":\"/uploads/store_001-1796702403177-be1455.png\",\"703\":\"\"},\"img\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":11,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":12,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":201,\"image\":\"/uploads/a.jpg\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":202,\"image\":\"\",\"line_image_url\":\"/uploads/b.jpg\",\"shipping_image_url\":\"\"},{\"id\":203,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":701,\"image\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":702,\"image\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"/uploads/store_001-1796702403177-be1455.png\"},{\"id\":703,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"}]}"
+    },
+    {
+     "id": "A1f",
+     "label": "G",
+     "ok": true,
+     "name": "依部署指引保留 public/uploads/ 後，升級前上傳的主圖與宅配圖網址仍可讀取（200）",
+     "detail": "[200,200]"
+    },
+    {
+     "id": "A1r",
+     "label": "D",
+     "ok": true,
+     "name": "風險佐證：若換程式目錄時沒有保留 public/uploads/，同一網址拿不到圖片（伺服器回傳後台首頁 HTML，顧客頁顯示破圖；圖片檔不在資料庫內，與本輪修改無關）",
+     "detail": "{\"candHadBefore\":[false,false],\"statusBeforeCopy\":[\"html-fallback\",\"html-fallback\"]}"
+    },
+    {
+     "id": "A1s",
+     "label": "G",
+     "ok": true,
+     "name": "升級後 /api/line-shop 正常；候選版附帶唯讀 business_light（不改既有欄位）",
+     "detail": "{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"20:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"21:00\"}}}"
+    },
+    {
+     "id": "A2",
+     "label": "G",
+     "ok": true,
+     "name": "回退（候選 → R3）：候選寫入的資料逐列不變；R3 宅配頁照樣顯示（專用圖／沿用主圖），圖片可讀取",
+     "detail": "{\"diff\":[],\"i2\":{\"701\":\"/uploads/store_001-1796702405951-1z4zm0.png\",\"702\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"703\":\"\"},\"i3\":{\"701\":\"/uploads/store_001-1796702405951-1z4zm0.png\",\"702\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"703\":\"\"},\"f3\":200}"
+    },
+    {
+     "id": "A3",
+     "label": "G",
+     "ok": true,
+     "name": "再升級候選：資料逐列不變，宅配圖片來源與回退時相同",
+     "detail": "{\"diff\":[],\"i4\":{\"701\":\"/uploads/store_001-1796702405951-1z4zm0.png\",\"702\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"703\":\"\"}}"
+    },
+    {
+     "id": "B1",
+     "label": "G",
+     "ok": true,
+     "name": "MBV2 完整搬家（取代）到空資料庫：主圖、LINE 圖、宅配圖片網址（含沿用＝空值）原樣保留；宅配顧客 API 圖片來源與來源店相同",
+     "detail": "{\"st\":\"done\",\"err\":null,\"src\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":11,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":12,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":201,\"image\":\"/uploads/a.jpg\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":202,\"image\":\"\",\"line_image_url\":\"/uploads/b.jpg\",\"shipping_image_url\":\"\"},{\"id\":203,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":701,\"image\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"/uploads/store_001-1796702405951-1z4zm0.png\"},{\"id\":702,\"image\":\"/uploads/store_001-1796702403174-jzg5ao.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":703,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"}],\"dst\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "真實 LINE 呼叫 0",
+     "detail": "0"
+    }
+   ]
+  }
+ },
+ "acceptance_final": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js",
+  "script_sha256": "d491dacd166b8b34bcb9aaa5d2855e30a9d349c0b956f6a5e405790662cd28b9（兩樹相同）",
+  "base": {
+   "root": "/home/claude/w/baserun",
+   "started": "2026-12-08T03:56:53.060Z",
+   "finished": "2026-12-08T04:01:11.221Z",
+   "summary": {
+    "all_counted": {
+     "total": 41,
+     "pass": 9,
+     "fail": 32
+    },
+    "N": {
+     "total": 32,
+     "pass": 0,
+     "fail": 32
+    },
+    "G": {
+     "total": 9,
+     "pass": 9,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "L1",
+     "label": "N",
+     "ok": false,
+     "name": "08:10（外送 11:00、外帶 15:50 都未開始，今天仍有營業時段）→「🟡 即將營業」，圖示與文字同時呈現、aria-label 含文字",
+     "detail": "{\"c\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"not_started\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00 起可配送\"}}"
+    },
+    {
+     "id": "L2",
+     "label": "N",
+     "ok": false,
+     "name": "11:30（外送已開始、外帶未開始）→ 整體「🟢 營業中」",
+     "detail": "{\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}"
+    },
+    {
+     "id": "L3",
+     "label": "N",
+     "ok": false,
+     "name": "22:30（外帶、外送今天都已結束）→「🔴 未營業」",
+     "detail": "{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"cutoff\",\"dl\":\"cutoff\",\"toReason\":\"after_cutoff\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+    },
+    {
+     "id": "L4",
+     "label": "N",
+     "ok": false,
+     "name": "其中一種通路關閉：外送關閉 12:00 →🟡（外帶 15:50 才開始）；外帶關閉 12:00 →🟢（外送營業中）；兩種都關閉 12:00 →🔴",
+     "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+    },
+    {
+     "id": "L5",
+     "label": "N",
+     "ok": false,
+     "name": "今日臨時休息（12:00，外送原本營業中）→🔴；解除今日臨時休息後恢復🟢",
+     "detail": "{\"a\":{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}},\"b\":{\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"ctx\":{\"bl\":null,\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}}"
+    },
+    {
+     "id": "L6",
+     "label": "N",
+     "ok": false,
+     "name": "營業行事曆今日 18:30–23:00 覆蓋每週排程：17:00 →🟡（每週外送 11:00–22:00 不再適用）、19:00 →🟢、22:30 →🟢；同時啟用今日臨時休息 →🔴（休息優先）；解除後恢復🟢",
+     "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"d\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"e\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"bl\":null}"
+    },
+    {
+     "id": "L7",
+     "label": "N",
+     "ok": false,
+     "name": "每週營業時間空白、只有營業行事曆（今日 18:30–23:00）：12:00 →🟡、19:00 →🟢、23:30 →🔴",
+     "detail": "{\"a\":{\"text\":\"今日稍後可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+    },
+    {
+     "id": "L8",
+     "label": "N",
+     "ok": false,
+     "name": "外帶、外送全域關閉，但營業行事曆今日例外開放 18:30–23:00：19:00 →🟢；17:00 →🟡",
+     "detail": "{\"a\":{\"text\":\"今日可訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-open\"},\"b\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"}}"
+    },
+    {
+     "id": "L9",
+     "label": "N",
+     "ok": false,
+     "name": "同一營業時間條件（16:00，兩通路都在營業時段內）：預訂截止 開／關 × 允許預購 開／關 四種組合燈號都是🟢；預訂截止開啟時今日送單仍被擋（接單規則不變）",
+     "detail": "[{\"cut\":false,\"nd\":true,\"chip\":\"今日可訂\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":false,\"nd\":false,\"chip\":\"今日可訂\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":true,\"nd\":true,\"chip\":\"接受預訂\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]},{\"cut\":true,\"nd\":false,\"chip\":\"暫停接單\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]}]"
+    },
+    {
+     "id": "L10",
+     "label": "N",
+     "ok": false,
+     "name": "今天臨時休息但允許預購未來日期 →🔴（不因可預購而顯示營業中）；取餐摘要仍說明可預約日期",
+     "detail": "{\"c\":{\"text\":\"接受預訂\",\"biz\":\"\",\"hidden\":false,\"aria\":\"\",\"cls\":\"lo-chip lo-chip-pre\"},\"ctx\":{\"bl\":null,\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+    },
+    {
+     "id": "L11",
+     "label": "N",
+     "ok": false,
+     "name": "開始邊界：10:59:50 開頁為🟡，跨過 11:00:00 後自動變🟢；結束邊界：22:00:50 為🟢，跨過 22:01:00 後自動變🔴（與後端「結束分鐘之後才算結束」一致）；邊界切換不另外讀取 /api/line-shop",
+     "detail": "{\"a0\":\"今日稍後可訂\",\"a1\":\"今日稍後可訂\",\"aReq\":0,\"b0\":\"今日可訂\",\"b1\":\"今日可訂\",\"bReq\":0}"
+    },
+    {
+     "id": "L12",
+     "label": "N",
+     "ok": false,
+     "name": "後端唯讀判斷與既有時間規則一致：同一排程 11:00–22:00 在 10:59／11:00／22:00／22:01 為 upcoming／open／open／ended，與 resolveFulfillmentState() 的 not_started／open／open／cutoff 邊界相同；今日臨時最後接單時間（todayCutoff 20:00）不改變燈號",
+     "detail": "resolveBusinessHoursState 不存在"
+    },
+    {
+     "id": "L13",
+     "label": "N",
+     "ok": false,
+     "name": "回到前景：10:30 開頁🟡 → 時鐘移到 11:30、觸發 visibilitychange → 經既有單一刷新入口更新為🟢（只讀 /api/line-shop 一次）",
+     "detail": "{\"a\":\"今日稍後可訂\",\"b\":\"今日可訂\",\"shopReqs\":1}"
+    },
+    {
+     "id": "L14",
+     "label": "N",
+     "ok": false,
+     "name": "跨日：12/7（一）23:59:52 開頁🔴（今日都已結束）→ 過 00:00 後自動重新讀取店家狀態（一次）→ 12/8 尚未開始為🟡，business_light.date 改為 12/8",
+     "detail": "{\"a\":\"接受預訂\",\"b\":\"接受預訂\",\"shopReqs\":0,\"date\":null}"
+    },
+    {
+     "id": "L15",
+     "label": "G",
+     "ok": true,
+     "name": "點「外送／外帶」查看資訊：頁首狀態文字不變；購物車取餐方式、日期、時段、地址、份數與保存資料都不變",
+     "detail": "{\"s0\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s1\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s2\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"c\":[\"今日可訂\",\"今日可訂\",\"今日可訂\"]}"
+    },
+    {
+     "id": "L16",
+     "label": "N",
+     "ok": false,
+     "name": "窄螢幕 320px 與放大文字（390px＋縮放 130%）：燈號圖示與文字完整顯示、不截斷、不超出畫面、不與店名重疊",
+     "detail": "{\"a\":{\"text\":\"今日可訂\",\"w\":68,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false},\"b\":{\"text\":\"今日可訂\",\"w\":88,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false}}"
+    },
+    {
+     "id": "L17",
+     "label": "G",
+     "ok": true,
+     "name": "既有取餐摘要與商品標示維持（16:00、外帶外送預訂截止提前 1 天已過）：商品只顯示「🟢 可預購」，取餐摘要寫「最早可預約」",
+     "detail": "{\"row\":\"🟢可預購\",\"sum\":\"最早可預約：12/9（三） 11:00\"}"
+    },
+    {
+     "id": "L18",
+     "label": "D",
+     "ok": true,
+     "name": "開啟量測（390px、12:00、無購物車；各 3 次）：頁面請求數、/api/line-shop 次數、第一張商品卡出現時間",
+     "detail": "[{\"firstMs\":219,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":254,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":211,\"requests\":23,\"shop\":1,\"menu\":1}]"
+    },
+    {
+     "id": "S1",
+     "label": "N",
+     "ok": false,
+     "name": "未設定宅配專用圖的商品：預設選「沿用商品管理圖片」，預覽為商品管理主圖並標示「商品管理」",
+     "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null}"
+    },
+    {
+     "id": "S2",
+     "label": "G",
+     "ok": true,
+     "name": "沿用語意（後端）：宅配 API 圖片＝商品管理主圖；商品管理換圖後宅配跟著更新（不回退 LINE 外帶／外送專用圖）",
+     "detail": "{\"a\":\"/uploads/store_001-1796702400049-5un880.png\",\"b\":\"/uploads/store_001-1796702400090-1g0kej.png\",\"c\":\"/uploads/store_001-1796702400049-5un880.png\"}"
+    },
+    {
+     "id": "S3",
+     "label": "N",
+     "ok": false,
+     "name": "主圖更新後重新開啟設定：沿用狀態的預覽跟著顯示新的商品管理圖片",
+     "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null}"
+    },
+    {
+     "id": "S4",
+     "label": "N",
+     "ok": false,
+     "name": "選「使用宅配專用圖片」→ 選檔上傳：上傳中／成功提示、預覽與「宅配專用」標示；儲存前資料庫不變；儲存後 shipping_image_url 為上傳網址，圖片可讀取（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgSrcCustom')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:434:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+    },
+    {
+     "id": "S5",
+     "label": "N",
+     "ok": false,
+     "name": "儲存後重新開啟設定、宅配列表、顧客宅配頁商品卡與詳情：都顯示宅配專用圖與正確來源",
+     "detail": "{\"m\":[false,\"\",\"\"],\"li\":{\"src\":\"/uploads/store_001-1796702400049-5un880.png\",\"tag\":\"\"},\"cs\":{\"cardImg\":\"/uploads/store_001-1796702400049-5un880.png\",\"detailImg\":\"/uploads/store_001-1796702400049-5un880.png\"}}"
+    },
+    {
+     "id": "S6",
+     "label": "G",
+     "ok": true,
+     "name": "宅配專用圖不影響 POS／LINE：商品管理 image 與 line_image_url 不變，LINE 菜單回傳的圖片欄位不變，其他商品不受影響",
+     "detail": "{\"image\":\"/uploads/store_001-1796702400049-5un880.png\",\"line\":\"/uploads/line-only-not-exist.png\",\"menu\":{\"image\":\"/uploads/store_001-1796702400049-5un880.png\",\"line_image_url\":\"/uploads/line-only-not-exist.png\"},\"p3\":[\"/uploads/store_001-1796702400049-5un880.png\",\"\"],\"sh3\":\"/uploads/store_001-1796702400049-5un880.png\"}"
+    },
+    {
+     "id": "S7",
+     "label": "N",
+     "ok": false,
+     "name": "替換圖片：重新上傳另一張 → 預覽更新 → 儲存後宅配改用新圖；舊上傳檔仍可讀取（不刪檔）（例外）",
+     "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:390:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:461:33"
+    },
+    {
+     "id": "S8",
+     "label": "N",
+     "ok": false,
+     "name": "「恢復沿用商品圖片」：清除專用設定、預覽改回商品管理圖並標示來源；儲存後 shipping_image_url 為空、宅配顧客頁顯示主圖；主圖與已上傳的檔案都沒有被刪除（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgRestoreBtn')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:467:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+    },
+    {
+     "id": "S9",
+     "label": "N",
+     "ok": false,
+     "name": "既有宅配圖片網址（升級前由舊介面設定）：開啟時辨識為「宅配專用」並保留原值；只改其他欄位（規格）儲存後原網址不變",
+     "detail": "{\"m\":[false,\"https://example.invalid/legacy-ship.png\",\"\"],\"saved\":[\"https://example.invalid/legacy-ship.png\",\"300g 測試規格\"]}"
+    },
+    {
+     "id": "S10",
+     "label": "N",
+     "ok": false,
+     "name": "商品管理沒有主圖：沿用時顯示「無圖片」與說明，不借用其他商品的圖片；宅配 API 圖片為空",
+     "detail": "{\"m\":{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"inherit\":false,\"custom\":false,\"url\":\"\",\"label\":\"\",\"note\":\"\",\"preview\":\"\",\"noimg\":null,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":null,\"pickDisabled\":null},\"img\":\"\"}"
+    },
+    {
+     "id": "S11",
+     "label": "N",
+     "ok": false,
+     "name": "選「使用宅配專用圖片」但沒有任何圖片就儲存：清楚提示、不送出儲存、不切回沿用、資料庫不變（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#shipImgSrcCustom')\u001b[22m |  |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:489:36 |     at async step (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:49:19)"
+    },
+    {
+     "id": "S12",
+     "label": "N",
+     "ok": false,
+     "name": "上傳失敗（伺服器 500）、不支援格式（.txt）、過大檔案（4.5MB，前端擋下）、超過傳輸上限（3.9MB，伺服器 413）：各有清楚提示；原專用圖設定保留、資料庫不變（例外）",
+     "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:390:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:498:62"
+    },
+    {
+     "id": "S13",
+     "label": "G",
+     "ok": true,
+     "name": "後端既有上傳限制：不支援的圖片類型（image/bmp）回 400，不寫檔",
+     "detail": "[400,\"不支援的圖片格式：image/bmp\"]"
+    },
+    {
+     "id": "S14",
+     "label": "N",
+     "ok": false,
+     "name": "上傳新圖後按「取消」：商品設定不變；重開仍是原本儲存的狀態（例外）",
+     "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:390:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:511:33"
+    },
+    {
+     "id": "S15",
+     "label": "N",
+     "ok": false,
+     "name": "重複操作：連點兩次儲存只送出一次；上傳中再點選檔按鈕不會重複上傳；同一檔案連續選兩次都能上傳（例外）",
+     "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:390:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:518:72"
+    },
+    {
+     "id": "S16",
+     "label": "N",
+     "ok": false,
+     "name": "晚到回應不污染：A 上傳中關閉後開 B，A 的上傳結果不寫進 B；同商品關閉重開，舊上傳結果不覆蓋；A 的商品讀取晚到不覆蓋 B；換店別後的上傳結果被丟棄；全程沒有送出儲存（例外）",
+     "detail": "page.waitForEvent: Timeout 4000ms exceeded while waiting for event \"filechooser\" | =========================== logs =========================== | waiting for event \"filechooser\" | ============================================================ |     at chooseFile (/home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:390:42) |     at /home/claude/w/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js:529:51"
+    },
+    {
+     "id": "S19",
+     "label": "N",
+     "ok": false,
+     "name": "載入後店別切換，再按舊編輯的儲存：不送出（0 次 PATCH）、視窗不關、提示編輯已失效、不顯示儲存提示、不刷新列表、資料庫不變",
+     "detail": "{\"patches\":1,\"open\":false,\"hint\":\"\",\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"spec\":\"S19-不應寫入\"}"
+    },
+    {
+     "id": "S20",
+     "label": "N",
+     "ok": false,
+     "name": "按儲存後回應暫停 → 店別切換 → 放行成功回應：不關視窗、不顯示成功提示、不在新店別上下文刷新列表（已送出的儲存可能已在伺服器完成）",
+     "detail": "{\"patches\":1,\"open\":false,\"hint\":\"\",\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"serverSpecAfter\":\"S20-已送出\"}"
+    },
+    {
+     "id": "S21",
+     "label": "N",
+     "ok": false,
+     "name": "舊商品按儲存（回應暫停）→ 關閉並開啟另一商品 → 放行舊成功回應：新視窗維持開啟且不忙碌、內容是新商品、沒有舊成功提示、沒有列表刷新",
+     "detail": "{\"open\":false,\"name\":\"\",\"saveDisabled\":null,\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]}}"
+    },
+    {
+     "id": "S22",
+     "label": "N",
+     "ok": false,
+     "name": "舊的失敗回應（500）與例外（連線中斷）晚到：新編輯不顯示錯誤提示、不改忙碌狀態、不刷新列表",
+     "detail": "[{\"fail\":\"500\",\"open\":true,\"saveDisabled\":null,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[\"測試用儲存失敗\"]}},{\"fail\":\"abort\",\"open\":true,\"saveDisabled\":null,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[\"網路錯誤\"]}}]"
+    },
+    {
+     "id": "S23",
+     "label": "G",
+     "ok": true,
+     "name": "正常儲存（同一編輯、同店別）：顯示成功提示、關閉視窗、刷新列表；失敗回應時顯示錯誤並保留視窗",
+     "detail": "{\"ok1\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"m1open\":false,\"spec\":\"S23\",\"fx2\":{\"line\":0,\"prod\":0,\"toasts\":[\"測試用儲存失敗\"]},\"m2open\":true}"
+    },
+    {
+     "id": "S17",
+     "label": "G",
+     "ok": true,
+     "name": "既有宅配設定欄位（名稱、售價、規格、排序、描述、加購、共用份數）照常讀取與儲存",
+     "detail": "{\"v\":[\"宅配鳳爪\",\"199\",\"1kg\",\"3\",\"冷藏\",true,false],\"saved\":[\"宅配鳳爪\",\"2kg\",1,0]}"
+    },
+    {
+     "id": "S18",
+     "label": "G",
+     "ok": true,
+     "name": "後台頁面沒有 JavaScript 錯誤",
+     "detail": "[]"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "顧客頁沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ],
+   "measure": {
+    "open": [
+     {
+      "firstMs": 219,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     },
+     {
+      "firstMs": 254,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     },
+     {
+      "firstMs": 211,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     }
+    ]
+   }
+  },
+  "cand": {
+   "root": "/home/claude/w/cand",
+   "started": "2026-12-08T04:01:11.517Z",
+   "finished": "2026-12-08T04:04:11.200Z",
+   "summary": {
+    "all_counted": {
+     "total": 41,
+     "pass": 41,
+     "fail": 0
+    },
+    "N": {
+     "total": 32,
+     "pass": 32,
+     "fail": 0
+    },
+    "G": {
+     "total": 9,
+     "pass": 9,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "L1",
+     "label": "N",
+     "ok": true,
+     "name": "08:10（外送 11:00、外帶 15:50 都未開始，今天仍有營業時段）→「🟡 即將營業」，圖示與文字同時呈現、aria-label 含文字",
+     "detail": "{\"c\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":490,\"state\":\"soon\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"upcoming\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"not_started\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00 起可配送\"}}"
+    },
+    {
+     "id": "L2",
+     "label": "N",
+     "ok": true,
+     "name": "11:30（外送已開始、外帶未開始）→ 整體「🟢 營業中」",
+     "detail": "{\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":690,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}"
+    },
+    {
+     "id": "L3",
+     "label": "N",
+     "ok": true,
+     "name": "22:30（外帶、外送今天都已結束）→「🔴 未營業」",
+     "detail": "{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":1350,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"ended\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"ended\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"cutoff\",\"dl\":\"cutoff\",\"toReason\":\"after_cutoff\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+    },
+    {
+     "id": "L4",
+     "label": "N",
+     "ok": true,
+     "name": "其中一種通路關閉：外送關閉 12:00 →🟡（外帶 15:50 才開始）；外帶關閉 12:00 →🟢（外送營業中）；兩種都關閉 12:00 →🔴",
+     "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"}}"
+    },
+    {
+     "id": "L5",
+     "label": "N",
+     "ok": true,
+     "name": "今日臨時休息（12:00，外送原本營業中）→🔴；解除今日臨時休息後恢復🟢",
+     "detail": "{\"a\":{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"closed\",\"start\":null,\"end\":null},\"delivery\":{\"state\":\"closed\",\"start\":null,\"end\":null}}},\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}},\"b\":{\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"15:50\",\"end\":\"22:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"22:00\"}}},\"to\":\"not_started\",\"dl\":\"open\",\"toReason\":\"before_start\",\"canNowTo\":false,\"canNowDl\":true,\"preTo\":true,\"preDl\":true,\"sum\":\"今日 11:00–22:00\"}}}"
+    },
+    {
+     "id": "L6",
+     "label": "N",
+     "ok": true,
+     "name": "營業行事曆今日 18:30–23:00 覆蓋每週排程：17:00 →🟡（每週外送 11:00–22:00 不再適用）、19:00 →🟢、22:30 →🟢；同時啟用今日臨時休息 →🔴（休息優先）；解除後恢復🟢",
+     "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"d\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"e\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":1020,\"state\":\"soon\",\"modes\":{\"takeout\":{\"state\":\"upcoming\",\"start\":\"18:30\",\"end\":\"23:00\"},\"delivery\":{\"state\":\"upcoming\",\"start\":\"18:30\",\"end\":\"23:00\"}}}}"
+    },
+    {
+     "id": "L7",
+     "label": "N",
+     "ok": true,
+     "name": "每週營業時間空白、只有營業行事曆（今日 18:30–23:00）：12:00 →🟡、19:00 →🟢、23:30 →🔴",
+     "detail": "{\"a\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"},\"b\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"}}"
+    },
+    {
+     "id": "L8",
+     "label": "N",
+     "ok": true,
+     "name": "外帶、外送全域關閉，但營業行事曆今日例外開放 18:30–23:00：19:00 →🟢；17:00 →🟡",
+     "detail": "{\"a\":{\"text\":\"🟢營業中\",\"biz\":\"open\",\"hidden\":false,\"aria\":\"營業狀態：營業中\",\"cls\":\"lo-chip lo-biz lo-biz-open\"},\"b\":{\"text\":\"🟡即將營業\",\"biz\":\"soon\",\"hidden\":false,\"aria\":\"營業狀態：即將營業\",\"cls\":\"lo-chip lo-biz lo-biz-soon\"}}"
+    },
+    {
+     "id": "L9",
+     "label": "N",
+     "ok": true,
+     "name": "同一營業時間條件（16:00，兩通路都在營業時段內）：預訂截止 開／關 × 允許預購 開／關 四種組合燈號都是🟢；預訂截止開啟時今日送單仍被擋（接單規則不變）",
+     "detail": "[{\"cut\":false,\"nd\":true,\"chip\":\"🟢營業中\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":false,\"nd\":false,\"chip\":\"🟢營業中\",\"to\":\"open\",\"toReason\":null,\"ord\":null},{\"cut\":true,\"nd\":true,\"chip\":\"🟢營業中\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]},{\"cut\":true,\"nd\":false,\"chip\":\"🟢營業中\",\"to\":\"cutoff\",\"toReason\":\"preorder_cutoff\",\"ord\":[403,\"preorder_cutoff_passed\"]}]"
+    },
+    {
+     "id": "L10",
+     "label": "N",
+     "ok": true,
+     "name": "今天臨時休息但允許預購未來日期 →🔴（不因可預購而顯示營業中）；取餐摘要仍說明可預約日期",
+     "detail": "{\"c\":{\"text\":\"🔴未營業\",\"biz\":\"closed\",\"hidden\":false,\"aria\":\"營業狀態：未營業\",\"cls\":\"lo-chip lo-biz lo-biz-closed\"},\"ctx\":{\"bl\":{\"date\":\"2026-12-08\",\"now_mins\":960,\"state\":\"closed\",\"modes\":{\"takeout\":{\"state\":\"closed\",\"start\":null,\"end\":null},\"delivery\":{\"state\":\"closed\",\"start\":null,\"end\":null}}},\"to\":\"holiday\",\"dl\":\"holiday\",\"toReason\":\"business_calendar_closed\",\"canNowTo\":false,\"canNowDl\":false,\"preTo\":true,\"preDl\":true,\"sum\":\"最早可預約：12/9（三） 11:00\"}}"
+    },
+    {
+     "id": "L11",
+     "label": "N",
+     "ok": true,
+     "name": "開始邊界：10:59:50 開頁為🟡，跨過 11:00:00 後自動變🟢；結束邊界：22:00:50 為🟢，跨過 22:01:00 後自動變🔴（與後端「結束分鐘之後才算結束」一致）；邊界切換不另外讀取 /api/line-shop",
+     "detail": "{\"a0\":\"🟡即將營業\",\"a1\":\"🟢營業中\",\"aReq\":0,\"b0\":\"🟢營業中\",\"b1\":\"🔴未營業\",\"bReq\":0}"
+    },
+    {
+     "id": "L12",
+     "label": "N",
+     "ok": true,
+     "name": "後端唯讀判斷與既有時間規則一致：同一排程 11:00–22:00 在 10:59／11:00／22:00／22:01 為 upcoming／open／open／ended，與 resolveFulfillmentState() 的 not_started／open／open／cutoff 邊界相同；今日臨時最後接單時間（todayCutoff 20:00）不改變燈號",
+     "detail": "{\"bl\":[\"upcoming\",\"open\",\"open\",\"ended\"],\"fs2\":[\"not_started\",\"open\",\"open\",\"cutoff\"],\"withTodayCutoff\":\"open\",\"fsTodayCutoff\":\"cutoff\",\"hol\":\"closed\"}"
+    },
+    {
+     "id": "L13",
+     "label": "N",
+     "ok": true,
+     "name": "回到前景：10:30 開頁🟡 → 時鐘移到 11:30、觸發 visibilitychange → 經既有單一刷新入口更新為🟢（只讀 /api/line-shop 一次）",
+     "detail": "{\"a\":\"🟡即將營業\",\"b\":\"🟢營業中\",\"shopReqs\":1}"
+    },
+    {
+     "id": "L14",
+     "label": "N",
+     "ok": true,
+     "name": "跨日：12/7（一）23:59:52 開頁🔴（今日都已結束）→ 過 00:00 後自動重新讀取店家狀態（一次）→ 12/8 尚未開始為🟡，business_light.date 改為 12/8",
+     "detail": "{\"a\":\"🔴未營業\",\"b\":\"🟡即將營業\",\"shopReqs\":1,\"date\":\"2026-12-08\"}"
+    },
+    {
+     "id": "L15",
+     "label": "G",
+     "ok": true,
+     "name": "點「外送／外帶」查看資訊：頁首狀態文字不變；購物車取餐方式、日期、時段、地址、份數與保存資料都不變",
+     "detail": "{\"s0\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s1\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"s2\":{\"mode\":\"takeout\",\"oType\":\"takeout\",\"date\":\"2026-12-09\",\"qty\":3,\"stored\":[\"takeout\",\"2026-12-09\",\"15:50\",\"{\\\"701\\\":3}\"],\"addr\":\"\"},\"c\":[\"🟢營業中\",\"🟢營業中\",\"🟢營業中\"]}"
+    },
+    {
+     "id": "L16",
+     "label": "N",
+     "ok": true,
+     "name": "窄螢幕 320px 與放大文字（390px＋縮放 130%）：燈號圖示與文字完整顯示、不截斷、不超出畫面、不與店名重疊",
+     "detail": "{\"a\":{\"text\":\"🟢營業中\",\"w\":72,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false},\"b\":{\"text\":\"🟢營業中\",\"w\":93,\"trunc\":false,\"off\":false,\"overlap\":false,\"hOverflow\":false}}"
+    },
+    {
+     "id": "L17",
+     "label": "G",
+     "ok": true,
+     "name": "既有取餐摘要與商品標示維持（16:00、外帶外送預訂截止提前 1 天已過）：商品只顯示「🟢 可預購」，取餐摘要寫「最早可預約」",
+     "detail": "{\"row\":\"🟢可預購\",\"sum\":\"最早可預約：12/9（三） 11:00\"}"
+    },
+    {
+     "id": "L18",
+     "label": "D",
+     "ok": true,
+     "name": "開啟量測（390px、12:00、無購物車；各 3 次）：頁面請求數、/api/line-shop 次數、第一張商品卡出現時間",
+     "detail": "[{\"firstMs\":296,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":254,\"requests\":23,\"shop\":1,\"menu\":1},{\"firstMs\":262,\"requests\":23,\"shop\":1,\"menu\":1}]"
+    },
+    {
+     "id": "S1",
+     "label": "N",
+     "ok": true,
+     "name": "未設定宅配專用圖的商品：預設選「沿用商品管理圖片」，預覽為商品管理主圖並標示「商品管理」",
+     "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"宅配頁跟隨「商品管理」的主圖；之後主圖更換，宅配頁會一起更新。\",\"preview\":\"/uploads/store_001-1796702400047-02v0hn.png\",\"noimg\":false,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false}"
+    },
+    {
+     "id": "S2",
+     "label": "G",
+     "ok": true,
+     "name": "沿用語意（後端）：宅配 API 圖片＝商品管理主圖；商品管理換圖後宅配跟著更新（不回退 LINE 外帶／外送專用圖）",
+     "detail": "{\"a\":\"/uploads/store_001-1796702400047-02v0hn.png\",\"b\":\"/uploads/store_001-1796702400051-odbygk.png\",\"c\":\"/uploads/store_001-1796702400047-02v0hn.png\"}"
+    },
+    {
+     "id": "S3",
+     "label": "N",
+     "ok": true,
+     "name": "主圖更新後重新開啟設定：沿用狀態的預覽跟著顯示新的商品管理圖片",
+     "detail": "{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"宅配頁跟隨「商品管理」的主圖；之後主圖更換，宅配頁會一起更新。\",\"preview\":\"/uploads/store_001-1796702400051-odbygk.png\",\"noimg\":false,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false}"
+    },
+    {
+     "id": "S4",
+     "label": "N",
+     "ok": true,
+     "name": "選「使用宅配專用圖片」→ 選檔上傳：上傳中／成功提示、預覽與「宅配專用」標示；儲存前資料庫不變；儲存後 shipping_image_url 為上傳網址，圖片可讀取",
+     "detail": "{\"m0\":[true,\"請上傳圖片或貼上圖片網址。\"],\"mid\":[\"上傳中…\",true,true],\"m1\":{\"open\":true,\"name\":\"測試脆豬腰 （飯類）\",\"inherit\":false,\"custom\":true,\"url\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"label\":\"目前預覽：宅配專用圖片\",\"note\":\"只用於冷藏宅配頁；不影響 POS、LINE 外帶／外送與商品管理圖片。\",\"preview\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"noimg\":false,\"hint\":\"✅ 上傳成功，已設為宅配專用圖片（按「儲存宅配設定」後生效）。\",\"hintKind\":\"ok\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false},\"before\":\"\",\"after\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"st\":200}"
+    },
+    {
+     "id": "S5",
+     "label": "N",
+     "ok": true,
+     "name": "儲存後重新開啟設定、宅配列表、顧客宅配頁商品卡與詳情：都顯示宅配專用圖與正確來源",
+     "detail": "{\"m\":[true,\"/uploads/store_001-1796702406560-ul6niv.png\",\"目前預覽：宅配專用圖片\"],\"li\":{\"src\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"tag\":\"custom\"},\"cs\":{\"cardImg\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"detailImg\":\"/uploads/store_001-1796702406560-ul6niv.png\"}}"
+    },
+    {
+     "id": "S6",
+     "label": "G",
+     "ok": true,
+     "name": "宅配專用圖不影響 POS／LINE：商品管理 image 與 line_image_url 不變，LINE 菜單回傳的圖片欄位不變，其他商品不受影響",
+     "detail": "{\"image\":\"/uploads/store_001-1796702400047-02v0hn.png\",\"line\":\"/uploads/line-only-not-exist.png\",\"menu\":{\"image\":\"/uploads/store_001-1796702400047-02v0hn.png\",\"line_image_url\":\"/uploads/line-only-not-exist.png\"},\"p3\":[\"/uploads/store_001-1796702400047-02v0hn.png\",\"\"],\"sh3\":\"/uploads/store_001-1796702400047-02v0hn.png\"}"
+    },
+    {
+     "id": "S7",
+     "label": "N",
+     "ok": true,
+     "name": "替換圖片：重新上傳另一張 → 預覽更新 → 儲存後宅配改用新圖；舊上傳檔仍可讀取（不刪檔）",
+     "detail": "{\"m\":[\"/uploads/store_001-1796702413599-wojy4h.png\",\"/uploads/store_001-1796702413599-wojy4h.png\"],\"saved\":\"/uploads/store_001-1796702413599-wojy4h.png\",\"oldSt\":200}"
+    },
+    {
+     "id": "S8",
+     "label": "N",
+     "ok": true,
+     "name": "「恢復沿用商品圖片」：清除專用設定、預覽改回商品管理圖並標示來源；儲存後 shipping_image_url 為空、宅配顧客頁顯示主圖；主圖與已上傳的檔案都沒有被刪除",
+     "detail": "{\"m\":[true,\"/uploads/store_001-1796702400047-02v0hn.png\",\"目前預覽：商品管理圖片\"],\"beforeSave\":\"/uploads/store_001-1796702413599-wojy4h.png\",\"after\":\"\",\"cs\":{\"cardImg\":\"/uploads/store_001-1796702400047-02v0hn.png\",\"detailImg\":\"/uploads/store_001-1796702400047-02v0hn.png\"},\"st\":[200,200,200]}"
+    },
+    {
+     "id": "S9",
+     "label": "N",
+     "ok": true,
+     "name": "既有宅配圖片網址（升級前由舊介面設定）：開啟時辨識為「宅配專用」並保留原值；只改其他欄位（規格）儲存後原網址不變",
+     "detail": "{\"m\":[true,\"https://example.invalid/legacy-ship.png\",\"目前預覽：宅配專用圖片\"],\"saved\":[\"https://example.invalid/legacy-ship.png\",\"300g 測試規格\"]}"
+    },
+    {
+     "id": "S10",
+     "label": "N",
+     "ok": true,
+     "name": "商品管理沒有主圖：沿用時顯示「無圖片」與說明，不借用其他商品的圖片；宅配 API 圖片為空",
+     "detail": "{\"m\":{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"inherit\":true,\"custom\":false,\"url\":\"\",\"label\":\"目前預覽：商品管理圖片\",\"note\":\"商品管理尚未設定圖片，宅配頁會顯示預設圖示（📦）。\",\"preview\":\"\",\"noimg\":true,\"hint\":\"\",\"hintKind\":\"\",\"spec\":\"\",\"saveDisabled\":false,\"pickDisabled\":false},\"img\":\"\"}"
+    },
+    {
+     "id": "S11",
+     "label": "N",
+     "ok": true,
+     "name": "選「使用宅配專用圖片」但沒有任何圖片就儲存：清楚提示、不送出儲存、不切回沿用、資料庫不變",
+     "detail": "{\"hint\":\"已選「使用宅配專用圖片」但尚未設定圖片：請上傳或貼上網址，或改回「沿用商品管理圖片」。尚未儲存。\",\"custom\":true,\"patches\":0,\"db\":\"\"}"
+    },
+    {
+     "id": "S12",
+     "label": "N",
+     "ok": true,
+     "name": "上傳失敗（伺服器 500）、不支援格式（.txt）、過大檔案（4.5MB，前端擋下）、超過傳輸上限（3.9MB，伺服器 413）：各有清楚提示；原專用圖設定保留、資料庫不變",
+     "detail": "{\"f1\":\"上傳失敗：測試用伺服器錯誤。原設定未變更。\",\"f2\":[\"不支援的圖片格式，請使用 PNG、JPG、WebP 或 GIF。原設定未變更。\",0],\"f3\":[\"圖片檔案過大（4.5MB，上限 4MB）。原設定未變更。\",0],\"f4\":\"上傳失敗：檔案過大，目前最多接受 5MB。原設定未變更。\",\"url\":[\"/uploads/store_001-1796702406560-ul6niv.png\",\"/uploads/store_001-1796702406560-ul6niv.png\",\"/uploads/store_001-1796702406560-ul6niv.png\",\"/uploads/store_001-1796702406560-ul6niv.png\"],\"db\":\"/uploads/store_001-1796702406560-ul6niv.png\"}"
+    },
+    {
+     "id": "S13",
+     "label": "G",
+     "ok": true,
+     "name": "後端既有上傳限制：不支援的圖片類型（image/bmp）回 400，不寫檔",
+     "detail": "[400,\"不支援的圖片格式：image/bmp\"]"
+    },
+    {
+     "id": "S14",
+     "label": "N",
+     "ok": true,
+     "name": "上傳新圖後按「取消」：商品設定不變；重開仍是原本儲存的狀態",
+     "detail": "{\"uploaded\":\"/uploads/store_001-1796702429904-cov9i2.png\",\"db\":\"/uploads/store_001-1796702406560-ul6niv.png\",\"reopen\":\"/uploads/store_001-1796702406560-ul6niv.png\"}"
+    },
+    {
+     "id": "S15",
+     "label": "N",
+     "ok": true,
+     "name": "重複操作：連點兩次儲存只送出一次；上傳中再點選檔按鈕不會重複上傳；同一檔案連續選兩次都能上傳",
+     "detail": "{\"nSave\":1,\"second\":\"no-chooser\",\"nUp1\":1,\"nUp2\":2,\"urls\":[\"/uploads/store_001-1796702435976-qgsvoo.png\",\"/uploads/store_001-1796702436373-p2ivwu.png\"],\"t3\":true}"
+    },
+    {
+     "id": "S16",
+     "label": "N",
+     "ok": true,
+     "name": "晚到回應不污染：A 上傳中關閉後開 B，A 的上傳結果不寫進 B；同商品關閉重開，舊上傳結果不覆蓋；A 的商品讀取晚到不覆蓋 B；換店別後的上傳結果被丟棄；全程沒有送出儲存",
+     "detail": "{\"a\":[\"測試鳳爪 （飯類）\",true,\"\",\"\"],\"b\":[\"/uploads/store_001-1796702406560-ul6niv.png\",\"\"],\"c\":[\"測試鳳爪 （飯類）\",true,\"\"],\"d\":[\"/uploads/store_001-1796702406560-ul6niv.png\",\"上傳中…\"],\"patches\":0,\"db\":[\"/uploads/store_001-1796702406560-ul6niv.png\",\"\"]}"
+    },
+    {
+     "id": "S19",
+     "label": "N",
+     "ok": true,
+     "name": "載入後店別切換，再按舊編輯的儲存：不送出（0 次 PATCH）、視窗不關、提示編輯已失效、不顯示儲存提示、不刷新列表、資料庫不變",
+     "detail": "{\"patches\":0,\"open\":true,\"hint\":\"登入店別已切換，這個編輯視窗已失效（未儲存）。請關閉後在目前店別重新開啟。\",\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[]},\"spec\":\"\"}"
+    },
+    {
+     "id": "S20",
+     "label": "N",
+     "ok": true,
+     "name": "按儲存後回應暫停 → 店別切換 → 放行成功回應：不關視窗、不顯示成功提示、不在新店別上下文刷新列表（已送出的儲存可能已在伺服器完成）",
+     "detail": "{\"patches\":1,\"open\":true,\"hint\":\"登入店別已切換，這個編輯視窗已失效（未儲存）。請關閉後在目前店別重新開啟。\",\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[]},\"serverSpecAfter\":\"S20-已送出\"}"
+    },
+    {
+     "id": "S21",
+     "label": "N",
+     "ok": true,
+     "name": "舊商品按儲存（回應暫停）→ 關閉並開啟另一商品 → 放行舊成功回應：新視窗維持開啟且不忙碌、內容是新商品、沒有舊成功提示、沒有列表刷新",
+     "detail": "{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"saveDisabled\":false,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[]}}"
+    },
+    {
+     "id": "S22",
+     "label": "N",
+     "ok": true,
+     "name": "舊的失敗回應（500）與例外（連線中斷）晚到：新編輯不顯示錯誤提示、不改忙碌狀態、不刷新列表",
+     "detail": "[{\"fail\":\"500\",\"open\":true,\"saveDisabled\":false,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[]}},{\"fail\":\"abort\",\"open\":true,\"saveDisabled\":false,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[]}}]"
+    },
+    {
+     "id": "S23",
+     "label": "G",
+     "ok": true,
+     "name": "正常儲存（同一編輯、同店別）：顯示成功提示、關閉視窗、刷新列表；失敗回應時顯示錯誤並保留視窗",
+     "detail": "{\"ok1\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"m1open\":false,\"spec\":\"S23\",\"fx2\":{\"line\":0,\"prod\":0,\"toasts\":[\"測試用儲存失敗\"]},\"m2open\":true}"
+    },
+    {
+     "id": "S17",
+     "label": "G",
+     "ok": true,
+     "name": "既有宅配設定欄位（名稱、售價、規格、排序、描述、加購、共用份數）照常讀取與儲存",
+     "detail": "{\"v\":[\"宅配鳳爪\",\"199\",\"1kg\",\"3\",\"冷藏\",true,false],\"saved\":[\"宅配鳳爪\",\"2kg\",1,0]}"
+    },
+    {
+     "id": "S18",
+     "label": "G",
+     "ok": true,
+     "name": "後台頁面沒有 JavaScript 錯誤",
+     "detail": "[]"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "顧客頁沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ],
+   "measure": {
+    "open": [
+     {
+      "firstMs": 296,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     },
+     {
+      "firstMs": 254,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     },
+     {
+      "firstMs": 262,
+      "requests": 23,
+      "shop": 1,
+      "menu": 1
+     }
+    ]
+   }
+  },
+  "times": {
+   "base_start": "2026-12-08T11:56:52+08:00",
+   "base_end": "2026-12-08T12:01:11+08:00",
+   "cand_start": "2026-12-08T12:01:11+08:00",
+   "cand_end": "2026-12-08T12:04:11+08:00",
+   "dp_start": "2026-12-08T12:04:11+08:00",
+   "dp_end": "2026-12-08T12:04:23+08:00"
+  }
+ },
+ "data_preservation_final": {
+  "base": "/home/claude/w/baserun",
+  "cand": "/home/claude/w/cand",
+  "started": "2026-12-08T04:04:11.263Z",
+  "finished": "2026-12-08T04:04:23.900Z",
+  "summary": {
+   "total": 8,
+   "pass": 8,
+   "fail": 0
+  },
+  "results": [
+   {
+    "id": "A1",
+    "label": "G",
+    "ok": true,
+    "name": "升級（R3 → 候選，同一資料庫）：商品（含 image／line_image_url／shipping_image_url）、設定、營業行事曆逐列不變；既有宅配專用圖保留、沿用商品回傳主圖、沒有主圖的回傳空值",
+    "detail": "{\"diff\":[],\"i0\":{\"701\":\"/uploads/store_001-1796702402958-53e65d.png\",\"702\":\"/uploads/store_001-1796702402961-ycuwnc.png\",\"703\":\"\"},\"i1\":{\"701\":\"/uploads/store_001-1796702402958-53e65d.png\",\"702\":\"/uploads/store_001-1796702402961-ycuwnc.png\",\"703\":\"\"},\"img\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":11,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":12,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":201,\"image\":\"/uploads/a.jpg\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":202,\"image\":\"\",\"line_image_url\":\"/uploads/b.jpg\",\"shipping_image_url\":\"\"},{\"id\":203,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":701,\"image\":\"/uploads/store_001-1796702402958-53e65d.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":702,\"image\":\"/uploads/store_001-1796702402958-53e65d.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"/uploads/store_001-1796702402961-ycuwnc.png\"},{\"id\":703,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"}]}"
+   },
+   {
+    "id": "A1f",
+    "label": "G",
+    "ok": true,
+    "name": "依部署指引保留 public/uploads/ 後，升級前上傳的主圖與宅配圖網址仍可讀取（200）",
+    "detail": "[200,200]"
+   },
+   {
+    "id": "A1r",
+    "label": "D",
+    "ok": true,
+    "name": "風險佐證：若換程式目錄時沒有保留 public/uploads/，同一網址拿不到圖片（伺服器回傳後台首頁 HTML，顧客頁顯示破圖；圖片檔不在資料庫內，與本輪修改無關）",
+    "detail": "{\"candHadBefore\":[false,false],\"statusBeforeCopy\":[\"html-fallback\",\"html-fallback\"]}"
+   },
+   {
+    "id": "A1s",
+    "label": "G",
+    "ok": true,
+    "name": "升級後 /api/line-shop 正常；候選版附帶唯讀 business_light（不改既有欄位）",
+    "detail": "{\"date\":\"2026-12-08\",\"now_mins\":720,\"state\":\"open\",\"modes\":{\"takeout\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"20:00\"},\"delivery\":{\"state\":\"open\",\"start\":\"11:00\",\"end\":\"21:00\"}}}"
+   },
+   {
+    "id": "A2",
+    "label": "G",
+    "ok": true,
+    "name": "回退（候選 → R3）：候選寫入的資料逐列不變；R3 宅配頁照樣顯示（專用圖／沿用主圖），圖片可讀取",
+    "detail": "{\"diff\":[],\"i2\":{\"701\":\"/uploads/store_001-1796702405718-jfmhxy.png\",\"702\":\"/uploads/store_001-1796702402958-53e65d.png\",\"703\":\"\"},\"i3\":{\"701\":\"/uploads/store_001-1796702405718-jfmhxy.png\",\"702\":\"/uploads/store_001-1796702402958-53e65d.png\",\"703\":\"\"},\"f3\":200}"
+   },
+   {
+    "id": "A3",
+    "label": "G",
+    "ok": true,
+    "name": "再升級候選：資料逐列不變，宅配圖片來源與回退時相同",
+    "detail": "{\"diff\":[],\"i4\":{\"701\":\"/uploads/store_001-1796702405718-jfmhxy.png\",\"702\":\"/uploads/store_001-1796702402958-53e65d.png\",\"703\":\"\"}}"
+   },
+   {
+    "id": "B1",
+    "label": "G",
+    "ok": true,
+    "name": "MBV2 完整搬家（取代）到空資料庫：主圖、LINE 圖、宅配圖片網址（含沿用＝空值）原樣保留；宅配顧客 API 圖片來源與來源店相同",
+    "detail": "{\"st\":\"done\",\"err\":null,\"src\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":11,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":12,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":201,\"image\":\"/uploads/a.jpg\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":202,\"image\":\"\",\"line_image_url\":\"/uploads/b.jpg\",\"shipping_image_url\":\"\"},{\"id\":203,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":701,\"image\":\"/uploads/store_001-1796702402958-53e65d.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"/uploads/store_001-1796702405718-jfmhxy.png\"},{\"id\":702,\"image\":\"/uploads/store_001-1796702402958-53e65d.png\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":703,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"}],\"dst\":[{\"id\":1,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":2,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":3,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":4,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":5,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":6,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":7,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":8,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":9,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":\"\"},{\"id\":10,\"image\":\"\",\"line_image_url\":\"\",\"shipping_image_url\":"
+   },
+   {
+    "id": "B2",
+    "label": "G",
+    "ok": true,
+    "name": "搬到另一個全新程式目錄（新主機）：只匯入 MBV2 JSON 時，網址在但圖片檔不在（拿不到圖片）；另外恢復來源 public/uploads/ 的檔案後，同網址回傳的圖片位元組與來源檔 SHA-256 相同",
+    "detail": "{\"urls\":[\"/uploads/store_001-1796702405718-jfmhxy.png\",\"/uploads/store_001-1796702402958-53e65d.png\"],\"beforeRestore\":[false,false],\"afterRestore\":[true,true],\"newRoot\":\"/tmp/mbv2-blsdp-newhost-els8wA/app\"}"
+   },
+   {
+    "id": "Z1",
+    "label": "G",
+    "ok": true,
+    "name": "真實 LINE 呼叫 0",
+    "detail": "0"
+   }
+  ]
+ },
+ "r2_new_cases_on_round1_code": {
+  "tree": "第一版交付 ZIP 全新解壓樹",
+  "result": {
+   "root": "/home/claude/w/fresh",
+   "started": "2026-12-08T04:08:44.896Z",
+   "finished": "2026-12-08T04:09:17.197Z",
+   "summary": {
+    "all_counted": {
+     "total": 5,
+     "pass": 1,
+     "fail": 4
+    },
+    "N": {
+     "total": 4,
+     "pass": 0,
+     "fail": 4
+    },
+    "G": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    },
+    "D": {
+     "total": 0,
+     "pass": 0,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "S19",
+     "label": "N",
+     "ok": false,
+     "name": "載入後店別切換，再按舊編輯的儲存：不送出（0 次 PATCH）、視窗不關、提示編輯已失效、不顯示儲存提示、不刷新列表、資料庫不變",
+     "detail": "{\"patches\":1,\"open\":false,\"hint\":\"\",\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"spec\":\"S19-不應寫入\"}"
+    },
+    {
+     "id": "S20",
+     "label": "N",
+     "ok": false,
+     "name": "按儲存後回應暫停 → 店別切換 → 放行成功回應：不關視窗、不顯示成功提示、不在新店別上下文刷新列表（已送出的儲存可能已在伺服器完成）",
+     "detail": "{\"patches\":1,\"open\":false,\"hint\":\"\",\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"serverSpecAfter\":\"S20-已送出\"}"
+    },
+    {
+     "id": "S21",
+     "label": "N",
+     "ok": false,
+     "name": "舊商品按儲存（回應暫停）→ 關閉並開啟另一商品 → 放行舊成功回應：新視窗維持開啟且不忙碌、內容是新商品、沒有舊成功提示、沒有列表刷新",
+     "detail": "{\"open\":true,\"name\":\"測試鳳爪 （飯類）\",\"saveDisabled\":false,\"fx\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]}}"
+    },
+    {
+     "id": "S22",
+     "label": "N",
+     "ok": false,
+     "name": "舊的失敗回應（500）與例外（連線中斷）晚到：新編輯不顯示錯誤提示、不改忙碌狀態、不刷新列表",
+     "detail": "[{\"fail\":\"500\",\"open\":true,\"saveDisabled\":false,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[\"測試用儲存失敗\"]}},{\"fail\":\"abort\",\"open\":true,\"saveDisabled\":false,\"fx\":{\"line\":0,\"prod\":0,\"toasts\":[\"網路錯誤\"]}}]"
+    },
+    {
+     "id": "S23",
+     "label": "G",
+     "ok": true,
+     "name": "正常儲存（同一編輯、同店別）：顯示成功提示、關閉視窗、刷新列表；失敗回應時顯示錯誤並保留視窗",
+     "detail": "{\"ok1\":{\"line\":1,\"prod\":1,\"toasts\":[\"冷藏宅配設定已儲存\"]},\"m1open\":false,\"spec\":\"S23\",\"fx2\":{\"line\":0,\"prod\":0,\"toasts\":[\"測試用儲存失敗\"]},\"m2open\":true}"
+    }
+   ],
+   "measure": {}
+  }
+ },
+ "r2_regression_paired": [
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "base_sha": "96e462637cb035cfc9509cb6a5e72ae5026151e99a4c30e4106aef5661d4e4b3",
+   "base": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T12:04:24+08:00",
+    "end": "2026-12-08T12:05:56+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "96e462637cb035cfc9509cb6a5e72ae5026151e99a4c30e4106aef5661d4e4b3",
+   "cand": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T12:05:56+08:00",
+    "end": "2026-12-08T12:07:29+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  },
+  {
+   "suite": "smoke-h1-4-11-1-fixes.js",
+   "base_sha": "66c365ce26fc446274d089e2d776df41616ca9347380c8e5d391cd9a4c5d781f",
+   "base": {
+    "exit": 0,
+    "pass": 80,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T12:07:29+08:00",
+    "end": "2026-12-08T12:07:34+08:00",
+    "failed_items": []
+   },
+   "cand_sha": "66c365ce26fc446274d089e2d776df41616ca9347380c8e5d391cd9a4c5d781f",
+   "cand": {
+    "exit": 0,
+    "pass": 80,
+    "fail": 0,
+    "source": "per-item",
+    "start": "2026-12-08T12:07:34+08:00",
+    "end": "2026-12-08T12:07:38+08:00",
+    "failed_items": []
+   },
+   "same_script": true,
+   "itemwise_same": true
+  }
+ ],
+ "r2_note": "R2 只改 public/js/app.js 的 saveShippingProductSettings()（相對第一版 +25／−6）；其餘產品檔與第一版位元組相同，第一版成對回歸（regression_paired）沿用。"
+}

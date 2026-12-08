@@ -7261,21 +7261,153 @@ async function saveLineSettings() {
 
 // ===== 📦 冷藏宅配商品設定 Modal（fix18-10-hotfix20：從 LINE 上架設定 Modal 移出，獨立管理）=====
 // 供「LINE 商品管理 → 冷藏宅配商品」分頁使用，也可從 POS 商品管理列表快速開啟。
+//
+// SHIPPING_IMAGE_UPLOAD：宅配圖片來源
+//   - 資料語意不變：shipping_image_url 空值＝「沿用商品管理圖片」（顧客頁動態讀 p.image，不複製主圖）；非空＝宅配專用圖片。
+//     宅配 API 仍是 p.shipping_image_url || p.image（不回退 LINE 外帶／外送的 line_image_url）。
+//   - 只在「儲存宅配設定」時寫入；取消／關閉不變更商品設定。上傳沿用通用 POST /api/uploads/image（登入、格式、大小限制不變），
+//     上傳成功只放進本次編輯的草稿；恢復沿用只清空 shipping_image_url，不刪任何圖片檔（主圖或其他地方可能仍在使用）。
+//   - 每次開啟／關閉都換一個編輯序號（_shipEdit.seq）：商品讀取、上傳、儲存的晚到回應必須仍屬於同一次編輯、同一店別、同一商品，
+//     否則丟棄，不會寫進另一個商品或同商品重開後的新畫面。
+let _shipEdit = { seq: 0, productId: null, storeId: '', source: 'inherit', mainImage: '', savedCustom: '', uploading: false, uploadTok: 0, saving: false, loaded: false };
+function _shipCurrentStoreId() {
+  try {
+    const info = JSON.parse(localStorage.getItem('pos_store_info') || '{}');
+    return String((window.currentStore && window.currentStore.store_id) || info.store_id || '');
+  } catch (e) { return String((window.currentStore && window.currentStore.store_id) || ''); }
+}
+function _shipEditValid(seq, productId) {
+  return seq === _shipEdit.seq && String(productId) === String(_shipEdit.productId) && _shipEdit.storeId === _shipCurrentStoreId()
+    && !!document.getElementById('shippingProductModal')?.classList.contains('open');
+}
+function _shipImgHint(text, kind) {
+  const el = document.getElementById('shipImgHint'); if (!el) return;
+  el.textContent = text || ''; el.style.display = text ? 'block' : 'none';
+  el.style.color = kind === 'error' ? '#f87171' : (kind === 'ok' ? '#4ade80' : 'var(--text-secondary,#64748b)'); // 後台為深色主題
+  el.dataset.kind = kind || '';
+}
+// 草稿網址是否可作為圖片來源（http(s)://、站內 /…、data:image/）；空白＝沒有來源
+function _shipImgUrlUsable(u) { return /^(https?:\/\/\S+|\/[^\s/]\S*|data:image\/[a-z+.-]+;base64,)/i.test(String(u || '').trim()); }
+function _shipImgDraftUrl() { return (document.getElementById('shipImageUrl')?.value || '').trim(); }
+function shipImgRender() {
+  const src = _shipEdit.source;
+  const inh = document.getElementById('shipImgSrcInherit'), cus = document.getElementById('shipImgSrcCustom');
+  if (inh) inh.checked = src === 'inherit';
+  if (cus) cus.checked = src === 'custom';
+  const panel = document.getElementById('shipImgCustomPanel'); if (panel) panel.style.display = src === 'custom' ? 'block' : 'none';
+  const restore = document.getElementById('shipImgRestoreBtn'); if (restore) restore.style.display = src === 'custom' ? 'inline-block' : 'none';
+  const pick = document.getElementById('shipImgPickBtn');
+  const draft = _shipImgDraftUrl();
+  if (pick) { pick.disabled = _shipEdit.uploading; pick.textContent = _shipEdit.uploading ? '⏳ 上傳中…' : (draft ? '📤 替換圖片' : '📤 選擇圖片上傳'); }
+  const rm = document.getElementById('shipImgRemoveBtn'); if (rm) rm.disabled = _shipEdit.uploading || !draft;
+  const saveBtn = document.getElementById('shipSaveBtn'); if (saveBtn) saveBtn.disabled = _shipEdit.uploading || _shipEdit.saving || !_shipEdit.loaded;
+  const label = document.getElementById('shipImgSourceLabel'), note = document.getElementById('shipImgSourceNote');
+  let previewSrc = '', lbl = '', nt = '';
+  if (src === 'inherit') {
+    previewSrc = _shipEdit.mainImage;
+    lbl = '目前預覽：商品管理圖片';
+    nt = previewSrc ? '宅配頁跟隨「商品管理」的主圖；之後主圖更換，宅配頁會一起更新。' : '商品管理尚未設定圖片，宅配頁會顯示預設圖示（📦）。';
+  } else {
+    previewSrc = draft; // 既有舊值即使格式特殊也照原樣預覽（無法載入時顯示提示），不清除
+    lbl = '目前預覽：宅配專用圖片';
+    nt = previewSrc ? '只用於冷藏宅配頁；不影響 POS、LINE 外帶／外送與商品管理圖片。' : '尚未設定宅配專用圖片：請上傳或貼上網址，或改回「沿用商品管理圖片」。';
+  }
+  if (label) { label.textContent = lbl; label.dataset.source = src; }
+  if (note) note.textContent = nt;
+  const img = document.getElementById('shipImgPreview'), ph = document.getElementById('shipImgNoImage');
+  if (img) {
+    img.onerror = null;
+    if (previewSrc) {
+      if (img.getAttribute('src') !== previewSrc) img.setAttribute('src', previewSrc);
+      img.style.display = 'block'; if (ph) ph.style.display = 'none';
+      img.onerror = () => { img.style.display = 'none'; if (ph) { ph.style.display = 'block'; ph.innerHTML = '⚠️<br>無法載入'; } };
+    } else {
+      img.removeAttribute('src'); img.style.display = 'none';
+      if (ph) { ph.style.display = 'block'; ph.innerHTML = '📦<br>無圖片'; }
+    }
+  }
+}
+function shipImgSetSource(src) {
+  if (_shipEdit.uploading && src === 'inherit') { shipImgRender(); _shipImgHint('圖片上傳中，請稍候再切換。', 'error'); return; }
+  _shipEdit.source = src === 'custom' ? 'custom' : 'inherit';
+  if (_shipEdit.source === 'custom' && !_shipImgDraftUrl()) _shipImgHint('請上傳圖片或貼上圖片網址。', 'info');
+  else _shipImgHint('', '');
+  shipImgRender();
+}
+function shipImgOnUrlInput() { if (_shipEdit.source === 'custom') { _shipImgHint('', ''); shipImgRender(); } }
+function shipImgPick() {
+  if (_shipEdit.uploading || !_shipEdit.loaded) return;
+  const inp = document.getElementById('shipImgFile'); if (!inp) return;
+  inp.value = ''; // 同一檔案可重複選
+  inp.click();
+}
+function shipImgRemoveCustom() {
+  if (_shipEdit.uploading) return;
+  const u = document.getElementById('shipImageUrl'); if (u) u.value = '';
+  _shipImgHint('已移除專用圖片（尚未儲存）。請重新上傳、貼上網址，或改回沿用商品管理圖片。', 'info');
+  shipImgRender();
+}
+function shipImgRestoreInherit() {
+  if (_shipEdit.uploading) { _shipImgHint('圖片上傳中，請稍候。', 'error'); return; }
+  const u = document.getElementById('shipImageUrl'); if (u) u.value = '';
+  _shipEdit.source = 'inherit';
+  _shipImgHint('已改回沿用商品管理圖片（按「儲存宅配設定」後生效；不會刪除任何圖片檔）。', 'info');
+  shipImgRender();
+}
+const _SHIP_IMG_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif'];
+const _SHIP_IMG_MAX = 4 * 1024 * 1024; // 與 routes/uploads.js MAX_BYTES 相同
+function shipImgUploadFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (inputEl) inputEl.value = ''; // 讀到檔案後即重置，同一檔案可再次選擇
+  if (!file || _shipEdit.uploading || !_shipEdit.loaded) return;
+  if (!_SHIP_IMG_TYPES.includes(String(file.type).toLowerCase())) { _shipImgHint('不支援的圖片格式，請使用 PNG、JPG、WebP 或 GIF。原設定未變更。', 'error'); return; }
+  if (file.size > _SHIP_IMG_MAX) { _shipImgHint(`圖片檔案過大（${(file.size / 1048576).toFixed(1)}MB，上限 4MB）。原設定未變更。`, 'error'); return; }
+  const seq = _shipEdit.seq, pid = _shipEdit.productId, tok = ++_shipEdit.uploadTok;
+  const still = () => tok === _shipEdit.uploadTok && _shipEditValid(seq, pid);
+  _shipEdit.uploading = true; _shipImgHint('上傳中…', 'info'); shipImgRender();
+  const done = (msg, kind, url) => {
+    if (!still()) return; // 已關閉／換商品／換店別／被新的上傳取代 → 丟棄
+    _shipEdit.uploading = false;
+    if (url) { const u = document.getElementById('shipImageUrl'); if (u) u.value = url; _shipEdit.source = 'custom'; }
+    _shipImgHint(msg, kind); shipImgRender();
+  };
+  const reader = new FileReader();
+  reader.onerror = () => done('讀取檔案失敗，原設定未變更。', 'error');
+  reader.onload = async () => {
+    if (!still()) return;
+    try {
+      const res = await apiFetch('/api/uploads/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_base64: reader.result }) });
+      let json = null; try { json = await res.json(); } catch (e) { json = null; }
+      if (!res.ok || !json || !json.success || !json.url) {
+        const msg = (json && json.message) || (res.status === 413 ? '圖片檔案過大（上限 4MB）' : `上傳失敗（HTTP ${res.status}）`);
+        return done('上傳失敗：' + msg + '。原設定未變更。', 'error');
+      }
+      done('✅ 上傳成功，已設為宅配專用圖片（按「儲存宅配設定」後生效）。', 'ok', json.url);
+    } catch (e) { done('上傳失敗：網路錯誤，原設定未變更。', 'error'); }
+  };
+  reader.readAsDataURL(file);
+}
+
 async function openShippingProductModal(id) {
   // fix18-10-hotfix22A：強制先關閉「LINE 上架設定」Modal，避免殘留 open 狀態造成雙 Modal 同時出現
   closeLineSettingsModal();
   // fix18-10-hotfix22A補充：立即開啟 Modal（不等待 API 回應），避免 fetch 較慢或失敗時
   // 讓使用者誤以為「點了沒反應」。欄位先顯示載入中，資料到位後再填入。
+  _shipResetFields();
+  const seq = ++_shipEdit.seq;
+  _shipEdit = { ..._shipEdit, seq, productId: id, storeId: _shipCurrentStoreId(), source: 'inherit', mainImage: '', savedCustom: '', uploading: false, saving: false, loaded: false };
   const modal = document.getElementById('shippingProductModal');
   const idEl = document.getElementById('shipSettingsProductId');
   const nameEl = document.getElementById('shipSettingsProductName');
   if (idEl) idEl.value = id;
   if (nameEl) nameEl.textContent = '載入中…';
   if (modal) modal.classList.add('open');
+  shipImgRender();
   try {
     const res = await apiFetch('/api/products/' + id);
     const json = await res.json();
-    if (!json.success) { showToast('載入失敗：' + (json.message || ''), 'error'); return; }
+    if (!_shipEditValid(seq, id)) return; // SHIPPING_IMAGE_UPLOAD：晚到的讀取結果不屬於目前這次編輯 → 丟棄
+    if (!json.success) { showToast('載入失敗：' + (json.message || ''), 'error'); if (nameEl) nameEl.textContent = '⚠️ 載入失敗，請關閉後重試'; return; }
     const p = json.data;
 
     if (idEl) idEl.value = id;
@@ -7289,22 +7421,27 @@ async function openShippingProductModal(id) {
     setV('shipSpec', p.shipping_spec || '');
     setV('shipSortOrder', Number(p.shipping_sort_order || 0));
     setV('shipDescription', p.shipping_description || '');
-    setV('shipImageUrl', p.shipping_image_url || '');
+    // SHIPPING_IMAGE_UPLOAD：既有 shipping_image_url 非空 → 辨識為宅配專用圖（原值保留）；空 → 沿用商品管理圖片
+    const savedCustom = String(p.shipping_image_url || '').trim();
+    setV('shipImageUrl', savedCustom);
+    _shipEdit.mainImage = String(p.image || '').trim();
+    _shipEdit.savedCustom = savedCustom;
+    _shipEdit.source = savedCustom ? 'custom' : 'inherit';
     const shipUpsellEl = document.getElementById('shipUpsell');
     if (shipUpsellEl) shipUpsellEl.checked = !!Number(p.shipping_upsell);
     const shipShareEl = document.getElementById('shipShareLineStock');
     if (shipShareEl) shipShareEl.checked = p.shipping_share_line_stock != null ? !!Number(p.shipping_share_line_stock) : true;
+    _shipEdit.loaded = true;
+    _shipImgHint('', '');
+    shipImgRender();
   } catch(e) {
+    if (!_shipEditValid(seq, id)) return;
     showToast('載入商品資料失敗：' + e.message, 'error');
     if (nameEl) nameEl.textContent = '⚠️ 載入失敗，請關閉後重試';
   }
 }
 
-function closeShippingProductModal() {
-  const modal = document.getElementById('shippingProductModal');
-  if (!modal) return;
-  modal.classList.remove('open');
-  // fix18-10-hotfix22A：完整清空狀態，避免下次開啟時殘留上一個商品的資料
+function _shipResetFields() {
   const idEl = document.getElementById('shipSettingsProductId');
   if (idEl) idEl.value = '';
   const nameEl = document.getElementById('shipSettingsProductName');
@@ -7319,10 +7456,51 @@ function closeShippingProductModal() {
   });
   const shareEl = document.getElementById('shipShareLineStock');
   if (shareEl) shareEl.checked = true; // 預設值：共用 LINE 份數
+  const fileEl = document.getElementById('shipImgFile'); if (fileEl) fileEl.value = '';
+  _shipImgHint('', '');
 }
 
+function closeShippingProductModal() {
+  const modal = document.getElementById('shippingProductModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  // SHIPPING_IMAGE_UPLOAD：關閉即結束這次編輯（序號遞增），進行中的讀取／上傳回應一律丟棄；不呼叫任何寫入 API
+  _shipEdit = { ..._shipEdit, seq: _shipEdit.seq + 1, productId: null, source: 'inherit', mainImage: '', savedCustom: '', uploading: false, saving: false, loaded: false };
+  // fix18-10-hotfix22A：完整清空狀態，避免下次開啟時殘留上一個商品的資料
+  _shipResetFields();
+  shipImgRender();
+}
+
+// SHIPPING_IMAGE_UPLOAD R2（獨立審核：儲存歸屬）：本次編輯已因店別切換而失效 → 停用儲存並提示，不送出、不關閉、不刷新列表
+function _shipEditInvalidateForStore() {
+  _shipEdit.loaded = false; _shipEdit.saving = false; _shipEdit.uploading = false;
+  _shipImgHint('登入店別已切換，這個編輯視窗已失效（未儲存）。請關閉後在目前店別重新開啟。', 'error');
+  shipImgRender();
+}
 async function saveShippingProductSettings() {
   const id = document.getElementById('shipSettingsProductId').value;
+  if (!id || !_shipEdit.loaded || _shipEdit.saving) return;
+  // SHIPPING_IMAGE_UPLOAD R2：儲存開始即擷取同一組「編輯序號＋商品＋店別」歸屬，送出前先核對
+  //   （與商品讀取、上傳相同的 _shipEditValid 規則）；店別已切換 → 不使用新店別的上下文送出舊編輯。
+  const seq = _shipEdit.seq, pid = _shipEdit.productId;
+  if (String(id) !== String(pid) || !_shipEditValid(seq, pid)) {
+    if (seq === _shipEdit.seq && String(id) === String(pid) && _shipEdit.storeId !== _shipCurrentStoreId()) _shipEditInvalidateForStore();
+    return;
+  }
+  if (_shipEdit.uploading) { _shipImgHint('圖片上傳中，請等上傳完成再儲存。', 'error'); return; }
+  // SHIPPING_IMAGE_UPLOAD：沿用＝空值；專用＝草稿網址（必須有有效來源，否則不送出、不清除原設定）
+  let shippingImageUrl = '';
+  if (_shipEdit.source === 'custom') {
+    const draft = _shipImgDraftUrl();
+    if (!draft) { _shipImgHint('已選「使用宅配專用圖片」但尚未設定圖片：請上傳或貼上網址，或改回「沿用商品管理圖片」。尚未儲存。', 'error'); showToast('請先設定宅配專用圖片', 'error'); return; }
+    if (draft !== _shipEdit.savedCustom && !_shipImgUrlUsable(draft)) { _shipImgHint('圖片網址格式不正確（需為 https://… 或 /uploads/…）。尚未儲存。', 'error'); showToast('圖片網址格式不正確', 'error'); return; }
+    shippingImageUrl = draft;
+  }
+  // 回應抵達後：只有仍屬於同一次編輯、同商品、同店別、視窗仍開著，才可變更忙碌狀態、關閉視窗、顯示提示、刷新列表。
+  //   過期回應（已關閉／換商品／換店別）一律不產生任何介面副作用；已送出的儲存可能已在伺服器完成，丟棄回應不代表撤回。
+  const stillMine = () => _shipEditValid(seq, pid);
+  const onStale = () => { if (seq === _shipEdit.seq && String(_shipEdit.productId) === String(pid) && _shipEdit.storeId !== _shipCurrentStoreId()) _shipEditInvalidateForStore(); };
+  _shipEdit.saving = true; shipImgRender();
   try {
     const res = await apiFetch(`/api/products/${id}/shipping-settings`, {
       method: 'PATCH',
@@ -7334,13 +7512,16 @@ async function saveShippingProductSettings() {
         shipping_spec:             document.getElementById('shipSpec')?.value.trim() || '',
         shipping_sort_order:       Number(document.getElementById('shipSortOrder')?.value || 0),
         shipping_description:      document.getElementById('shipDescription')?.value.trim() || '',
-        shipping_image_url:        document.getElementById('shipImageUrl')?.value.trim() || '',
+        shipping_image_url:        shippingImageUrl,
         shipping_upsell:           document.getElementById('shipUpsell')?.checked ? 1 : 0,
         shipping_share_line_stock: document.getElementById('shipShareLineStock')?.checked ? 1 : 0,
       })
     });
-    const json = await res.json();
-    if (!json.success) { showToast(json.message || '儲存失敗', 'error'); return; }
+    if (!stillMine()) return onStale();
+    let json = null; try { json = await res.json(); } catch (e) { json = null; }
+    if (!stillMine()) return onStale();
+    _shipEdit.saving = false; shipImgRender();
+    if (!json || !json.success) { showToast((json && json.message) || '儲存失敗', 'error'); return; }
     showToast('冷藏宅配設定已儲存', 'success');
     closeShippingProductModal();
     // 若目前正在 LINE 商品管理頁的冷藏宅配分頁，重新整理該表格；否則不影響其他頁面
@@ -7348,7 +7529,11 @@ async function saveShippingProductSettings() {
       loadLineProductsPage();
     }
     if (typeof loadProductsPage === 'function') loadProductsPage();
-  } catch(e) { showToast('網路錯誤', 'error'); }
+  } catch(e) {
+    if (!stillMine()) return onStale();
+    _shipEdit.saving = false; shipImgRender();
+    showToast('網路錯誤', 'error');
+  }
 }
 
 
@@ -12183,10 +12368,13 @@ function renderLpmShippingTable(products) {
   }
   const tdStyle = 'padding:8px 6px;border-bottom:1px solid var(--border,#334155);vertical-align:middle;text-align:center';
   tbody.innerHTML = products.map(p => {
-    const imgSrc = p.image || '';
-    const thumbHtml = imgSrc
+    // SHIPPING_IMAGE_UPLOAD：與宅配顧客頁相同的來源（宅配專用圖 → 商品管理主圖），並標示來源
+    const _shipOwn = String(p.shipping_image_url || '').trim();
+    const imgSrc = _shipOwn || p.image || '';
+    const _srcTag = `<div class="lpm-ship-imgsrc" data-src="${_shipOwn ? 'custom' : 'inherit'}" style="font-size:10px;margin-top:2px;color:${_shipOwn ? '#60a5fa' : 'var(--text-muted,#64748b)'}">${_shipOwn ? '宅配專用' : '沿用商品'}</div>`;
+    const thumbHtml = (imgSrc
       ? `<img src="${escAttr(imgSrc)}" style="width:38px;height:38px;border-radius:6px;object-fit:cover" onerror="this.style.display='none'">`
-      : `<div style="width:38px;height:38px;border-radius:6px;background:var(--bg-base,#0f172a);display:flex;align-items:center;justify-content:center;font-size:18px">📦</div>`;
+      : `<div style="width:38px;height:38px;margin:0 auto;border-radius:6px;background:var(--bg-base,#0f172a);display:flex;align-items:center;justify-content:center;font-size:18px">📦</div>`) + _srcTag;
     const enabled   = !!Number(p.shipping_enabled);
     const shipName  = p.shipping_name  ? escHtml(p.shipping_name)  : `<span style="color:var(--text-muted,#64748b)">（沿用「${escHtml(p.name)}」）</span>`;
     const shipPrice = Number(p.shipping_price) > 0 ? `$${Number(p.shipping_price)}` : `<span style="color:var(--text-muted,#64748b)">（沿用 POS $${p.price}）</span>`;

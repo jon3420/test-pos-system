@@ -459,22 +459,22 @@ const norm = (s) => String(s || '').replace(/\s+/g, '');
     let WEEK = null;
     await reset(); await flow('2026-12-07T19:00:00+08:00');
     { const sh = (await pub('GET', '/api/line-shop')).json.data; WEEK = { takeout_business_hours: sh.takeout_business_hours, delivery_business_hours: sh.delivery_business_hours }; }
-    await step('J4', 'N', '只有營業行事曆（今日 18:30–23:00）、每週營業時間空白：營業時間列顯示「今日 18:30–23:00」、訂購狀態「今日可訂」；沒有每週資料時不顯示「展開」', async () => {
+    await step('J4', 'N', '只有營業行事曆（今日 18:30–23:00）、每週營業時間空白：營業時間列顯示「今日 18:30–23:00」、頁首「🟢 營業中」（原斷言：今日可訂）；沒有每週資料時不顯示「展開」', async () => {
       const id = await calOn(); await putSettings({ takeout_business_hours: '{}', delivery_business_hours: '{}' });
       const P = await openPage({ tag: 'J4' });
-      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip === '今日可訂' && !h.toggle && h.src[0] === 'business_calendar', detail: h }; }
+      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip.replace(/\s+/g, '') === '🟢營業中' /* BUSINESS_STATUS_LIGHT：頁首改為營業燈號（原「今日可訂」）；19:00 在行事曆 18:30–23:00 內 */ && !h.toggle && h.src[0] === 'business_calendar', detail: h }; }
       finally { await close(P); await calOff(id); await putSettings(WEEK); }
     });
-    await step('J5', 'N', '外帶、外送全域關閉，營業行事曆今日單獨開放 18:30–23:00：營業時間列顯示「今日 18:30–23:00」、訂購狀態「今日可訂」', async () => {
+    await step('J5', 'N', '外帶、外送全域關閉，營業行事曆今日單獨開放 18:30–23:00：營業時間列顯示「今日 18:30–23:00」、頁首「🟢 營業中」（原斷言：今日可訂）', async () => {
       const id = await calOn(); await putSettings({ takeout_enabled: '0', delivery_enabled: '0' });
       const P = await openPage({ tag: 'J5' });
-      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip === '今日可訂' && h.src[0] === 'business_calendar', detail: h }; }
+      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip.replace(/\s+/g, '') === '🟢營業中' /* BUSINESS_STATUS_LIGHT：頁首改為營業燈號（原「今日可訂」）；19:00 在行事曆 18:30–23:00 內 */ && h.src[0] === 'business_calendar', detail: h }; }
       finally { await close(P); await calOff(id); await putSettings({ takeout_enabled: '1', delivery_enabled: '1' }); }
     });
-    await step('J6', 'G', '控制：每週營業時間已填＋營業行事曆覆蓋今日 18:30–23:00 → 顯示行事曆時段「今日 18:30–23:00」，且有「展開」（每週資料）', async () => {
+    await step('J6', 'G', '控制：每週營業時間已填＋營業行事曆覆蓋今日 18:30–23:00 → 顯示行事曆時段「今日 18:30–23:00」，且有「展開」（每週資料）；頁首「🟢 營業中」（原斷言：今日可訂）', async () => {
       const id = await calOn();
       const P = await openPage({ tag: 'J6' });
-      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.toggle && h.chip === '今日可訂', detail: h }; }
+      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.toggle && h.chip.replace(/\s+/g, '') === '🟢營業中' /* BUSINESS_STATUS_LIGHT：頁首改為營業燈號（原「今日可訂」）；19:00 在行事曆 18:30–23:00 內 */, detail: h }; }
       finally { await close(P); await calOff(id); }
     });
     await step('J7', 'G', '控制：每週營業時間空白、也沒有營業行事曆 → 不顯示營業時間列（不把後端預設時段當成店家設定）', async () => {
@@ -496,10 +496,10 @@ const norm = (s) => String(s || '').replace(/\s+/g, '');
           detail: { h, st, order: [r.status, r.json && r.json.reason] } };
       } finally { await close(P); await putSettings({ line_today_closed: '0', line_today_closed_date: '' }); await calOff(id); }
     });
-    await step('J9', 'G', '解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 18:30–23:00」、訂購狀態「今日可訂」', async () => {
+    await step('J9', 'G', '解除今日臨時休息後（同一份行事曆）：營業時間恢復顯示「今日 18:30–23:00」、頁首「🟢 營業中」（原斷言：今日可訂）', async () => {
       const id = await calOn(); await putSettings({ line_today_closed: '1', line_today_closed_date: '2026-12-07' }); await putSettings({ line_today_closed: '0', line_today_closed_date: '' });
       const P = await openPage({ tag: 'J9' });
-      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip === '今日可訂', detail: h }; }
+      try { const h = await hoursRow(P); return { ok: h.shown && h.text.includes('今日18:30–23:00') && h.chip.replace(/\s+/g, '') === '🟢營業中' /* BUSINESS_STATUS_LIGHT：頁首改為營業燈號（原「今日可訂」）；19:00 在行事曆 18:30–23:00 內 */, detail: h }; }
       finally { await close(P); await calOff(id); }
     });
 

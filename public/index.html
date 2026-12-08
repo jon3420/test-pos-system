@@ -4770,10 +4770,43 @@
         宅配描述
         <textarea id="shipDescription" placeholder="空白時使用 POS 商品描述" rows="2" style="width:100%;margin-top:4px;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px;resize:vertical"></textarea>
       </label>
-      <label style="font-size:13px;color:#555;display:block;margin-bottom:10px">
-        宅配圖片 URL
-        <input type="text" id="shipImageUrl" placeholder="空白時使用 POS 商品圖片" style="width:100%;margin-top:4px;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px">
-      </label>
+      <!-- SHIPPING_IMAGE_UPLOAD：宅配圖片來源（沿用商品管理圖片／宅配專用圖片）。
+           只在按「儲存宅配設定」時寫入 shipping_image_url；沿用＝空值（動態跟隨商品管理圖片，不複製主圖）。 -->
+      <fieldset id="shipImgBox" style="border:1px solid var(--border,#ddd);border-radius:8px;padding:10px 12px;margin:0 0 10px">
+        <legend style="font-size:13px;color:var(--text-secondary,#555);padding:0 4px">宅配商品圖片</legend>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px">
+          <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--text-primary,#222);cursor:pointer">
+            <input type="radio" name="shipImgSource" id="shipImgSrcInherit" value="inherit" onchange="shipImgSetSource('inherit')"> 沿用商品管理圖片
+          </label>
+          <label style="display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--text-primary,#222);cursor:pointer">
+            <input type="radio" name="shipImgSource" id="shipImgSrcCustom" value="custom" onchange="shipImgSetSource('custom')"> 使用宅配專用圖片
+          </label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <div style="flex:0 0 96px;width:96px;height:96px;border-radius:8px;background:var(--bg-card,#f1f5f9);border:1px solid var(--border,#e2e8f0);display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <img id="shipImgPreview" alt="宅配商品圖片預覽" style="display:none;width:100%;height:100%;object-fit:cover">
+            <span id="shipImgNoImage" style="font-size:12px;color:var(--text-secondary,#64748b);text-align:center;line-height:1.3">📦<br>無圖片</span>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div id="shipImgSourceLabel" role="status" style="font-size:13px;font-weight:700;color:#60a5fa;margin-bottom:4px"></div>
+            <div id="shipImgSourceNote" style="font-size:12px;color:var(--text-secondary,#64748b);line-height:1.45"></div>
+          </div>
+        </div>
+        <div id="shipImgCustomPanel" style="display:none;margin-top:8px">
+          <input type="file" id="shipImgFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none" onchange="shipImgUploadFile(this)">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+            <button type="button" id="shipImgPickBtn" class="btn-secondary" style="padding:6px 10px;font-size:13px" onclick="shipImgPick()">📤 選擇圖片上傳</button>
+            <button type="button" id="shipImgRemoveBtn" class="btn-secondary" style="padding:6px 10px;font-size:13px" onclick="shipImgRemoveCustom()">🗑 移除專用圖片</button>
+          </div>
+          <label style="font-size:12px;color:var(--text-secondary,#555);display:block">
+            或貼上圖片網址
+            <input type="text" id="shipImageUrl" placeholder="https://… 或 /uploads/…" oninput="shipImgOnUrlInput()" style="width:100%;margin-top:4px;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:14px">
+          </label>
+          <div style="font-size:11.5px;color:var(--text-secondary,#64748b);margin-top:4px">支援 PNG／JPG／WebP／GIF，單張上限 4MB；上傳後需按「儲存宅配設定」才會套用。</div>
+        </div>
+        <div id="shipImgHint" role="status" aria-live="polite" style="display:none;font-size:12.5px;margin-top:6px"></div>
+        <button type="button" id="shipImgRestoreBtn" class="btn-secondary" style="display:none;margin-top:8px;padding:6px 10px;font-size:13px" onclick="shipImgRestoreInherit()">↩ 恢復沿用商品圖片</button>
+      </fieldset>
       <label class="checkbox-label" style="margin-bottom:6px">
         <input type="checkbox" id="shipUpsell">
         <span>設為加購商品（顯示於「加購區」而非主商品區）</span>
@@ -4785,7 +4818,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeShippingProductModal()">取消</button>
-      <button class="btn-primary" style="background:#1565c0;border-color:#1565c0" onclick="saveShippingProductSettings()">💾 儲存宅配設定</button>
+      <button class="btn-primary" id="shipSaveBtn" style="background:#1565c0;border-color:#1565c0" onclick="saveShippingProductSettings()">💾 儲存宅配設定</button>
     </div>
   </div>
 </div>

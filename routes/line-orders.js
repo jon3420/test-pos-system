@@ -448,6 +448,26 @@ function resolveFulfillmentState(mode, schedule, modeSettings, closedInfo, nowMi
   };
 }
 
+// ── BUSINESS_STATUS_LIGHT：今日「營業時段」狀態（唯讀，只供顧客頁頁首營業燈號顯示）────────
+// 與「能不能下單／可訂哪天」完全分開：不讀預訂截止、允許預購、最短備餐、今日臨時最後接單時間、商品庫存或購物車日期。
+// 直接重用 resolveFulfillmentState() 的同一套優先序與邊界（今日臨時休息／整店休假 > 營業行事曆 > 全域開關 > 每週排程；
+// now<開始＝尚未開始、now>結束＝已結束），只把「有效截止」換回營業時段本身的結束時間（todayCutoff 清空），
+// 因此不建立第二套營業時間規則，也不影響任何下單判斷（呼叫端只把結果放進 /shop 的唯讀欄位）。
+//   回傳 { state: 'open'|'upcoming'|'ended'|'closed', start, end }；closed 時 start/end 為 null。
+function resolveBusinessHoursState(mode, schedule, modeSettings, closedInfo, nowMins) {
+  const st = resolveFulfillmentState(mode, schedule, { ...modeSettings, todayCutoff: '' }, closedInfo, nowMins);
+  if (st.state === 'holiday' || st.state === 'today_not_open') return { state: 'closed', start: null, end: null };
+  const map = { not_started: 'upcoming', open: 'open', cutoff: 'ended' };
+  return { state: map[st.state] || 'closed', start: schedule.start || null, end: schedule.end || null };
+}
+// 整體燈號：任一通路營業中 → open；否則任一通路今天稍後開始 → soon；其餘（休息、都已結束、未提供服務）→ closed
+function summarizeBusinessLight(modes) {
+  const list = Object.values(modes);
+  if (list.some((m) => m.state === 'open')) return 'open';
+  if (list.some((m) => m.state === 'upcoming')) return 'soon';
+  return 'closed';
+}
+
 // ── 模式（外帶 takeout / 外送 delivery）設定讀取 ─────────
 // fix18-10-hotfix22A：外帶/外送付款方式改為與冷藏宅配一致的「通路獨立開關」架構。
 // 若店家尚未設定新版 JSON 陣列（takeout_payment_methods / delivery_payment_methods），
@@ -909,6 +929,16 @@ router.get('/shop', (req, res) => {
     }
     settings.takeout_next_service  = findNextServiceInfo('takeout',  takeoutMode);
     settings.delivery_next_service = findNextServiceInfo('delivery', deliveryMode);
+
+    // BUSINESS_STATUS_LIGHT：頁首營業燈號（唯讀；不改上面任何下單／預購狀態）。date＝判斷所用的台灣日期，
+    // 前台以 server_now_ms 校正時鐘後，在同一天內依 start/end 自行切換開始／結束邊界；跨日則重新讀取 /shop。
+    {
+      const _blModes = {
+        takeout:  resolveBusinessHoursState('takeout',  takeoutSchedule,  takeoutMode,  closedInfo, nowMins),
+        delivery: resolveBusinessHoursState('delivery', deliverySchedule, deliveryMode, closedInfo, nowMins),
+      };
+      settings.business_light = { date: todayStr, now_mins: nowMins, state: summarizeBusinessLight(_blModes), modes: _blModes };
+    }
 
     settings.today_closed_info   = closedInfo;
     settings.today = todayStr;
@@ -2569,3 +2599,6 @@ module.exports.twDateStr = twDateStr;
 // R54.4／MBV2-HF1-C6.2 PREORDER_CUTOFF：供測試與補貨通知核對同一份判斷（唯讀）
 module.exports.checkPreorderCutoff = checkPreorderCutoff;
 module.exports.twNow = twNow;
+// BUSINESS_STATUS_LIGHT：匯出唯讀營業燈號解析，供驗收腳本做純函式邊界檢查（不改變任何行為）。
+module.exports.resolveBusinessHoursState = resolveBusinessHoursState;
+module.exports.summarizeBusinessLight = summarizeBusinessLight;
