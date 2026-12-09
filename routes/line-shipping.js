@@ -327,6 +327,9 @@ router.get('/shop', (req, res) => {
         coupon_feature_enabled: shipFeatures.coupon === true,
         // fix18-10-hotfix22D：冷藏宅配公告（與 LINE 點餐公告完全獨立的資料來源，見 getShippingAnnouncement()）
         announcement: getShippingAnnouncement(db, storeId),
+        // R54.4／MBV2-HF1-C6.2 UNIFIED_ADD_MODE：商品加購方式（與一般 LINE 點餐同一個店別設定 line_order_add_mode）。
+        // 只回傳正規化後的單一欄位，不公開其他後台設定；未設定或非法值 → quick_add（相容預設，只讀不寫回）。
+        line_order_add_mode: getSetting(db, storeId, 'line_order_add_mode', '') === 'detail_first' ? 'detail_first' : 'quick_add',
       },
     });
   } catch (e) { res.status(500).json({ success: false, message: e.message }); }

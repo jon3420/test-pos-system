@@ -181,7 +181,11 @@ router.get('/popup-session/:publicCode', (req, res) => {
     }
     const now = Date.now();
     const data = popupCheckout.serializePublicSession(db, storeId, found.session, found.campaign.status, now);
-    res.json({ success: true, data: { ...data, campaign: popupCheckout.serializePublicCampaign(found.campaign) } });
+    // R54.4／MBV2-HF1-C6.2 UNIFIED_ADD_MODE：商品加購方式——讀「場次實際所屬店別」（上面依 public_code 反查的 storeId，
+    // 不接受網址上的 store_id）的 line_order_add_mode；只回傳正規化後的單一值，未設定／非法 → quick_add（只讀不寫回）。
+    const addModeRow = db.get("SELECT value FROM settings WHERE store_id=? AND key='line_order_add_mode'", [storeId]);
+    const lineOrderAddMode = addModeRow && addModeRow.value === 'detail_first' ? 'detail_first' : 'quick_add';
+    res.json({ success: true, data: { ...data, line_order_add_mode: lineOrderAddMode, campaign: popupCheckout.serializePublicCampaign(found.campaign) } });
   } catch (e) { sendPopupError(res, e); }
 });
 

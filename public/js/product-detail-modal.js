@@ -98,6 +98,8 @@
   //     incBlocked＝目前不能增加（暫停販售、額度已滿、日期失效等），仍可減少或移除；overReason＝已超過最新上限的說明。
   //     底部按鈕：未變更「購物車已有 N 份」（按下只關閉）／「更新購物車為 N 份」／0 份「移除商品」；
   //     按下才呼叫 opts.onSetCartQty(product, 目標總份數, 開啟時的購物車份數)。關閉詳情＝不變更。
+  //   R54.4 UNIFIED_ADD_MODE（選用；未提供時畫面與既有行為完全相同）：
+  //   spec(string) — 規格文字（例如冷藏宅配的商品規格），顯示在名稱下方
   // }
   // opts: {
   //   onOpen(product)          — 開啟成功時觸發一次（用於 view_item 追蹤），
@@ -105,6 +107,9 @@
   //   onAddToCart(product,qty) — 回傳 true/false（或 boolean 的 truthy 值）代表
   //                               是否真的成功加入購物車；由呼叫端沿用既有驗證
   //                               （例如份數不足、售完、必選規格未選等）
+  //                               R54.4 UNIFIED_ADD_MODE：也可回傳（或 Promise 解析為）物件 {ok:true}／{ok:false, message, patch}：
+  //                               ok:false → 不加入、保留顧客選的數量，在詳情內顯示 message；patch 只更新 maxQty／maxReason／
+  //                               blocked／blockedLabel 的顯示，不截短顧客已選的數量（數量高於新上限時「＋」停用，可自行按 − 調整）。
   //   onDemand(product)        — R54.4／MBV2-HF1-C3：點擊想買登記入口（有 demand 時）
   //   onDemandNoteAction(product) — R54.4 RESTOCK_DETAIL_NOTIFY_…（選用）：點擊提示框內的按鈕；先關閉詳情再交給呼叫端，
   //                               不經過加入購物車流程、不觸發 onAddToCart。
@@ -217,6 +222,15 @@
     return v;
   }
 
+  // 加入模式的上限（null＝不限）
+  function _addCap() {
+    const s = _state;
+    if (!s || s.edit) return null;
+    const m = s.product.maxQty;
+    return (m != null && Number.isFinite(Number(m))) ? Math.max(1, Number(m)) : null;
+  }
+  function _addOverCap() { const c = _addCap(); return c != null && _state && _state.qty > c; }
+
   function _changeQty(delta) {
     if (!_state) return;
     _state.qtyTouched = true; // C6.2
@@ -228,7 +242,16 @@
       _renderFooter(); _renderQtyRow();
       return;
     }
-    _state.qty = _clampQty(_state.qty + delta);
+    // UNIFIED_ADD_MODE 補修：加入模式被拒絕後可能保留了「高於新上限」的份數（見 _applyAddPatch）。
+    // −：每次只減 1（不直接跳到上限）；＋：已達或高於上限不再增加；在上限內的一般情況與原本相同。
+    const cap = _addCap();
+    if (delta > 0) {
+      if (cap != null && _state.qty >= cap) { _renderFooter(); _renderQtyRow(); return; }
+      _state.qty = _clampQty(_state.qty + 1);
+    } else {
+      _state.qty = Math.max(1, Math.trunc(Number(_state.qty) || 1) - 1);
+    }
+    _state.msg = ''; // UNIFIED_ADD_MODE：顧客重新調整數量後清除上次未加入的說明
     _renderFooter();
     _renderQtyRow();
   }
@@ -249,6 +272,18 @@
       why.textContent = txt;
       why.hidden = !txt;
     }
+    _renderAddMsg();
+  }
+  // R54.4 UNIFIED_ADD_MODE：加入模式的「未加入」說明（只有呼叫端回傳 {ok:false, message} 時才出現）
+  function _renderAddMsg() {
+    const s = _state; if (!s || s.edit || !bodyEl) return;
+    const m = bodyEl.querySelector('.pdm-add-msg');
+    if (m) { m.textContent = s.msg || ''; m.hidden = !s.msg; }
+  }
+  // 只更新顯示用上限／阻擋狀態，不截短顧客已選的數量
+  function _applyAddPatch(patch) {
+    const s = _state; if (!s || s.edit || !patch) return;
+    ['maxQty', 'maxReason', 'blocked', 'blockedLabel'].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(patch, k)) s.product[k] = patch[k]; });
   }
 
   // R54.4 DETAIL_CART_QTY_SYNC：調整購物車份數模式的數量列
@@ -326,7 +361,7 @@
     const subtotal = price * s.qty;
     footerEl.innerHTML =
       '<div class="pdm-subtotal">小計 <b>$' + subtotal + '</b></div>' +
-      '<button type="button" class="pdm-add-btn' + (s.product.qtyInLabel && !s.product.blocked ? ' pdm-qty-label' : '') + '" ' + (s.product.blocked || s.pending ? 'disabled' : '') + '>' +
+      '<button type="button" class="pdm-add-btn' + (s.product.qtyInLabel && !s.product.blocked ? ' pdm-qty-label' : '') + '" ' + (s.product.blocked || s.pending || _addOverCap() ? 'disabled' : '') + '>' +
         (s.product.blocked ? (s.product.blockedLabel || '無法加入') : (s.added ? '已加入 ✓' : (s.pending ? '確認中…' : (s.product.qtyInLabel ? '加入購物車 ' + s.qty + ' 份' : '加入購物車')))) +
       '</button>';
     const btn = footerEl.querySelector('.pdm-add-btn');
@@ -386,6 +421,7 @@
     _lastAddClickTs = now;
     const s = _state;
     if (!s || s.product.blocked || s.pending || s.added) return;
+    if (!s.edit && _addOverCap()) { _renderFooter(); _renderQtyRow(); return; } // 補修：高於上限的份數不可提交
     let ret = false;
     try {
       ret = (typeof s.opts.onAddToCart === 'function') ? s.opts.onAddToCart(s.product, s.qty) : false;
@@ -401,12 +437,19 @@
         if (!cur || cur.token !== tok) return;
         cur.pending = false;
         if (!isOpen()) return;
+        if (v && typeof v === 'object') { // UNIFIED_ADD_MODE：結果物件
+          if (v.ok) { cur.added = true; cur.msg = ''; _renderFooter(); _renderQtyRow(); setTimeout(function () { if (_state && _state.token === tok) close(); }, 450); return; }
+          cur.msg = String(v.message || ''); _applyAddPatch(v.patch); _render(); return;
+        }
         if (v) { cur.added = true; _renderFooter(); _renderQtyRow(); setTimeout(function () { if (_state && _state.token === tok) close(); }, 450); }
         else { _renderFooter(); _renderQtyRow(); }
       });
       return;
     }
-    if (!ret) return; // 呼叫端既有驗證會自行提示錯誤（例如 alert），詳情視窗保持開啟，不誤導使用者「已加入」
+    if (ret && typeof ret === 'object') { // UNIFIED_ADD_MODE：同步回傳的結果物件
+      if (!ret.ok) { s.msg = String(ret.message || ''); _applyAddPatch(ret.patch); _render(); return; }
+      s.msg = '';
+    } else if (!ret) return; // 呼叫端既有驗證會自行提示錯誤（例如 alert），詳情視窗保持開啟，不誤導使用者「已加入」
     s.added = true;
     _renderFooter();
     // 加入成功後短暫顯示「已加入 ✓」再關閉，避免使用者誤以為尚未加入
@@ -430,6 +473,7 @@
     bodyEl.innerHTML =
       (p.blocked && p.blockedLabel && !s.edit ? '<span class="pdm-badge pdm-badge-block">' + _escapeHtml(p.blockedLabel) + '</span><br>' : '') +
       '<h3 class="pdm-name" id="pdmName">' + _escapeHtml(p.name) + '</h3>' +
+      (p.spec && String(p.spec).trim() ? '<p class="pdm-spec" style="margin:0 0 6px;font-size:13px;color:#555">規格：' + _escapeHtml(String(p.spec).trim()) + '</p>' : '') +
       (descText ? '<p class="pdm-desc">' + descText + '</p>' : '') +
       '<div class="pdm-price-row">基本價格 <span class="pdm-price">$' + (Number(p.price) || 0) + '</span></div>' +
       // R54.4／MBV2-HF1-C6.2：補貨登記提示（只有呼叫端提供時才顯示）
@@ -451,6 +495,7 @@
         '</div>' +
         '<p class="pdm-qty-reason" role="status" hidden></p>' +
         (s.edit ? '<p class="pdm-edit-hint" style="margin:4px 0 0;font-size:13px;color:#555"></p><p class="pdm-edit-msg" role="alert" style="margin:4px 0 0;font-size:13px;color:#c62828;font-weight:700" hidden></p>' : '')) +
+      (s.edit ? '' : '<p class="pdm-add-msg" role="alert" style="margin:4px 0 0;font-size:13px;color:#c62828;font-weight:700" hidden></p>') +
       '<div class="pdm-extra"></div>';
     const noteBtn = bodyEl.querySelector('.pdm-demand-note-btn');
     if (noteBtn) {
@@ -468,6 +513,7 @@
       // 不能只靠使用者點擊過一次 +/- 才第一次套用 disabled 狀態。
       _renderQtyRow();
     }
+    _renderAddMsg();
     _renderFooter();
   }
 

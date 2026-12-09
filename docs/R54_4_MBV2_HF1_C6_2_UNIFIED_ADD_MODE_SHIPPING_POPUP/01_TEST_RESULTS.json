@@ -1,0 +1,1848 @@
+{
+ "round": "R54_4_MBV2_HF1_C6_2_UNIFIED_ADD_MODE_SHIPPING_POPUP R2（獨立審核補修）",
+ "fix_baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_UNIFIED_ADD_MODE_SHIPPING_POPUP_APP_ROOT.zip",
+  "sha256": "446e99074e355e2dcb87b31d7e06efa6bdabb1c5d5ad46dcf7b5d3d75575d599",
+  "bytes": 50187676,
+  "files": 1645,
+  "zip_entries": 1750
+ },
+ "deploy_baseline": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_2_BUSINESS_STATUS_LIGHT_SHIPPING_IMAGE_UPLOAD_R2_APP_ROOT.zip",
+  "sha256": "e85f306b3b078e014da5e9fc8babbefcd1cbfb40086adb8c763b18de098fd307"
+ },
+ "review_input": "POS_UNIFIED_ADD_MODE_SHIPPING_POPUP_INDEPENDENT_REVIEW_20261208.md（審核證據目錄未提供；審核方 29／4 未計入）",
+ "images_received": "無",
+ "stand_ins": [
+  "伺服器時鐘 pc-test-clock.js",
+  "LIFF SDK 替身",
+  "LINE Messaging 替身（真實呼叫 0）",
+  "外部網路攔截",
+  "Playwright route 暫停回應（請求仍送到真實伺服器）",
+  "_applyRecoveryCart()（既有函式）作為其他入口",
+  "還原進行中狀態旗標"
+ ],
+ "acceptance_three_trees": {
+  "script_sha256": "ba31bec3bb0aa7f773b89afb905691115023d0e234277c4d1210c71486a12040",
+  "same_script": true,
+  "deploy_base_R2": {
+   "root": "/home/claude/work/baserun",
+   "script_sha256": "ba31bec3bb0aa7f773b89afb905691115023d0e234277c4d1210c71486a12040",
+   "started": "2026-12-08T14:29:48.807Z",
+   "finished": "2026-12-08T14:47:00.520Z",
+   "summary": {
+    "all_counted": {
+     "total": 48,
+     "pass": 8,
+     "fail": 40
+    },
+    "N": {
+     "total": 39,
+     "pass": 0,
+     "fail": 39
+    },
+    "G": {
+     "total": 9,
+     "pass": 8,
+     "fail": 1
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "A3",
+     "label": "N",
+     "ok": false,
+     "name": "未設定（升級前店家）：三通路都回傳相容預設 quick_add；讀取不會把預設值寫回資料庫",
+     "detail": "{\"before\":\"(未設定)\",\"after\":\"(未設定)\",\"m\":{\"line\":\"quick_add\",\"ship\":\"(無欄位)\",\"popup\":\"(無欄位)\"}}"
+    },
+    {
+     "id": "A1",
+     "label": "N",
+     "ok": false,
+     "name": "後台維持同一組畫面：兩個選項＋一顆「儲存加購方式」；說明文字改為適用三通路；快速點餐共同說明；補貨登記補足標明只屬一般 LINE 點餐",
+     "detail": "{\"hint\":\"與上方「LINE 點餐頁模式」分開設定，只影響一般 LINE 外帶／外送商品列表（不影響冷藏宅配、快閃取餐），不會改變 LINE 點餐網址或 QR Code。\",\"radios\":[{\"v\":\"quick_add\",\"c\":true},{\"v\":\"detail_first\",\"c\":false}],\"cards\":[\"快速點餐 商品卡「＋」直接加入購物車（有本人補貨登記時，一次補足尚待購買的份數）。\",\"先看商品再加購（建議） 商品卡「＋」、圖片或名稱都先開啟商品照片／詳情，顧客選好份數後按「加入購物車 N 份」才加入。\"],\"saveBtns\":1,\"allBtns\":[\"💾 儲存加購方式\"],\"label\":\"目前已儲存：快速點餐（尚未設定，沿用相容預設）\",\"result\":\"\"}"
+    },
+    {
+     "id": "A2",
+     "label": "N",
+     "ok": false,
+     "name": "後台儲存一次 detail_first（1 次 PUT）→ 資料庫 1 個值；LINE 點餐、冷藏宅配、快閃三個公開回應都是 detail_first；再存 quick_add（1 次 PUT）→ 三通路都是 quick_add",
+     "detail": "{\"n1\":1,\"n2\":1,\"d1\":\"detail_first\",\"d2\":\"quick_add\",\"m1\":{\"line\":\"detail_first\",\"ship\":\"(無欄位)\",\"popup\":\"(無欄位)\"},\"m2\":{\"line\":\"quick_add\",\"ship\":\"(無欄位)\",\"popup\":\"(無欄位)\"},\"rows\":[{\"key\":\"line_order_add_mode\"}],\"lbl1\":\"目前已儲存：先看商品再加購\",\"lbl2\":\"目前已儲存：快速點餐\"}"
+    },
+    {
+     "id": "A4",
+     "label": "G",
+     "ok": true,
+     "name": "非法值（fast、陣列）→ 400，資料庫值不變",
+     "detail": "{\"s\":[400,400],\"b0\":\"quick_add\",\"b1\":\"quick_add\"}"
+    },
+    {
+     "id": "A5",
+     "label": "N",
+     "ok": false,
+     "name": "其他店家不受影響：第二店存 detail_first、本店 quick_add；本店三通路仍 quick_add，第二店的宅配／快閃回應是 detail_first",
+     "detail": "{\"m\":{\"line\":\"quick_add\",\"ship\":\"(無欄位)\",\"popup\":\"(無欄位)\"}}"
+    },
+    {
+     "id": "A6",
+     "label": "N",
+     "ok": false,
+     "name": "快閃店別由場次 public_code 反查：第二店場次即使網址帶 store_id=store_001 也讀第二店設定；本店場次帶 store_id=store_002 仍讀本店設定",
+     "detail": "{}"
+    },
+    {
+     "id": "A7",
+     "label": "G",
+     "ok": true,
+     "name": "衝突網址 /popup-order?session=…&store_id=…：失敗關閉（顯示連結不正確），不讀任何場次",
+     "detail": "{\"t\":\"快閃取餐\\n\\n快閃取貨連結不正確或已失效\",\"n\":0}"
+    },
+    {
+     "id": "A8",
+     "label": "N",
+     "ok": false,
+     "name": "公開回應只多一個正規化欄位：宅配 data.line_order_add_mode 在頂層（settings 物件內沒有）、快閃場次 data 有；兩者都不含店家密碼、LINE 憑證等後台設定",
+     "detail": "{}"
+    },
+    {
+     "id": "A9",
+     "label": "G",
+     "ok": true,
+     "name": "後台讀取失敗：不顯示可儲存的選項、不送出 PUT（不把相容預設存回）",
+     "detail": "{\"st\":{\"err\":true,\"radios\":0},\"puts\":0,\"d\":\"quick_add\"}"
+    },
+    {
+     "id": "L1",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 quick_add：商品卡「＋」直接加 1（不開詳情）",
+     "detail": "{\"open\":false,\"n\":1}"
+    },
+    {
+     "id": "L2",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 detail_first：商品卡「＋」只開詳情，不先加一份",
+     "detail": "{\"d\":{\"open\":true,\"name\":\"測試脆豬腰\",\"price\":\"$150\",\"desc\":null,\"spec\":null,\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAdUlEQVR4nO3PAQkAIBDAQJOYyZymNIawP1iA3dr3jGp9PwAGBgYGBgYeE3A94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1HoF/WZZM3p5hAAAAAElFTkSuQmCC\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"n\":0}"
+    },
+    {
+     "id": "L3",
+     "label": "N",
+     "ok": false,
+     "name": "一般 LINE 點餐頁開著時改設定：回到前景（既有刷新入口）後商品卡跟著切換 quick_add ↔ detail_first，購物車內容不變（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('#ab-711')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:313:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S1",
+     "label": "G",
+     "ok": true,
+     "name": "冷藏宅配 quick_add：主商品「＋」直接加 1、加購區「＋」直接加 1；點商品卡開啟既有詳情（「加入購物車」）",
+     "detail": "{\"a\":1,\"b\":1,\"sa\":1,\"d\":{\"open\":true,\"btn\":\"加入購物車\"},\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":1,\"mode\":\"shipping\"},{\"e\":\"add_to_cart\",\"pid\":713,\"qty\":1,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S2",
+     "label": "N",
+     "ok": false,
+     "name": "冷藏宅配 detail_first：主商品「＋」、圖片、名稱都只開詳情；購物車、localStorage、add_to_cart 都不變；每次開啟記錄 1 次 view_item",
+     "detail": "{\"out\":[{\"sel\":\".prod-footer button\",\"open\":false,\"qty\":1,\"stored\":1},{\"sel\":\".prod-img\",\"open\":true,\"btn\":\"加入購物車\",\"qty\":1,\"stored\":1},{\"sel\":\".prod-name\",\"open\":true,\"btn\":\"加入購物車\",\"qty\":1,\"stored\":1}],\"ev\":[\"page_view\",\"view_product\",\"view_product\",\"view_product\",\"add_to_cart\",\"cart_updated\",\"view_item\",\"view_item\"],\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl\\\">\\n                  <button type=\\\"button\\\" class=\\\"minus qty-btn\\\" data-pid=\\\"712\\\" data-delta=\\\"-1\\\">−</button>\\n                  <span class=\\\"qnum\\\">1</span>\\n                  <button type=\\\"button\\\" class=\\\"plus qty-btn\\\" data-pid=\\\"712\\\" data-delta=\\\"1\\\">＋</button>\\n                 </div>\\n          \",\"qtyBtns\":2,\"plus\":true,\"num\":\"1\"}}"
+    },
+    {
+     "id": "S3",
+     "label": "N",
+     "ok": false,
+     "name": "冷藏宅配 detail_first：加購區「＋」也只開詳情、不加份數",
+     "detail": "{\"d\":{\"open\":false},\"n\":1}"
+    },
+    {
+     "id": "S4",
+     "label": "N",
+     "ok": false,
+     "name": "宅配詳情使用宅配實際資料：P1 宅配名稱／售價 220／規格／宅配描述／宅配專用圖（非 LINE 圖、非主圖）；P2 未設宅配圖 → 沿用商品管理主圖",
+     "detail": "{\"a\":{\"open\":false,\"img\":\"\"},\"b\":{\"img\":\"\"},\"ship\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\"}"
+    },
+    {
+     "id": "S5",
+     "label": "N",
+     "ok": false,
+     "name": "宅配選 3 份：按鈕「加入購物車 3 份」→ 購物車 3、localStorage 3、add_to_cart 1 筆（數量 3）；加入前重讀 /api/line-shipping/shop 1 次（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:384:49 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S6",
+     "label": "N",
+     "ok": false,
+     "name": "宅配「購物車原有 2 份，再選 3 份」：詳情以購物車總份數 2 開啟，按 ＋ 3 次 →「更新購物車為 5 份」→ 購物車 5；送出訂單的商品數量＝5（資料庫訂單）（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:394:94 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S7",
+     "label": "N",
+     "ok": false,
+     "name": "宅配取消／關閉：×、背景、Esc 關閉詳情都不改購物車；調整模式減到 0（移除商品）才會移除（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-close')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:418:41 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S8",
+     "label": "N",
+     "ok": false,
+     "name": "宅配連點「加入購物車 2 份」（雙擊＋快速三連點）只加入一次：購物車 2、add_to_cart 1 筆",
+     "detail": "{\"n\":1,\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":1,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S9",
+     "label": "N",
+     "ok": false,
+     "name": "宅配額度下降：剩 6 份時選 4 份 → 其他 LINE 訂單用掉 3 份 → 按加入：不加入、不截短，顯示「最多只能再加入 3 份」、數量仍 4；減到 3 再加入成功（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:443:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S10",
+     "label": "N",
+     "ok": false,
+     "name": "宅配零可新增量：購物車 3＝剩 3 → 詳情為調整模式、＋停用並說明上限；售完（剩 0）且購物車沒有 → 詳情顯示已售完、無數量列、不可加入",
+     "detail": "{\"a\":{\"qty\":\"1\",\"plus\":false,\"reason\":\"\",\"btn\":\"加入購物車\"},\"b\":{\"badge\":\"已售完\",\"qty\":null,\"btn\":\"已售完\",\"dis\":true},\"clicked\":false,\"n\":0}"
+    },
+    {
+     "id": "S11",
+     "label": "N",
+     "ok": false,
+     "name": "宅配晚到回應：加入時 /shop 回應暫停 → 關閉詳情 → 放行：購物車不變、無 add_to_cart；同商品重開後舊回應放行，不影響新詳情（新詳情仍可正常加入 1 份）（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:470:65 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S12",
+     "label": "N",
+     "ok": false,
+     "name": "宅配其他入口改數量：加入等待期間，登入還原（既有 _applyRecoveryCart）寫入同商品 2 份 → 放行：不加入、說明已變更，購物車＝2（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:488:65 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S13",
+     "label": "N",
+     "ok": false,
+     "name": "宅配登入還原進行中（狀態替身 _shipRecoveryBusy）：詳情加入被擋並說明，購物車不變；還原結束後可加入（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:499:68 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "S14",
+     "label": "N",
+     "ok": false,
+     "name": "宅配兩種方式互切：同一頁面重新整理後採最新值（quick_add ＋ 直接加 1 → detail_first ＋ 只開詳情 → quick_add），購物車份數保留",
+     "detail": "{\"a\":1,\"b0\":1,\"dOpen\":false,\"b\":2,\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl\\\">\\n                  <button type=\\\"button\\\" class=\\\"minus qty-btn\\\" data-pid=\\\"712\\\" data-delta=\\\"-1\\\">−</button>\\n                  <span class=\\\"qnum\\\">2</span>\\n                  <button type=\\\"button\\\" class=\\\"plus qty-btn\\\" data-pid=\\\"712\\\" data-delta=\\\"1\\\">＋</button>\\n                 </div>\\n          \",\"qtyBtns\":2,\"plus\":true,\"num\":\"2\"},\"c0\":2,\"c\":3}"
+    },
+    {
+     "id": "S15",
+     "label": "N",
+     "ok": false,
+     "name": "宅配 320px／390px：長名稱、缺圖片的卡片不溢出，＋可見；鍵盤 Tab 到 ＋ 按 Enter 只開詳情一次；觸控點名稱開詳情；詳情內可捲動，關閉後可繼續操作",
+     "detail": "{\"320\":{\"lay\":{\"docW\":320,\"W\":320,\"card\":[12,155],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":false,\"kOpens\":0,\"sc\":null,\"tOpen\":true,\"n\":1},\"390\":{\"lay\":{\"docW\":390,\"W\":390,\"card\":[12,190],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":false,\"kOpens\":0,\"sc\":null,\"tOpen\":true,\"n\":1}}"
+    },
+    {
+     "id": "P1",
+     "label": "G",
+     "ok": true,
+     "name": "快閃 quick_add：商品列 −／＋ 直接增減（不開詳情）；點名稱、圖片不開詳情",
+     "detail": "{\"a\":2,\"b\":1,\"d1\":false,\"d2\":false}"
+    },
+    {
+     "id": "P2",
+     "label": "N",
+     "ok": false,
+     "name": "快閃 detail_first：「＋」、圖片、名稱都只開詳情；快閃購物車與 localStorage 不變；沒有建立一般／宅配購物車；currentMode 不變",
+     "detail": "{\"out\":[{\"sel\":\".popup-order-qty button:last-of-type\",\"open\":false},{\"sel\":\".popup-order-product-media\",\"open\":false},{\"sel\":\".popup-order-product-name\",\"open\":false}],\"m0\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_OOYpmYq6ouwWr89RCbvbtQ\"],\"mode\":\"takeout\",\"session\":\"OOYpmYq6ouwWr89RCbvbtQ\"},\"m1\":{\"mem\":{\"712\":1},\"stored\":{\"712\":1},\"keys\":[\"line_popup_cart_v1_OOYpmYq6ouwWr89RCbvbtQ\"],\"mode\":\"takeout\",\"session\":\"OOYpmYq6ouwWr89RCbvbtQ\"},\"row\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false}}"
+    },
+    {
+     "id": "P3",
+     "label": "N",
+     "ok": false,
+     "name": "快閃選 2 份：「加入購物車 2 份」→ 快閃購物車 2、localStorage 2；加入前經既有刷新重讀場次 1 次；列表顯示已加入 2（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:583:49 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P4",
+     "label": "N",
+     "ok": false,
+     "name": "快閃「購物車原有 2 份，再選 3 份」：調整模式由 2 按 ＋ 3 次 →「更新購物車為 5 份」→ 5；結帳送出的數量＝5（伺服器訂單）（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:593:86 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P5",
+     "label": "N",
+     "ok": false,
+     "name": "快閃限購／剩餘：場次A P1（剩 5、每筆限購 3）詳情上限 3 並說明；選 3 後後台把限購改為 2 → 按加入：不加入、不截短，說明最多 2 份、數量仍 3；減到 2 加入成功（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:616:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P6",
+     "label": "N",
+     "ok": false,
+     "name": "快閃不同場次：同商品在場次A（剩 5、限購 3）與場次B（剩 9、不限購）詳情分別使用該場次的售價與上限",
+     "detail": "{\"a\":[null,null,null],\"b\":[null,null,null],\"pa\":[150,5,3],\"pb\":[150,9,null]}"
+    },
+    {
+     "id": "P7",
+     "label": "N",
+     "ok": false,
+     "name": "快閃尚未開放、已取消：列表「＋」停用；點名稱可看詳情但顯示場次狀態、不能加入；購物車不變",
+     "detail": "{\"sched\":{\"row\":{\"btns\":[{\"a\":\"minus\",\"d\":true},{\"a\":\"plus\",\"d\":true}],\"val\":\"0\",\"valHidden\":false},\"open\":false,\"n\":0,\"status\":\"scheduled\",\"clicked\":false},\"cancel\":{\"row\":{\"btns\":[{\"a\":\"minus\",\"d\":true},{\"a\":\"plus\",\"d\":true}],\"val\":\"0\",\"valHidden\":false},\"open\":false,\"n\":0,\"status\":\"cancelled\",\"clicked\":false}}"
+    },
+    {
+     "id": "P8",
+     "label": "N",
+     "ok": false,
+     "name": "快閃截止：詳情開著時伺服器時間超過場次A截止 → 按加入：不加入並說明場次狀態，購物車不變（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:652:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P9",
+     "label": "N",
+     "ok": false,
+     "name": "快閃 A → B → A：A 的加入回應暫停時切到場次B，放行 → A、B 購物車都不變、A 的詳情已關閉；再回到 A 也不會復活舊操作（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:663:83 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P10",
+     "label": "N",
+     "ok": false,
+     "name": "快閃舊資料晚到／關閉重開：加入回應暫停 → 關閉 → 同商品重開 → 放行：購物車不變，新詳情不受影響且可正常加入（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:676:83 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P11",
+     "label": "N",
+     "ok": false,
+     "name": "快閃登入還原進行中（狀態替身 _popupRestoreInFlight）：詳情加入被擋並說明；結束後可加入（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:689:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "P12",
+     "label": "N",
+     "ok": false,
+     "name": "快閃頁開著時改設定：回到前景（既有刷新入口）後商品列跟著切換 detail_first ↔ quick_add，購物車不變",
+     "detail": "{\"r0\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r1\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r2\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"n1\":1,\"n2\":1}"
+    },
+    {
+     "id": "P13",
+     "label": "N",
+     "ok": false,
+     "name": "快閃 320px／390px：商品列不溢出、＋可見；鍵盤 Tab 到名稱按 Enter 開詳情；詳情關閉後可繼續操作（例外）",
+     "detail": "page.tap: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('li.popup-order-product[data-product-id=\"712\"] .popup-order-qty button')\u001b[22m | \u001b[2m    - locator resolved to 2 elements. Proceeding with the first one: <button disabled type=\"button\" data-action=\"minus\" aria-label=\"減少 測試鳳爪 數量\" class=\"popup-order-qty-btn\">－</button>\u001b[22m | \u001b[2m  - attempting tap action\u001b[22m | \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
+    },
+    {
+     "id": "P14",
+     "label": "N",
+     "ok": false,
+     "name": "第二店場次（第二店 detail_first、本店 quick_add）：快閃頁依場次所屬店別採 detail_first",
+     "detail": "{\"open\":false,\"c\":{\"821\":1}}"
+    },
+    {
+     "id": "R1",
+     "label": "N",
+     "ok": false,
+     "name": "快閃被拒絕的調整不改購物車：P1 購物車 4 份 → 詳情更新為 5 → 送出前剩餘量降為 2 → 拒絕；記憶體與 localStorage 都仍是 4（驗證讀取不經自動校正）（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at popAddViaDetail (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:731:132) |     at async /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:737:9"
+    },
+    {
+     "id": "R2",
+     "label": "N",
+     "ok": false,
+     "name": "快閃加入甲被拒絕時不影響其他商品：乙（P1）購物車 4 份；開甲（P2）詳情後伺服器變為甲售完、乙剩 2 → 甲未加入，乙在記憶體與 localStorage 仍是 4（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at popAddViaDetail (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:731:132) |     at async /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:749:9"
+    },
+    {
+     "id": "R3",
+     "label": "N",
+     "ok": false,
+     "name": "快閃舊詳情晚到回應不改其他商品：乙 4 份；伺服器乙降為剩 2 → 甲的加入讀取暫停（回應帶有乙剩 2）→ 關閉詳情 → 放行：乙在記憶體與 localStorage 仍是 4（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at popAddViaDetail (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:731:132) |     at async /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:764:9"
+    },
+    {
+     "id": "R4",
+     "label": "N",
+     "ok": false,
+     "name": "宅配新增模式超量後逐一減少：選 5 份 → 最新剩餘降為 3 → 拒絕並保留 5（加入停用）→ 按一次「−」為 4（仍停用、顯示上限）→ 再按為 3（可加入）→ 加入 3 份（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:782:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "R5",
+     "label": "N",
+     "ok": false,
+     "name": "快閃新增模式超量後逐一減少：場次B P1 選 5 份 → 剩餘降為 3 → 拒絕並保留 5 → 「−」為 4（不可加入）→ 「−」為 3 → 加入 3 份（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m |  |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:798:22 |     at async step (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:49:19)"
+    },
+    {
+     "id": "R6",
+     "label": "G",
+     "ok": false,
+     "name": "詳情數量的一般情況保護：上限內「＋」「−」各一份；最小 1 份時「−」停用；達上限時「＋」停用且可加入（宅配、場次A 限購 3）（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-minus')\u001b[22m |  |     at pdmMinus (/home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:206:84) |     at /home/claude/work/baserun/scripts/smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js:809:147"
+    },
+    {
+     "id": "D1",
+     "label": "D",
+     "ok": true,
+     "name": "截圖：三通路 detail_first 詳情與 quick_add 畫面（見截圖資料夾）",
+     "detail": "screenshots"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "顧客頁與後台沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ]
+  },
+  "first_version_446e": {
+   "root": "/home/claude/work/prevrun",
+   "script_sha256": "ba31bec3bb0aa7f773b89afb905691115023d0e234277c4d1210c71486a12040",
+   "started": "2026-12-08T14:26:35.808Z",
+   "finished": "2026-12-08T14:29:48.490Z",
+   "summary": {
+    "all_counted": {
+     "total": 48,
+     "pass": 43,
+     "fail": 5
+    },
+    "N": {
+     "total": 39,
+     "pass": 34,
+     "fail": 5
+    },
+    "G": {
+     "total": 9,
+     "pass": 9,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "A3",
+     "label": "N",
+     "ok": true,
+     "name": "未設定（升級前店家）：三通路都回傳相容預設 quick_add；讀取不會把預設值寫回資料庫",
+     "detail": "{\"before\":\"(未設定)\",\"after\":\"(未設定)\",\"m\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"}}"
+    },
+    {
+     "id": "A1",
+     "label": "N",
+     "ok": true,
+     "name": "後台維持同一組畫面：兩個選項＋一顆「儲存加購方式」；說明文字改為適用三通路；快速點餐共同說明；補貨登記補足標明只屬一般 LINE 點餐",
+     "detail": "{\"hint\":\"與上方「LINE 點餐頁模式」分開設定，適用於 LINE 點餐、冷藏宅配及快閃取餐；儲存後三個通路套用同一加購方式，不會改變點餐網址或 QR Code。\",\"radios\":[{\"v\":\"quick_add\",\"c\":true},{\"v\":\"detail_first\",\"c\":false}],\"cards\":[\"快速點餐 點商品卡「＋」直接加入購物車。（僅一般 LINE 點餐：有本人補貨登記時，一次補足尚待購買的份數；冷藏宅配、快閃取餐沒有補貨登記流程。）\",\"先看商品再加購（建議） 商品卡「＋」、圖片或名稱都先開啟商品照片／詳情，顧客選好份數後按「加入購物車 N 份」才加入。\"],\"saveBtns\":1,\"allBtns\":[\"💾 儲存加購方式\"],\"label\":\"目前已儲存：快速點餐（尚未設定，沿用相容預設）\",\"result\":\"\"}"
+    },
+    {
+     "id": "A2",
+     "label": "N",
+     "ok": true,
+     "name": "後台儲存一次 detail_first（1 次 PUT）→ 資料庫 1 個值；LINE 點餐、冷藏宅配、快閃三個公開回應都是 detail_first；再存 quick_add（1 次 PUT）→ 三通路都是 quick_add",
+     "detail": "{\"n1\":1,\"n2\":1,\"d1\":\"detail_first\",\"d2\":\"quick_add\",\"m1\":{\"line\":\"detail_first\",\"ship\":\"detail_first\",\"popup\":\"detail_first\"},\"m2\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"},\"rows\":[{\"key\":\"line_order_add_mode\"}],\"lbl1\":\"目前已儲存：先看商品再加購\",\"lbl2\":\"目前已儲存：快速點餐\"}"
+    },
+    {
+     "id": "A4",
+     "label": "G",
+     "ok": true,
+     "name": "非法值（fast、陣列）→ 400，資料庫值不變",
+     "detail": "{\"s\":[400,400],\"b0\":\"quick_add\",\"b1\":\"quick_add\"}"
+    },
+    {
+     "id": "A5",
+     "label": "N",
+     "ok": true,
+     "name": "其他店家不受影響：第二店存 detail_first、本店 quick_add；本店三通路仍 quick_add，第二店的宅配／快閃回應是 detail_first",
+     "detail": "{\"m\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"},\"ship2\":\"detail_first\",\"pop2\":\"detail_first\"}"
+    },
+    {
+     "id": "A6",
+     "label": "N",
+     "ok": true,
+     "name": "快閃店別由場次 public_code 反查：第二店場次即使網址帶 store_id=store_001 也讀第二店設定；本店場次帶 store_id=store_002 仍讀本店設定",
+     "detail": "{\"a\":\"detail_first\",\"b\":\"quick_add\"}"
+    },
+    {
+     "id": "A7",
+     "label": "G",
+     "ok": true,
+     "name": "衝突網址 /popup-order?session=…&store_id=…：失敗關閉（顯示連結不正確），不讀任何場次",
+     "detail": "{\"t\":\"快閃取餐\\n\\n快閃取貨連結不正確或已失效\",\"n\":0}"
+    },
+    {
+     "id": "A8",
+     "label": "N",
+     "ok": true,
+     "name": "公開回應只多一個正規化欄位：宅配 data.line_order_add_mode 在頂層（settings 物件內沒有）、快閃場次 data 有；兩者都不含店家密碼、LINE 憑證等後台設定",
+     "detail": "{\"ship\":\"quick_add\",\"pop\":\"quick_add\"}"
+    },
+    {
+     "id": "A9",
+     "label": "G",
+     "ok": true,
+     "name": "後台讀取失敗：不顯示可儲存的選項、不送出 PUT（不把相容預設存回）",
+     "detail": "{\"st\":{\"err\":true,\"radios\":0},\"puts\":0,\"d\":\"quick_add\"}"
+    },
+    {
+     "id": "L1",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 quick_add：商品卡「＋」直接加 1（不開詳情）",
+     "detail": "{\"open\":false,\"n\":1}"
+    },
+    {
+     "id": "L2",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 detail_first：商品卡「＋」只開詳情，不先加一份",
+     "detail": "{\"d\":{\"open\":true,\"name\":\"測試脆豬腰\",\"price\":\"$150\",\"desc\":null,\"spec\":null,\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAdUlEQVR4nO3PAQkAIBDAQJOYyZymNIawP1iA3dr3jGp9PwAGBgYGBgYeE3A94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1HoF/WZZM3p5hAAAAAElFTkSuQmCC\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"n\":0}"
+    },
+    {
+     "id": "L3",
+     "label": "N",
+     "ok": true,
+     "name": "一般 LINE 點餐頁開著時改設定：回到前景（既有刷新入口）後商品卡跟著切換 quick_add ↔ detail_first，購物車內容不變",
+     "detail": "{\"f0\":{\"minus\":true,\"plus\":true},\"f1\":{\"minus\":false,\"plus\":true},\"f2\":{\"minus\":true,\"plus\":true},\"n0\":1,\"n1\":1,\"n1b\":1,\"n2\":1,\"d1open\":true}"
+    },
+    {
+     "id": "S1",
+     "label": "G",
+     "ok": true,
+     "name": "冷藏宅配 quick_add：主商品「＋」直接加 1、加購區「＋」直接加 1；點商品卡開啟既有詳情（「加入購物車」）",
+     "detail": "{\"a\":1,\"b\":1,\"sa\":1,\"d\":{\"open\":true,\"btn\":\"加入購物車\"},\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":1,\"mode\":\"shipping\"},{\"e\":\"add_to_cart\",\"pid\":713,\"qty\":1,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S2",
+     "label": "N",
+     "ok": true,
+     "name": "冷藏宅配 detail_first：主商品「＋」、圖片、名稱都只開詳情；購物車、localStorage、add_to_cart 都不變；每次開啟記錄 1 次 view_item",
+     "detail": "{\"out\":[{\"sel\":\".prod-footer button\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0},{\"sel\":\".prod-img\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0},{\"sel\":\".prod-name\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0}],\"ev\":[\"page_view\",\"view_product\",\"view_product\",\"view_product\",\"view_item\",\"view_item\",\"view_item\"],\"card\":{\"html\":\"\\n            <button type=\\\"button\\\" class=\\\"add-btn ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並選擇份數\\\">＋</button>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":null}}"
+    },
+    {
+     "id": "S3",
+     "label": "N",
+     "ok": true,
+     "name": "冷藏宅配 detail_first：加購區「＋」也只開詳情、不加份數",
+     "detail": "{\"d\":{\"open\":true,\"name\":\"測試豬耳\",\"price\":\"$90\",\"desc\":null,\"spec\":null,\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAdUlEQVR4nO3PAQkAIBDAQIOZ00zGMoawP1iA3Tr7jmp9PwAGBgYGBgYeE3A94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1HlYEDFlczFfbAAAAAElFTkSuQmCC\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"n\":0}"
+    },
+    {
+     "id": "S4",
+     "label": "N",
+     "ok": true,
+     "name": "宅配詳情使用宅配實際資料：P1 宅配名稱／售價 220／規格／宅配描述／宅配專用圖（非 LINE 圖、非主圖）；P2 未設宅配圖 → 沿用商品管理主圖",
+     "detail": "{\"a\":{\"open\":true,\"name\":\"冷藏脆豬腰（宅配）\",\"price\":\"$220\",\"desc\":\"宅配專用說明：冷藏保存 3 天\",\"spec\":\"規格：300g／盒\",\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"b\":{\"name\":\"測試鳳爪\",\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\"},\"ship\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\"}"
+    },
+    {
+     "id": "S5",
+     "label": "N",
+     "ok": true,
+     "name": "宅配選 3 份：按鈕「加入購物車 3 份」→ 購物車 3、localStorage 3、add_to_cart 1 筆（數量 3）；加入前重讀 /api/line-shipping/shop 1 次",
+     "detail": "{\"btn\":\"加入購物車 3 份\",\"n\":3,\"s\":3,\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":3,\"mode\":\"shipping\"}],\"shop\":1,\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl ship-qty-capsule\\\"><span class=\\\"qnum\\\" data-in-cart=\\\"3\\\" aria-label=\\\"購物車已有 3 份\\\">3</span><button type=\\\"button\\\" class=\\\"plus ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並調整份數\\\">＋</button></div>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":\"3\"}}"
+    },
+    {
+     "id": "S6",
+     "label": "N",
+     "ok": true,
+     "name": "宅配「購物車原有 2 份，再選 3 份」：詳情以購物車總份數 2 開啟，按 ＋ 3 次 →「更新購物車為 5 份」→ 購物車 5；送出訂單的商品數量＝5（資料庫訂單）",
+     "detail": "{\"c2\":2,\"d0\":{\"qty\":\"2\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\",\"btn\":\"購物車已有 2 份\"},\"d1btn\":\"更新購物車為 5 份\",\"c5\":5,\"s5\":5,\"ev\":[2,3],\"pq\":5,\"dbQty\":5,\"ft\":\"shipping\"}"
+    },
+    {
+     "id": "S7",
+     "label": "N",
+     "ok": true,
+     "name": "宅配取消／關閉：×、背景、Esc 關閉詳情都不改購物車；調整模式減到 0（移除商品）才會移除",
+     "detail": "{\"out\":[{\"how\":\"x\",\"closed\":true,\"n\":0},{\"how\":\"bg\",\"closed\":true,\"n\":0},{\"how\":\"esc\",\"closed\":true,\"n\":0}],\"btn\":\"移除商品\",\"n\":0,\"ev\":[\"page_view:undefined\",\"view_product:undefined\",\"view_product:undefined\",\"view_product:undefined\",\"view_item:1\",\"view_item:1\",\"view_item:1\",\"view_item:1\",\"add_to_cart:2\",\"view_item:1\",\"cart_updated:undefined\",\"remove_from_cart:2\"]}"
+    },
+    {
+     "id": "S8",
+     "label": "N",
+     "ok": true,
+     "name": "宅配連點「加入購物車 2 份」（雙擊＋快速三連點）只加入一次：購物車 2、add_to_cart 1 筆",
+     "detail": "{\"n\":2,\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":2,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S9",
+     "label": "N",
+     "ok": true,
+     "name": "宅配額度下降：剩 6 份時選 4 份 → 其他 LINE 訂單用掉 3 份 → 按加入：不加入、不截短，顯示「最多只能再加入 3 份」、數量仍 4；減到 3 再加入成功",
+     "detail": "{\"order\":200,\"fq\":3,\"d0q\":\"4\",\"d1\":{\"open\":true,\"qty\":\"4\",\"msg\":\"剩餘份數不足：目前最多只能再加入 3 份（剩 3 份），你選的 4 份未加入，請減少份數後再加入\",\"btn\":\"加入購物車 4 份\"},\"n1\":0,\"n2\":3}"
+    },
+    {
+     "id": "S10",
+     "label": "N",
+     "ok": true,
+     "name": "宅配零可新增量：購物車 3＝剩 3 → 詳情為調整模式、＋停用並說明上限；售完（剩 0）且購物車沒有 → 詳情顯示已售完、無數量列、不可加入",
+     "detail": "{\"a\":{\"qty\":\"3\",\"plus\":true,\"reason\":\"目前最多可訂 3 份\",\"btn\":\"購物車已有 3 份\"},\"b\":{\"badge\":\"已售完\",\"qty\":null,\"btn\":\"已售完\",\"dis\":true},\"clicked\":false,\"n\":0}"
+    },
+    {
+     "id": "S11",
+     "label": "N",
+     "ok": true,
+     "name": "宅配晚到回應：加入時 /shop 回應暫停 → 關閉詳情 → 放行：購物車不變、無 add_to_cart；同商品重開後舊回應放行，不影響新詳情（新詳情仍可正常加入 1 份）",
+     "detail": "{\"n1\":0,\"e1\":0,\"mid\":{\"open\":true,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"msg\":\"\"},\"n2\":0,\"n3\":1}"
+    },
+    {
+     "id": "S12",
+     "label": "N",
+     "ok": true,
+     "name": "宅配其他入口改數量：加入等待期間，登入還原（既有 _applyRecoveryCart）寫入同商品 2 份 → 放行：不加入、說明已變更，購物車＝2",
+     "detail": "{\"msg\":\"購物車中的份數已在其他地方變更為 2 份，未加入；請關閉後重新確認\",\"n\":2}"
+    },
+    {
+     "id": "S13",
+     "label": "N",
+     "ok": true,
+     "name": "宅配登入還原進行中（狀態替身 _shipRecoveryBusy）：詳情加入被擋並說明，購物車不變；還原結束後可加入",
+     "detail": "{\"msg\":\"購物車還原中，請稍後再試（未加入）\",\"n\":0,\"n2\":1}"
+    },
+    {
+     "id": "S14",
+     "label": "N",
+     "ok": true,
+     "name": "宅配兩種方式互切：同一頁面重新整理後採最新值（quick_add ＋ 直接加 1 → detail_first ＋ 只開詳情 → quick_add），購物車份數保留",
+     "detail": "{\"a\":1,\"b0\":1,\"dOpen\":true,\"b\":1,\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl ship-qty-capsule\\\"><span class=\\\"qnum\\\" data-in-cart=\\\"1\\\" aria-label=\\\"購物車已有 1 份\\\">1</span><button type=\\\"button\\\" class=\\\"plus ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並調整份數\\\">＋</button></div>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":\"1\"},\"c0\":1,\"c\":2}"
+    },
+    {
+     "id": "S15",
+     "label": "N",
+     "ok": true,
+     "name": "宅配 320px／390px：長名稱、缺圖片的卡片不溢出，＋可見；鍵盤 Tab 到 ＋ 按 Enter 只開詳情一次；觸控點名稱開詳情；詳情內可捲動，關閉後可繼續操作",
+     "detail": "{\"320\":{\"lay\":{\"docW\":320,\"W\":320,\"card\":[12,155],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":true,\"kName\":\"超長名稱測試商品・冷藏麻油脆豬腰禮盒（家庭分享包）限量手工製作版本\",\"kOpens\":1,\"ph\":true,\"sc\":{\"sh\":481,\"ch\":481},\"tOpen\":true,\"n\":1},\"390\":{\"lay\":{\"docW\":390,\"W\":390,\"card\":[12,190],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":true,\"kName\":\"超長名稱測試商品・冷藏麻油脆豬腰禮盒（家庭分享包）限量手工製作版本\",\"kOpens\":1,\"ph\":true,\"sc\":{\"sh\":454,\"ch\":454},\"tOpen\":true,\"n\":1}}"
+    },
+    {
+     "id": "P1",
+     "label": "G",
+     "ok": true,
+     "name": "快閃 quick_add：商品列 −／＋ 直接增減（不開詳情）；點名稱、圖片不開詳情",
+     "detail": "{\"a\":2,\"b\":1,\"d1\":false,\"d2\":false}"
+    },
+    {
+     "id": "P2",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 detail_first：「＋」、圖片、名稱都只開詳情；快閃購物車與 localStorage 不變；沒有建立一般／宅配購物車；currentMode 不變",
+     "detail": "{\"out\":[{\"sel\":\".popup-order-qty button:last-of-type\",\"open\":true,\"btn\":\"加入購物車 1 份\"},{\"sel\":\".popup-order-product-media\",\"open\":true,\"btn\":\"加入購物車 1 份\"},{\"sel\":\".popup-order-product-name\",\"open\":true,\"btn\":\"加入購物車 1 份\"}],\"m0\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\"],\"mode\":\"takeout\",\"session\":\"_gkL1bvPdon4xMhtwM22tg\"},\"m1\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\"],\"mode\":\"takeout\",\"session\":\"_gkL1bvPdon4xMhtwM22tg\"},\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"0\",\"valHidden\":true}}"
+    },
+    {
+     "id": "P3",
+     "label": "N",
+     "ok": true,
+     "name": "快閃選 2 份：「加入購物車 2 份」→ 快閃購物車 2、localStorage 2；加入前經既有刷新重讀場次 1 次；列表顯示已加入 2",
+     "detail": "{\"btn\":\"加入購物車 2 份\",\"c\":{\"mem\":{\"712\":2},\"stored\":{\"712\":2},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\"],\"mode\":\"takeout\",\"session\":\"_gkL1bvPdon4xMhtwM22tg\"},\"n\":1,\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"2\",\"valHidden\":false}}"
+    },
+    {
+     "id": "P4",
+     "label": "N",
+     "ok": true,
+     "name": "快閃「購物車原有 2 份，再選 3 份」：調整模式由 2 按 ＋ 3 次 →「更新購物車為 5 份」→ 5；結帳送出的數量＝5（伺服器訂單）",
+     "detail": "{\"d0\":{\"qty\":\"2\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\"},\"d1\":\"更新購物車為 5 份\",\"c\":{\"712\":5},\"pq\":5,\"dbQty\":5,\"ord\":1}"
+    },
+    {
+     "id": "P5",
+     "label": "N",
+     "ok": true,
+     "name": "快閃限購／剩餘：場次A P1（剩 5、每筆限購 3）詳情上限 3 並說明；選 3 後後台把限購改為 2 → 按加入：不加入、不截短，說明最多 2 份、數量仍 3；減到 2 加入成功",
+     "detail": "{\"d0\":{\"qty\":\"3\",\"reason\":\"剩 5 份、每筆限購 3 份：目前最多可訂 3 份\"},\"d1\":{\"qty\":\"3\",\"msg\":\"剩 5 份、每筆限購 2 份：目前最多只能再加入 2 份，你選的 3 份未加入，請減少份數後再加入\"},\"n1\":0,\"n2\":2}"
+    },
+    {
+     "id": "P6",
+     "label": "N",
+     "ok": true,
+     "name": "快閃不同場次：同商品在場次A（剩 5、限購 3）與場次B（剩 9、不限購）詳情分別使用該場次的售價與上限",
+     "detail": "{\"a\":[\"3\",\"$150\",\"剩 5 份、每筆限購 3 份：目前最多可訂 3 份\"],\"b\":[\"9\",\"$150\",\"剩 9 份：目前最多可訂 9 份\"],\"pa\":[150,5,3],\"pb\":[150,9,null]}"
+    },
+    {
+     "id": "P7",
+     "label": "N",
+     "ok": true,
+     "name": "快閃尚未開放、已取消：列表「＋」停用；點名稱可看詳情但顯示場次狀態、不能加入；購物車不變",
+     "detail": "{\"sched\":{\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":true}],\"val\":\"0\",\"valHidden\":true},\"open\":true,\"badge\":\"尚未開放\",\"btnDis\":true,\"qty\":null,\"n\":0,\"status\":\"scheduled\",\"clicked\":false},\"cancel\":{\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":true}],\"val\":\"0\",\"valHidden\":true},\"open\":true,\"badge\":\"場次已取消\",\"btnDis\":true,\"qty\":null,\"n\":0,\"status\":\"cancelled\",\"clicked\":false}}"
+    },
+    {
+     "id": "P8",
+     "label": "N",
+     "ok": true,
+     "name": "快閃截止：詳情開著時伺服器時間超過場次A截止 → 按加入：不加入並說明場次狀態，購物車不變",
+     "detail": "{\"msg\":\"此場次已截止預訂。（未加入）\",\"badge\":\"已截止\",\"n\":0,\"st\":{\"s\":\"ordering_closed\",\"c\":false},\"server_can_order\":false}"
+    },
+    {
+     "id": "P9",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 A → B → A：A 的加入回應暫停時切到場次B，放行 → A、B 購物車都不變、A 的詳情已關閉；再回到 A 也不會復活舊操作",
+     "detail": "{\"mid\":false,\"onB\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\",\"line_popup_cart_v1_nDOZ5Gqnb61pX_eOwkL7OQ\"],\"mode\":\"takeout\",\"session\":\"_gkL1bvPdon4xMhtwM22tg\"},\"afterB\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\",\"line_popup_cart_v1_nDOZ5Gqnb61pX_eOwkL7OQ\"],\"mode\":\"takeout\",\"session\":\"_gkL1bvPdon4xMhtwM22tg\"},\"onA\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1__gkL1bvPdon4xMhtwM22tg\",\"line_popup_cart_v1_nDOZ5Gqnb61pX_eOwkL7OQ\"],\"mode\":\"takeout\",\"session\":\"nDOZ5Gqnb61pX_eOwkL7OQ\"},\"dA\":false}"
+    },
+    {
+     "id": "P10",
+     "label": "N",
+     "ok": true,
+     "name": "快閃舊資料晚到／關閉重開：加入回應暫停 → 關閉 → 同商品重開 → 放行：購物車不變，新詳情不受影響且可正常加入",
+     "detail": "{\"mid\":{\"open\":true,\"qty\":\"1\",\"msg\":\"\"},\"n1\":0,\"n2\":1}"
+    },
+    {
+     "id": "P11",
+     "label": "N",
+     "ok": true,
+     "name": "快閃登入還原進行中（狀態替身 _popupRestoreInFlight）：詳情加入被擋並說明；結束後可加入",
+     "detail": "{\"msg\":\"購物車恢復中，請稍後再試（未加入）\",\"n\":0,\"n2\":1}"
+    },
+    {
+     "id": "P12",
+     "label": "N",
+     "ok": true,
+     "name": "快閃頁開著時改設定：回到前景（既有刷新入口）後商品列跟著切換 detail_first ↔ quick_add，購物車不變",
+     "detail": "{\"r0\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r1\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r2\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"n1\":1,\"n2\":1}"
+    },
+    {
+     "id": "P13",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 320px／390px：商品列不溢出、＋可見；鍵盤 Tab 到名稱按 Enter 開詳情；詳情關閉後可繼續操作",
+     "detail": "{\"320\":{\"lay\":{\"docW\":320,\"btn\":[235,279,44]},\"kOpen\":true,\"n\":1},\"390\":{\"lay\":{\"docW\":390,\"btn\":[305,349,44]},\"kOpen\":true,\"n\":1}}"
+    },
+    {
+     "id": "P14",
+     "label": "N",
+     "ok": true,
+     "name": "第二店場次（第二店 detail_first、本店 quick_add）：快閃頁依場次所屬店別採 detail_first",
+     "detail": "{\"open\":true,\"c\":{}}"
+    },
+    {
+     "id": "R1",
+     "label": "N",
+     "ok": false,
+     "name": "快閃被拒絕的調整不改購物車：P1 購物車 4 份 → 詳情更新為 5 → 送出前剩餘量降為 2 → 拒絕；記憶體與 localStorage 都仍是 4（驗證讀取不經自動校正）",
+     "detail": "{\"c0\":4,\"s0\":4,\"btn\":\"更新購物車為 5 份\",\"msg\":\"購物車中的份數已在其他地方變更為 2 份，尚未套用你的調整，請重新確認\",\"c1\":2,\"s1\":2,\"toast\":\"部分商品已異動，購物車已自動更新\"}"
+    },
+    {
+     "id": "R2",
+     "label": "N",
+     "ok": false,
+     "name": "快閃加入甲被拒絕時不影響其他商品：乙（P1）購物車 4 份；開甲（P2）詳情後伺服器變為甲售完、乙剩 2 → 甲未加入，乙在記憶體與 localStorage 仍是 4",
+     "detail": "{\"sp2\":{\"sold_out\":true,\"rem\":0},\"msg\":\"此商品已售完，未加入\",\"a\":0,\"b\":2,\"sb\":2,\"toast\":\"部分商品已異動，購物車已自動更新\"}"
+    },
+    {
+     "id": "R3",
+     "label": "N",
+     "ok": false,
+     "name": "快閃舊詳情晚到回應不改其他商品：乙 4 份；伺服器乙降為剩 2 → 甲的加入讀取暫停（回應帶有乙剩 2）→ 關閉詳情 → 放行：乙在記憶體與 localStorage 仍是 4",
+     "detail": "{\"heldRem\":2,\"a\":0,\"b\":2,\"sb\":2,\"held\":1}"
+    },
+    {
+     "id": "R4",
+     "label": "N",
+     "ok": false,
+     "name": "宅配新增模式超量後逐一減少：選 5 份 → 最新剩餘降為 3 → 拒絕並保留 5（加入停用）→ 按一次「−」為 4（仍停用、顯示上限）→ 再按為 3（可加入）→ 加入 3 份（例外）",
+     "detail": "page.click: Timeout 30000ms exceeded. | Call log: | \u001b[2m  - waiting for locator('.pdm-add-btn')\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" class=\"pdm-add-btn pdm-qty-label\">已加入 ✓</button>\u001b[22m | \u001b[2m  - attempting click action\u001b[22m | \u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m"
+    },
+    {
+     "id": "R5",
+     "label": "N",
+     "ok": false,
+     "name": "快閃新增模式超量後逐一減少：場次B P1 選 5 份 → 剩餘降為 3 → 拒絕並保留 5 → 「−」為 4（不可加入）→ 「−」為 3 → 加入 3 份",
+     "detail": "{\"d1\":{\"qty\":\"5\",\"dis\":false,\"msg\":\"剩 3 份：目前最多只能再加入 3 份，你選的 5 份未加入，請減少份數後再加入\"},\"d2\":{\"qty\":\"3\",\"dis\":false},\"d3\":{\"qty\":\"2\",\"dis\":false},\"n\":2,\"s\":2}"
+    },
+    {
+     "id": "R6",
+     "label": "G",
+     "ok": true,
+     "name": "詳情數量的一般情況保護：上限內「＋」「−」各一份；最小 1 份時「−」停用；達上限時「＋」停用且可加入（宅配、場次A 限購 3）",
+     "detail": "{\"a\":[\"1\",\"3\",\"2\",\"1\",true],\"b\":[\"3\",true,false]}"
+    },
+    {
+     "id": "D1",
+     "label": "D",
+     "ok": true,
+     "name": "截圖：三通路 detail_first 詳情與 quick_add 畫面（見截圖資料夾）",
+     "detail": "screenshots"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "顧客頁與後台沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ]
+  },
+  "candidate_R2": {
+   "root": "/home/claude/work/cand",
+   "script_sha256": "ba31bec3bb0aa7f773b89afb905691115023d0e234277c4d1210c71486a12040",
+   "started": "2026-12-08T14:23:51.876Z",
+   "finished": "2026-12-08T14:26:35.501Z",
+   "summary": {
+    "all_counted": {
+     "total": 48,
+     "pass": 48,
+     "fail": 0
+    },
+    "N": {
+     "total": 39,
+     "pass": 39,
+     "fail": 0
+    },
+    "G": {
+     "total": 9,
+     "pass": 9,
+     "fail": 0
+    },
+    "D": {
+     "total": 1,
+     "pass": 1,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "id": "A3",
+     "label": "N",
+     "ok": true,
+     "name": "未設定（升級前店家）：三通路都回傳相容預設 quick_add；讀取不會把預設值寫回資料庫",
+     "detail": "{\"before\":\"(未設定)\",\"after\":\"(未設定)\",\"m\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"}}"
+    },
+    {
+     "id": "A1",
+     "label": "N",
+     "ok": true,
+     "name": "後台維持同一組畫面：兩個選項＋一顆「儲存加購方式」；說明文字改為適用三通路；快速點餐共同說明；補貨登記補足標明只屬一般 LINE 點餐",
+     "detail": "{\"hint\":\"與上方「LINE 點餐頁模式」分開設定，適用於 LINE 點餐、冷藏宅配及快閃取餐；儲存後三個通路套用同一加購方式，不會改變點餐網址或 QR Code。\",\"radios\":[{\"v\":\"quick_add\",\"c\":true},{\"v\":\"detail_first\",\"c\":false}],\"cards\":[\"快速點餐 點商品卡「＋」直接加入購物車。（僅一般 LINE 點餐：有本人補貨登記時，一次補足尚待購買的份數；冷藏宅配、快閃取餐沒有補貨登記流程。）\",\"先看商品再加購（建議） 商品卡「＋」、圖片或名稱都先開啟商品照片／詳情，顧客選好份數後按「加入購物車 N 份」才加入。\"],\"saveBtns\":1,\"allBtns\":[\"💾 儲存加購方式\"],\"label\":\"目前已儲存：快速點餐（尚未設定，沿用相容預設）\",\"result\":\"\"}"
+    },
+    {
+     "id": "A2",
+     "label": "N",
+     "ok": true,
+     "name": "後台儲存一次 detail_first（1 次 PUT）→ 資料庫 1 個值；LINE 點餐、冷藏宅配、快閃三個公開回應都是 detail_first；再存 quick_add（1 次 PUT）→ 三通路都是 quick_add",
+     "detail": "{\"n1\":1,\"n2\":1,\"d1\":\"detail_first\",\"d2\":\"quick_add\",\"m1\":{\"line\":\"detail_first\",\"ship\":\"detail_first\",\"popup\":\"detail_first\"},\"m2\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"},\"rows\":[{\"key\":\"line_order_add_mode\"}],\"lbl1\":\"目前已儲存：先看商品再加購\",\"lbl2\":\"目前已儲存：快速點餐\"}"
+    },
+    {
+     "id": "A4",
+     "label": "G",
+     "ok": true,
+     "name": "非法值（fast、陣列）→ 400，資料庫值不變",
+     "detail": "{\"s\":[400,400],\"b0\":\"quick_add\",\"b1\":\"quick_add\"}"
+    },
+    {
+     "id": "A5",
+     "label": "N",
+     "ok": true,
+     "name": "其他店家不受影響：第二店存 detail_first、本店 quick_add；本店三通路仍 quick_add，第二店的宅配／快閃回應是 detail_first",
+     "detail": "{\"m\":{\"line\":\"quick_add\",\"ship\":\"quick_add\",\"popup\":\"quick_add\"},\"ship2\":\"detail_first\",\"pop2\":\"detail_first\"}"
+    },
+    {
+     "id": "A6",
+     "label": "N",
+     "ok": true,
+     "name": "快閃店別由場次 public_code 反查：第二店場次即使網址帶 store_id=store_001 也讀第二店設定；本店場次帶 store_id=store_002 仍讀本店設定",
+     "detail": "{\"a\":\"detail_first\",\"b\":\"quick_add\"}"
+    },
+    {
+     "id": "A7",
+     "label": "G",
+     "ok": true,
+     "name": "衝突網址 /popup-order?session=…&store_id=…：失敗關閉（顯示連結不正確），不讀任何場次",
+     "detail": "{\"t\":\"快閃取餐\\n\\n快閃取貨連結不正確或已失效\",\"n\":0}"
+    },
+    {
+     "id": "A8",
+     "label": "N",
+     "ok": true,
+     "name": "公開回應只多一個正規化欄位：宅配 data.line_order_add_mode 在頂層（settings 物件內沒有）、快閃場次 data 有；兩者都不含店家密碼、LINE 憑證等後台設定",
+     "detail": "{\"ship\":\"quick_add\",\"pop\":\"quick_add\"}"
+    },
+    {
+     "id": "A9",
+     "label": "G",
+     "ok": true,
+     "name": "後台讀取失敗：不顯示可儲存的選項、不送出 PUT（不把相容預設存回）",
+     "detail": "{\"st\":{\"err\":true,\"radios\":0},\"puts\":0,\"d\":\"quick_add\"}"
+    },
+    {
+     "id": "L1",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 quick_add：商品卡「＋」直接加 1（不開詳情）",
+     "detail": "{\"open\":false,\"n\":1}"
+    },
+    {
+     "id": "L2",
+     "label": "G",
+     "ok": true,
+     "name": "一般 LINE 點餐 detail_first：商品卡「＋」只開詳情，不先加一份",
+     "detail": "{\"d\":{\"open\":true,\"name\":\"測試脆豬腰\",\"price\":\"$150\",\"desc\":null,\"spec\":null,\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAdUlEQVR4nO3PAQkAIBDAQJOYyZymNIawP1iA3dr3jGp9PwAGBgYGBgYeE3A94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1HoF/WZZM3p5hAAAAAElFTkSuQmCC\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"n\":0}"
+    },
+    {
+     "id": "L3",
+     "label": "N",
+     "ok": true,
+     "name": "一般 LINE 點餐頁開著時改設定：回到前景（既有刷新入口）後商品卡跟著切換 quick_add ↔ detail_first，購物車內容不變",
+     "detail": "{\"f0\":{\"minus\":true,\"plus\":true},\"f1\":{\"minus\":false,\"plus\":true},\"f2\":{\"minus\":true,\"plus\":true},\"n0\":1,\"n1\":1,\"n1b\":1,\"n2\":1,\"d1open\":true}"
+    },
+    {
+     "id": "S1",
+     "label": "G",
+     "ok": true,
+     "name": "冷藏宅配 quick_add：主商品「＋」直接加 1、加購區「＋」直接加 1；點商品卡開啟既有詳情（「加入購物車」）",
+     "detail": "{\"a\":1,\"b\":1,\"sa\":1,\"d\":{\"open\":true,\"btn\":\"加入購物車\"},\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":1,\"mode\":\"shipping\"},{\"e\":\"add_to_cart\",\"pid\":713,\"qty\":1,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S2",
+     "label": "N",
+     "ok": true,
+     "name": "冷藏宅配 detail_first：主商品「＋」、圖片、名稱都只開詳情；購物車、localStorage、add_to_cart 都不變；每次開啟記錄 1 次 view_item",
+     "detail": "{\"out\":[{\"sel\":\".prod-footer button\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0},{\"sel\":\".prod-img\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0},{\"sel\":\".prod-name\",\"open\":true,\"btn\":\"加入購物車 1 份\",\"qty\":0,\"stored\":0}],\"ev\":[\"page_view\",\"view_product\",\"view_product\",\"view_product\",\"view_item\",\"view_item\",\"view_item\"],\"card\":{\"html\":\"\\n            <button type=\\\"button\\\" class=\\\"add-btn ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並選擇份數\\\">＋</button>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":null}}"
+    },
+    {
+     "id": "S3",
+     "label": "N",
+     "ok": true,
+     "name": "冷藏宅配 detail_first：加購區「＋」也只開詳情、不加份數",
+     "detail": "{\"d\":{\"open\":true,\"name\":\"測試豬耳\",\"price\":\"$90\",\"desc\":null,\"spec\":null,\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAAdUlEQVR4nO3PAQkAIBDAQIOZ00zGMoawP1iA3Tr7jmp9PwAGBgYGBgYeE3A94HrA9YDrAdcDrgdcD7gecD3gesD1gOsB1wOuB1wPuB5wPeB6wPWA6wHXA64HXA+4HnA94HrA9YDrAdcDrgdcD7gecD3gesD1HlYEDFlczFfbAAAAAElFTkSuQmCC\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"n\":0}"
+    },
+    {
+     "id": "S4",
+     "label": "N",
+     "ok": true,
+     "name": "宅配詳情使用宅配實際資料：P1 宅配名稱／售價 220／規格／宅配描述／宅配專用圖（非 LINE 圖、非主圖）；P2 未設宅配圖 → 沿用商品管理主圖",
+     "detail": "{\"a\":{\"open\":true,\"name\":\"冷藏脆豬腰（宅配）\",\"price\":\"$220\",\"desc\":\"宅配專用說明：冷藏保存 3 天\",\"spec\":\"規格：300g／盒\",\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\",\"ph\":false,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"btnDisabled\":false,\"badge\":null,\"plusDisabled\":false,\"minusDisabled\":true,\"reason\":\"\",\"addMsg\":\"\",\"editMsg\":\"\",\"editHint\":null},\"b\":{\"name\":\"測試鳳爪\",\"img\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\"},\"ship\":\"data:image/png;base64,iVBORw0KGgoAAAANSU\"}"
+    },
+    {
+     "id": "S5",
+     "label": "N",
+     "ok": true,
+     "name": "宅配選 3 份：按鈕「加入購物車 3 份」→ 購物車 3、localStorage 3、add_to_cart 1 筆（數量 3）；加入前重讀 /api/line-shipping/shop 1 次",
+     "detail": "{\"btn\":\"加入購物車 3 份\",\"n\":3,\"s\":3,\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":3,\"mode\":\"shipping\"}],\"shop\":1,\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl ship-qty-capsule\\\"><span class=\\\"qnum\\\" data-in-cart=\\\"3\\\" aria-label=\\\"購物車已有 3 份\\\">3</span><button type=\\\"button\\\" class=\\\"plus ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並調整份數\\\">＋</button></div>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":\"3\"}}"
+    },
+    {
+     "id": "S6",
+     "label": "N",
+     "ok": true,
+     "name": "宅配「購物車原有 2 份，再選 3 份」：詳情以購物車總份數 2 開啟，按 ＋ 3 次 →「更新購物車為 5 份」→ 購物車 5；送出訂單的商品數量＝5（資料庫訂單）",
+     "detail": "{\"c2\":2,\"d0\":{\"qty\":\"2\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\",\"btn\":\"購物車已有 2 份\"},\"d1btn\":\"更新購物車為 5 份\",\"c5\":5,\"s5\":5,\"ev\":[2,3],\"pq\":5,\"dbQty\":5,\"ft\":\"shipping\"}"
+    },
+    {
+     "id": "S7",
+     "label": "N",
+     "ok": true,
+     "name": "宅配取消／關閉：×、背景、Esc 關閉詳情都不改購物車；調整模式減到 0（移除商品）才會移除",
+     "detail": "{\"out\":[{\"how\":\"x\",\"closed\":true,\"n\":0},{\"how\":\"bg\",\"closed\":true,\"n\":0},{\"how\":\"esc\",\"closed\":true,\"n\":0}],\"btn\":\"移除商品\",\"n\":0,\"ev\":[\"page_view:undefined\",\"view_product:undefined\",\"view_product:undefined\",\"view_product:undefined\",\"view_item:1\",\"view_item:1\",\"view_item:1\",\"view_item:1\",\"add_to_cart:2\",\"view_item:1\",\"cart_updated:undefined\",\"remove_from_cart:2\"]}"
+    },
+    {
+     "id": "S8",
+     "label": "N",
+     "ok": true,
+     "name": "宅配連點「加入購物車 2 份」（雙擊＋快速三連點）只加入一次：購物車 2、add_to_cart 1 筆",
+     "detail": "{\"n\":2,\"ev\":[{\"e\":\"add_to_cart\",\"pid\":712,\"qty\":2,\"mode\":\"shipping\"}]}"
+    },
+    {
+     "id": "S9",
+     "label": "N",
+     "ok": true,
+     "name": "宅配額度下降：剩 6 份時選 4 份 → 其他 LINE 訂單用掉 3 份 → 按加入：不加入、不截短，顯示「最多只能再加入 3 份」、數量仍 4；減到 3 再加入成功",
+     "detail": "{\"order\":200,\"fq\":3,\"d0q\":\"4\",\"d1\":{\"open\":true,\"qty\":\"4\",\"msg\":\"剩餘份數不足：目前最多只能再加入 3 份（剩 3 份），你選的 4 份未加入，請減少份數後再加入\",\"btn\":\"加入購物車 4 份\"},\"n1\":0,\"n2\":3}"
+    },
+    {
+     "id": "S10",
+     "label": "N",
+     "ok": true,
+     "name": "宅配零可新增量：購物車 3＝剩 3 → 詳情為調整模式、＋停用並說明上限；售完（剩 0）且購物車沒有 → 詳情顯示已售完、無數量列、不可加入",
+     "detail": "{\"a\":{\"qty\":\"3\",\"plus\":true,\"reason\":\"目前最多可訂 3 份\",\"btn\":\"購物車已有 3 份\"},\"b\":{\"badge\":\"已售完\",\"qty\":null,\"btn\":\"已售完\",\"dis\":true},\"clicked\":false,\"n\":0}"
+    },
+    {
+     "id": "S11",
+     "label": "N",
+     "ok": true,
+     "name": "宅配晚到回應：加入時 /shop 回應暫停 → 關閉詳情 → 放行：購物車不變、無 add_to_cart；同商品重開後舊回應放行，不影響新詳情（新詳情仍可正常加入 1 份）",
+     "detail": "{\"n1\":0,\"e1\":0,\"mid\":{\"open\":true,\"qty\":\"1\",\"btn\":\"加入購物車 1 份\",\"msg\":\"\"},\"n2\":0,\"n3\":1}"
+    },
+    {
+     "id": "S12",
+     "label": "N",
+     "ok": true,
+     "name": "宅配其他入口改數量：加入等待期間，登入還原（既有 _applyRecoveryCart）寫入同商品 2 份 → 放行：不加入、說明已變更，購物車＝2",
+     "detail": "{\"msg\":\"購物車中的份數已在其他地方變更為 2 份，未加入；請關閉後重新確認\",\"n\":2}"
+    },
+    {
+     "id": "S13",
+     "label": "N",
+     "ok": true,
+     "name": "宅配登入還原進行中（狀態替身 _shipRecoveryBusy）：詳情加入被擋並說明，購物車不變；還原結束後可加入",
+     "detail": "{\"msg\":\"購物車還原中，請稍後再試（未加入）\",\"n\":0,\"n2\":1}"
+    },
+    {
+     "id": "S14",
+     "label": "N",
+     "ok": true,
+     "name": "宅配兩種方式互切：同一頁面重新整理後採最新值（quick_add ＋ 直接加 1 → detail_first ＋ 只開詳情 → quick_add），購物車份數保留",
+     "detail": "{\"a\":1,\"b0\":1,\"dOpen\":true,\"b\":1,\"card\":{\"html\":\"\\n            <div class=\\\"qty-ctrl ship-qty-capsule\\\"><span class=\\\"qnum\\\" data-in-cart=\\\"1\\\" aria-label=\\\"購物車已有 1 份\\\">1</span><button type=\\\"button\\\" class=\\\"plus ship-detail-plus\\\" data-pid=\\\"712\\\" aria-label=\\\"查看測試鳳爪並調整份數\\\">＋</button></div>\\n          \",\"qtyBtns\":0,\"plus\":true,\"num\":\"1\"},\"c0\":1,\"c\":2}"
+    },
+    {
+     "id": "S15",
+     "label": "N",
+     "ok": true,
+     "name": "宅配 320px／390px：長名稱、缺圖片的卡片不溢出，＋可見；鍵盤 Tab 到 ＋ 按 Enter 只開詳情一次；觸控點名稱開詳情；詳情內可捲動，關閉後可繼續操作",
+     "detail": "{\"320\":{\"lay\":{\"docW\":320,\"W\":320,\"card\":[12,155],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":true,\"kName\":\"超長名稱測試商品・冷藏麻油脆豬腰禮盒（家庭分享包）限量手工製作版本\",\"kOpens\":1,\"ph\":true,\"sc\":{\"sh\":481,\"ch\":481},\"tOpen\":true,\"n\":1},\"390\":{\"lay\":{\"docW\":390,\"W\":390,\"card\":[12,190],\"btn\":[22,52,30],\"ph\":true},\"kOpen\":true,\"kName\":\"超長名稱測試商品・冷藏麻油脆豬腰禮盒（家庭分享包）限量手工製作版本\",\"kOpens\":1,\"ph\":true,\"sc\":{\"sh\":454,\"ch\":454},\"tOpen\":true,\"n\":1}}"
+    },
+    {
+     "id": "P1",
+     "label": "G",
+     "ok": true,
+     "name": "快閃 quick_add：商品列 −／＋ 直接增減（不開詳情）；點名稱、圖片不開詳情",
+     "detail": "{\"a\":2,\"b\":1,\"d1\":false,\"d2\":false}"
+    },
+    {
+     "id": "P2",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 detail_first：「＋」、圖片、名稱都只開詳情；快閃購物車與 localStorage 不變；沒有建立一般／宅配購物車；currentMode 不變",
+     "detail": "{\"out\":[{\"sel\":\".popup-order-qty button:last-of-type\",\"open\":true,\"btn\":\"加入購物車 1 份\"},{\"sel\":\".popup-order-product-media\",\"open\":true,\"btn\":\"加入購物車 1 份\"},{\"sel\":\".popup-order-product-name\",\"open\":true,\"btn\":\"加入購物車 1 份\"}],\"m0\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\"],\"mode\":\"takeout\",\"session\":\"bnrnamvc-r74q1Nu2_M7XA\"},\"m1\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\"],\"mode\":\"takeout\",\"session\":\"bnrnamvc-r74q1Nu2_M7XA\"},\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"0\",\"valHidden\":true}}"
+    },
+    {
+     "id": "P3",
+     "label": "N",
+     "ok": true,
+     "name": "快閃選 2 份：「加入購物車 2 份」→ 快閃購物車 2、localStorage 2；加入前經既有刷新重讀場次 1 次；列表顯示已加入 2",
+     "detail": "{\"btn\":\"加入購物車 2 份\",\"c\":{\"mem\":{\"712\":2},\"stored\":{\"712\":2},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\"],\"mode\":\"takeout\",\"session\":\"bnrnamvc-r74q1Nu2_M7XA\"},\"n\":1,\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"2\",\"valHidden\":false}}"
+    },
+    {
+     "id": "P4",
+     "label": "N",
+     "ok": true,
+     "name": "快閃「購物車原有 2 份，再選 3 份」：調整模式由 2 按 ＋ 3 次 →「更新購物車為 5 份」→ 5；結帳送出的數量＝5（伺服器訂單）",
+     "detail": "{\"d0\":{\"qty\":\"2\",\"hint\":\"購物車目前有 2 份；調整後按下方按鈕才會更新購物車\"},\"d1\":\"更新購物車為 5 份\",\"c\":{\"712\":5},\"pq\":5,\"dbQty\":5,\"ord\":1}"
+    },
+    {
+     "id": "P5",
+     "label": "N",
+     "ok": true,
+     "name": "快閃限購／剩餘：場次A P1（剩 5、每筆限購 3）詳情上限 3 並說明；選 3 後後台把限購改為 2 → 按加入：不加入、不截短，說明最多 2 份、數量仍 3；減到 2 加入成功",
+     "detail": "{\"d0\":{\"qty\":\"3\",\"reason\":\"剩 5 份、每筆限購 3 份：目前最多可訂 3 份\"},\"d1\":{\"qty\":\"3\",\"msg\":\"剩 5 份、每筆限購 2 份：目前最多只能再加入 2 份，你選的 3 份未加入，請減少份數後再加入\"},\"n1\":0,\"n2\":2}"
+    },
+    {
+     "id": "P6",
+     "label": "N",
+     "ok": true,
+     "name": "快閃不同場次：同商品在場次A（剩 5、限購 3）與場次B（剩 9、不限購）詳情分別使用該場次的售價與上限",
+     "detail": "{\"a\":[\"3\",\"$150\",\"剩 5 份、每筆限購 3 份：目前最多可訂 3 份\"],\"b\":[\"9\",\"$150\",\"剩 9 份：目前最多可訂 9 份\"],\"pa\":[150,5,3],\"pb\":[150,9,null]}"
+    },
+    {
+     "id": "P7",
+     "label": "N",
+     "ok": true,
+     "name": "快閃尚未開放、已取消：列表「＋」停用；點名稱可看詳情但顯示場次狀態、不能加入；購物車不變",
+     "detail": "{\"sched\":{\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":true}],\"val\":\"0\",\"valHidden\":true},\"open\":true,\"badge\":\"尚未開放\",\"btnDis\":true,\"qty\":null,\"n\":0,\"status\":\"scheduled\",\"clicked\":false},\"cancel\":{\"row\":{\"btns\":[{\"a\":\"detail\",\"d\":true}],\"val\":\"0\",\"valHidden\":true},\"open\":true,\"badge\":\"場次已取消\",\"btnDis\":true,\"qty\":null,\"n\":0,\"status\":\"cancelled\",\"clicked\":false}}"
+    },
+    {
+     "id": "P8",
+     "label": "N",
+     "ok": true,
+     "name": "快閃截止：詳情開著時伺服器時間超過場次A截止 → 按加入：不加入並說明場次狀態，購物車不變",
+     "detail": "{\"msg\":\"此場次已截止預訂。（未加入）\",\"badge\":\"已截止\",\"n\":0,\"st\":{\"s\":\"ordering_open\",\"c\":true},\"server_can_order\":false}"
+    },
+    {
+     "id": "P9",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 A → B → A：A 的加入回應暫停時切到場次B，放行 → A、B 購物車都不變、A 的詳情已關閉；再回到 A 也不會復活舊操作",
+     "detail": "{\"mid\":false,\"onB\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\",\"line_popup_cart_v1_7JPNTaX78sQ489OVL81JZg\"],\"mode\":\"takeout\",\"session\":\"bnrnamvc-r74q1Nu2_M7XA\"},\"afterB\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\",\"line_popup_cart_v1_7JPNTaX78sQ489OVL81JZg\"],\"mode\":\"takeout\",\"session\":\"bnrnamvc-r74q1Nu2_M7XA\"},\"onA\":{\"mem\":{},\"stored\":{},\"keys\":[\"line_popup_cart_v1_bnrnamvc-r74q1Nu2_M7XA\",\"line_popup_cart_v1_7JPNTaX78sQ489OVL81JZg\"],\"mode\":\"takeout\",\"session\":\"7JPNTaX78sQ489OVL81JZg\"},\"dA\":false}"
+    },
+    {
+     "id": "P10",
+     "label": "N",
+     "ok": true,
+     "name": "快閃舊資料晚到／關閉重開：加入回應暫停 → 關閉 → 同商品重開 → 放行：購物車不變，新詳情不受影響且可正常加入",
+     "detail": "{\"mid\":{\"open\":true,\"qty\":\"1\",\"msg\":\"\"},\"n1\":0,\"n2\":1}"
+    },
+    {
+     "id": "P11",
+     "label": "N",
+     "ok": true,
+     "name": "快閃登入還原進行中（狀態替身 _popupRestoreInFlight）：詳情加入被擋並說明；結束後可加入",
+     "detail": "{\"msg\":\"購物車恢復中，請稍後再試（未加入）\",\"n\":0,\"n2\":1}"
+    },
+    {
+     "id": "P12",
+     "label": "N",
+     "ok": true,
+     "name": "快閃頁開著時改設定：回到前景（既有刷新入口）後商品列跟著切換 detail_first ↔ quick_add，購物車不變",
+     "detail": "{\"r0\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r1\":{\"btns\":[{\"a\":\"detail\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"r2\":{\"btns\":[{\"a\":\"minus\",\"d\":false},{\"a\":\"plus\",\"d\":false}],\"val\":\"1\",\"valHidden\":false},\"n1\":1,\"n2\":1}"
+    },
+    {
+     "id": "P13",
+     "label": "N",
+     "ok": true,
+     "name": "快閃 320px／390px：商品列不溢出、＋可見；鍵盤 Tab 到名稱按 Enter 開詳情；詳情關閉後可繼續操作",
+     "detail": "{\"320\":{\"lay\":{\"docW\":320,\"btn\":[235,279,44]},\"kOpen\":true,\"n\":1},\"390\":{\"lay\":{\"docW\":390,\"btn\":[305,349,44]},\"kOpen\":true,\"n\":1}}"
+    },
+    {
+     "id": "P14",
+     "label": "N",
+     "ok": true,
+     "name": "第二店場次（第二店 detail_first、本店 quick_add）：快閃頁依場次所屬店別採 detail_first",
+     "detail": "{\"open\":true,\"c\":{}}"
+    },
+    {
+     "id": "R1",
+     "label": "N",
+     "ok": true,
+     "name": "快閃被拒絕的調整不改購物車：P1 購物車 4 份 → 詳情更新為 5 → 送出前剩餘量降為 2 → 拒絕；記憶體與 localStorage 都仍是 4（驗證讀取不經自動校正）",
+     "detail": "{\"c0\":4,\"s0\":4,\"btn\":\"更新購物車為 5 份\",\"msg\":\"無法更新為 5 份：剩 2 份：購物車已有 4 份，無法再加入。購物車維持 4 份\",\"c1\":4,\"s1\":4,\"toast\":\"\"}"
+    },
+    {
+     "id": "R2",
+     "label": "N",
+     "ok": true,
+     "name": "快閃加入甲被拒絕時不影響其他商品：乙（P1）購物車 4 份；開甲（P2）詳情後伺服器變為甲售完、乙剩 2 → 甲未加入，乙在記憶體與 localStorage 仍是 4",
+     "detail": "{\"sp2\":{\"sold_out\":true,\"rem\":0},\"msg\":\"此商品已售完，未加入\",\"a\":0,\"b\":4,\"sb\":4,\"toast\":\"\"}"
+    },
+    {
+     "id": "R3",
+     "label": "N",
+     "ok": true,
+     "name": "快閃舊詳情晚到回應不改其他商品：乙 4 份；伺服器乙降為剩 2 → 甲的加入讀取暫停（回應帶有乙剩 2）→ 關閉詳情 → 放行：乙在記憶體與 localStorage 仍是 4",
+     "detail": "{\"heldRem\":2,\"a\":0,\"b\":4,\"sb\":4,\"held\":1}"
+    },
+    {
+     "id": "R4",
+     "label": "N",
+     "ok": true,
+     "name": "宅配新增模式超量後逐一減少：選 5 份 → 最新剩餘降為 3 → 拒絕並保留 5（加入停用）→ 按一次「−」為 4（仍停用、顯示上限）→ 再按為 3（可加入）→ 加入 3 份",
+     "detail": "{\"q0\":50,\"d0q\":\"5\",\"d1\":{\"qty\":\"5\",\"dis\":true,\"msg\":\"剩餘份數不足：目前最多只能再加入 3 份（剩 3 份），你選的 5 份未加入，請減少份數後再加入\"},\"d2\":{\"qty\":\"4\",\"dis\":true,\"plus\":true,\"reason\":\"目前最多只能再加入 3 份\"},\"clicked4\":false,\"n4\":0,\"d3\":{\"qty\":\"3\",\"dis\":false,\"plus\":true},\"n\":3}"
+    },
+    {
+     "id": "R5",
+     "label": "N",
+     "ok": true,
+     "name": "快閃新增模式超量後逐一減少：場次B P1 選 5 份 → 剩餘降為 3 → 拒絕並保留 5 → 「−」為 4（不可加入）→ 「−」為 3 → 加入 3 份",
+     "detail": "{\"d1\":{\"qty\":\"5\",\"dis\":true,\"msg\":\"剩 3 份：目前最多只能再加入 3 份，你選的 5 份未加入，請減少份數後再加入\"},\"d2\":{\"qty\":\"4\",\"dis\":true},\"d3\":{\"qty\":\"3\",\"dis\":false},\"n\":3,\"s\":3}"
+    },
+    {
+     "id": "R6",
+     "label": "G",
+     "ok": true,
+     "name": "詳情數量的一般情況保護：上限內「＋」「−」各一份；最小 1 份時「−」停用；達上限時「＋」停用且可加入（宅配、場次A 限購 3）",
+     "detail": "{\"a\":[\"1\",\"3\",\"2\",\"1\",true],\"b\":[\"3\",true,false]}"
+    },
+    {
+     "id": "D1",
+     "label": "D",
+     "ok": true,
+     "name": "截圖：三通路 detail_first 詳情與 quick_add 畫面（見截圖資料夾）",
+     "detail": "screenshots"
+    },
+    {
+     "id": "Z1",
+     "label": "G",
+     "ok": true,
+     "name": "顧客頁與後台沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ]
+  },
+  "label_note": "R6 標為 G：相對於第一版（446e）的數量保護，第一版通過；部署基準 R2 沒有宅配／快閃詳情，因此在 R2 不適用而失敗"
+ },
+ "upgrade_rollback": {
+  "base_root": "/home/claude/work/baserun",
+  "cand_root": "/home/claude/work/cand",
+  "script_sha256": "36e02cf16f5186c9813bb6b4f8755781c9b6f9b2373a4fe70f23ec08a54f86b1",
+  "started": "2026-12-08T14:49:08.051Z",
+  "finished": "2026-12-08T14:49:47.316Z",
+  "summary": {
+   "total": 6,
+   "pass": 6,
+   "fail": 0
+  },
+  "results": [
+   {
+    "id": "U1",
+    "ok": true,
+    "name": "R2：設定 detail_first 只作用一般 LINE 點餐；宅配、快閃「＋」直接加 1（舊行為）；三種購物車建立",
+    "detail": "{\"b0\":{\"lineDetail\":true,\"shipDetail\":false,\"shipAdded\":1,\"popDetail\":false,\"popAdded\":1},\"c0\":{\"line\":{\"711\":1},\"ship\":{\"712\":1},\"popup\":{\"712\":1}},\"mode\":[{\"store_id\":\"store_001\",\"value\":\"detail_first\"}],\"reg\":200}"
+   },
+   {
+    "id": "U2",
+    "ok": true,
+    "name": "升級候選：啟動不改任何資料（設定、商品／宅配圖片、快閃場次與店別、補貨登記、結構）；三種購物車保留；既有 detail_first 立即套用到宅配與快閃（＋只開詳情、不加份數）",
+    "detail": "{\"changed\":[],\"b1\":{\"lineDetail\":true,\"shipDetail\":true,\"shipAdded\":0,\"popDetail\":true,\"popAdded\":0},\"c1\":{\"line\":{\"711\":1},\"ship\":{\"712\":1},\"popup\":{\"712\":1}},\"c1b\":{\"line\":{\"711\":1},\"ship\":{\"712\":1},\"popup\":{\"712\":1}},\"sess\":[{\"public_code\":\"PUBSESS001\",\"store_id\":\"store_001\"},{\"public_code\":\"_6zfx-lTouei9K6yiIBlbw\",\"store_id\":\"store_001\"}],\"dem\":[{\"product_id\":715,\"desired_qty\":4,\"status\":\"active\"}],\"ship\":[{\"id\":711,\"img\":\"d09c1507f6f01470023536b493557c486530779f6ba862ceef108f2e07230234\"},{\"id\":712,\"img\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}"
+   },
+   {
+    "id": "U3",
+    "ok": true,
+    "name": "候選：宅配調整為 3、快閃調整為 2（調整購物車總份數），一般購物車不變；資料庫不變",
+    "detail": "{\"c2\":{\"line\":{\"711\":1},\"ship\":{\"712\":3},\"popup\":{\"712\":2}},\"changed\":[]}"
+   },
+   {
+    "id": "U4",
+    "ok": true,
+    "name": "回退 R2：不需清資料；設定值仍為 detail_first（舊版只作用一般 LINE 點餐）；宅配、快閃回到直接加購；購物車保留並可繼續使用",
+    "detail": "{\"changed\":[],\"b3\":{\"lineDetail\":true,\"shipDetail\":false,\"shipAdded\":1,\"popDetail\":false,\"popAdded\":1},\"c3\":{\"line\":{\"711\":1},\"ship\":{\"712\":3},\"popup\":{\"712\":2}},\"c3b\":{\"line\":{\"711\":1},\"ship\":{\"712\":4},\"popup\":{\"712\":3}}}"
+   },
+   {
+    "id": "U5",
+    "ok": true,
+    "name": "再升級候選：設定、快閃場次店別、宅配專用圖片欄位、補貨登記逐列相同；三種購物車保留；宅配與快閃再次依 detail_first 先看商品",
+    "detail": "{\"changed\":[],\"b4\":{\"lineDetail\":true,\"shipDetail\":true,\"shipAdded\":0,\"popDetail\":true,\"popAdded\":0},\"c4\":{\"line\":{\"711\":1},\"ship\":{\"712\":4},\"popup\":{\"712\":3}},\"sess\":[{\"public_code\":\"PUBSESS001\",\"store_id\":\"store_001\"},{\"public_code\":\"_6zfx-lTouei9K6yiIBlbw\",\"store_id\":\"store_001\"}],\"dem\":[{\"product_id\":715,\"desired_qty\":4,\"status\":\"active\"}]}"
+   },
+   {
+    "id": "U6",
+    "ok": true,
+    "name": "全程沒有 JavaScript 錯誤；真實 LINE 呼叫 0",
+    "detail": "{\"errs\":[],\"real\":0}"
+   }
+  ]
+ },
+ "regression_paired": [
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "3206556e7ea153eedfdbcfaf94fda203339b7017751db9092c4f65c077d4f5ed",
+   "base": {
+    "exit": 1,
+    "pass": 22,
+    "fail": 3,
+    "src": "own summary",
+    "start": "2026-12-08T14:48:57Z",
+    "end": "2026-12-08T14:48:57Z"
+   },
+   "cand": {
+    "exit": 1,
+    "pass": 22,
+    "fail": 3,
+    "src": "own summary",
+    "start": "2026-12-08T14:48:57Z",
+    "end": "2026-12-08T14:48:57Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "/timeslots 截止判斷未限定於今天",
+    "/timeslots 截止判斷未限定於今天",
+    "switchMode() 呼叫 refreshModeCutoffUI()",
+    "switchMode() 呼叫 refreshModeCutoffUI()",
+    "後端截止判斷未如預期限定於今天",
+    "後端截止判斷未如預期限定於今天"
+   ]
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "813ed8ee9012501ffc3ee68621c7da423861dba90680e11e302e091262791505",
+   "base": {
+    "exit": 1,
+    "pass": 25,
+    "fail": 12,
+    "src": "own summary",
+    "start": "2026-12-08T14:48:57Z",
+    "end": "2026-12-08T14:48:58Z"
+   },
+   "cand": {
+    "exit": 1,
+    "pass": 25,
+    "fail": 12,
+    "src": "own summary",
+    "start": "2026-12-08T14:48:58Z",
+    "end": "2026-12-08T14:48:58Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes",
+    "S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes",
+    "S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/data/line-shipping…）",
+    "S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除）",
+    "S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head> 前 —",
+    "S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy —",
+    "S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1） —",
+    "S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同",
+    "S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐位元組相同",
+    "S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同 —"
+   ]
+  },
+  {
+   "suite": "run-g1-6-ga4-h1-4-6-runtime.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "966a54efaca0bc5142b14096eaae502f4d7ee8c9a432d1fe73c055d2e94f17b2",
+   "base": {
+    "exit": 0,
+    "pass": 37,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:48:58Z",
+    "end": "2026-12-08T14:49:00Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 37,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:49:00Z",
+    "end": "2026-12-08T14:49:01Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "0"
+   ]
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-frontend.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "d50ec0f109131cd22af2c6c79091617c37879d703896ff8f8f4705aac72689ee",
+   "base": {
+    "exit": 1,
+    "pass": 293,
+    "fail": 1,
+    "src": "own summary",
+    "start": "2026-12-08T14:49:01Z",
+    "end": "2026-12-08T14:49:35Z"
+   },
+   "cand": {
+    "exit": 1,
+    "pass": 293,
+    "fail": 1,
+    "src": "own summary",
+    "start": "2026-12-08T14:49:35Z",
+    "end": "2026-12-08T14:50:08Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "1-script-block-count line-order.html 恰好有 3 個內嵌 <script>（沒有意外新增/減少區塊）"
+   ]
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-recovery-cart-frontend.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "b9e2740821c2a5e77cb8aa05da9958b903ba41b775ef559f1e8677302557ca05",
+   "base": {
+    "exit": 0,
+    "pass": 67,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:08Z",
+    "end": "2026-12-08T14:50:19Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 67,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:19Z",
+    "end": "2026-12-08T14:50:29Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-h1-4-11-line-order-page-mode.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "8968d7b2b108fca1e90268ad6d2fb6218a94bc977c7a68784970291f0e546ff6",
+   "base": {
+    "exit": 0,
+    "pass": 66,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:29Z",
+    "end": "2026-12-08T14:50:32Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 66,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:32Z",
+    "end": "2026-12-08T14:50:34Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "0"
+   ]
+  },
+  {
+   "suite": "smoke-h1-4-12-popup-real-browser.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "6257fe09ec5f212d3c0a3cf31697ad2353003b64c3bfd1719a3211c3134936c8",
+   "base": {
+    "exit": 0,
+    "pass": 36,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:34Z",
+    "end": "2026-12-08T14:50:45Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 36,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T14:50:45Z",
+    "end": "2026-12-08T14:50:56Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-payment-ui-popup.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "f0b4c0eb80ae5aa421ec407bf07ee1d3bcce2fb7dde478124206d8433729ce2e",
+   "base": {
+    "exit": 0,
+    "pass": 27,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T14:50:56Z",
+    "end": "2026-12-08T14:51:55Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 27,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T14:51:55Z",
+    "end": "2026-12-08T14:52:54Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-4-2-payment-response-timing.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "b9a45450718aa852f5c9301a88081f9d4c80c976b609879d8dd0e9a70dec906d",
+   "base": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T14:52:54Z",
+    "end": "2026-12-08T14:56:33Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T14:56:33Z",
+    "end": "2026-12-08T15:00:13Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "0a9452c05b0d8b16899fcce35ae8f5be59154c0b3a9a4b68179929988878895e",
+   "base": {
+    "exit": 0,
+    "pass": 42,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T15:00:13Z",
+    "end": "2026-12-08T15:03:08Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 42,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T15:03:08Z",
+    "end": "2026-12-08T15:06:04Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-payment-return-cart-flow-analytics-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "462c6ef8fdf5b07d18a3921ec0c2b983407caa83d95abc98caf856b55862c4a8",
+   "base": {
+    "exit": 1,
+    "pass": 37,
+    "fail": 6,
+    "src": "own summary",
+    "start": "2026-12-08T15:06:04Z",
+    "end": "2026-12-08T15:12:28Z"
+   },
+   "cand": {
+    "exit": 1,
+    "pass": 37,
+    "fail": 6,
+    "src": "own summary",
+    "start": "2026-12-08T15:12:28Z",
+    "end": "2026-12-08T15:18:52Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "B10 [N]（例外）",
+    "B11 [G]（例外）",
+    "B4 [BR] 快速點餐：有登記 5、購物車 0 → ＋一次加入 5；購物車 2 → 只補 3；已達登記需求再按＋不自動多加（改開詳情）；沒有登記的商品維持加 1；加購事件只記實際加入份數 [N]",
+    "B5 [BR] 尚需 5、可再加入 3 → 加入 3 並提示其餘 2 份需求保留；可再加入 0 → 不加入 [N]",
+    "B6 [BR] 已完成 1＋訂購中 1 → 只補尚待購買的 3；顧客手動放到 6 不被減少；本人登記尚未確認時不猜份數（照一般加 1 並說明） [N]",
+    "B7 [N]（例外）"
+   ]
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-entry-card-detail-ui-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "4198e56d2d3563d5d21f75afc8147a7d7dae467e877a6d43fe4b8d09b0bafc26",
+   "base": {
+    "exit": 0,
+    "pass": 34,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:18:52Z",
+    "end": "2026-12-08T15:24:08Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 34,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:24:08Z",
+    "end": "2026-12-08T15:29:25Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-detail-notify-qty-capsule-bundle-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "dfc822294a26c78bc91f4a5f143bf39b6e11eebb4ed9bc459425577703d47e67",
+   "base": {
+    "exit": 0,
+    "pass": 26,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:29:25Z",
+    "end": "2026-12-08T15:33:54Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 26,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:33:55Z",
+    "end": "2026-12-08T15:38:24Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "a9f5fe2935816af5a3af0ddb5d1f779787b40e0131df7bdf34d95428670d0b96",
+   "base": {
+    "exit": 0,
+    "pass": 41,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:38:24Z",
+    "end": "2026-12-08T15:43:08Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 41,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:43:08Z",
+    "end": "2026-12-08T15:47:54Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-edit-target-preserve-restock-callback-dedupe-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "1e2fc62506add91a7b5124592644605f05453fecfc2f78ed025cb4b7a1159742",
+   "base": {
+    "exit": 0,
+    "pass": 29,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:47:54Z",
+    "end": "2026-12-08T15:51:51Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 29,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:51:51Z",
+    "end": "2026-12-08T15:55:48Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-notice-cart-routing-reopen-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "3ada3e8f35dc1ecb6a908074bce84d67f5812039d90125a9d164ce2f205e7b9c",
+   "base": {
+    "exit": 0,
+    "pass": 44,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T15:55:48Z",
+    "end": "2026-12-08T16:00:06Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 44,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:00:06Z",
+    "end": "2026-12-08T16:04:23Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "1ef5b31e224a0f6afabd5bcdc4fcd1fb67b9c520b43498814e925d52fb41e637",
+   "base": {
+    "exit": 0,
+    "pass": 35,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T16:04:23Z",
+    "end": "2026-12-08T16:05:05Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 35,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T16:05:05Z",
+    "end": "2026-12-08T16:05:45Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-preorder-cutoff-date-selection-guard.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "553be91093463722cbfc1908cd5c3213cbd546b5822752f198a1cffbb6d4dd2a",
+   "base": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T16:05:45Z",
+    "end": "2026-12-08T16:08:27Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "src": "per-item",
+    "start": "2026-12-08T16:08:27Z",
+    "end": "2026-12-08T16:11:10Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-cart-date-intent-quota-context-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "809fad301484d2d327725fa4ac4c6573df0531b0e17db504f4a6897fa640c21e",
+   "base": {
+    "exit": 0,
+    "pass": 22,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:11:10Z",
+    "end": "2026-12-08T16:16:00Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 22,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:16:00Z",
+    "end": "2026-12-08T16:20:52Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c1-preorder-status.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "96e462637cb035cfc9509cb6a5e72ae5026151e99a4c30e4106aef5661d4e4b3",
+   "base": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:20:52Z",
+    "end": "2026-12-08T16:22:28Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 93,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:22:28Z",
+    "end": "2026-12-08T16:24:03Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c5-2-payment-recovery.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "c3312323b2977055bbb4df3cc76b0cf8b29c44c0a7a77e01e93f0e76d1e2f593",
+   "base": {
+    "exit": 0,
+    "pass": 33,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:24:03Z",
+    "end": "2026-12-08T16:25:53Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 33,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:25:53Z",
+    "end": "2026-12-08T16:27:43Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.js",
+   "run_dir": "fixreg",
+   "same_script": true,
+   "sha": "3c938d5aeb67f07e4669a92644ee22ff51d58d7d80d6faeb7ed1c122bb8b020a",
+   "base": {
+    "exit": 0,
+    "pass": 30,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:27:43Z",
+    "end": "2026-12-08T16:29:34Z"
+   },
+   "cand": {
+    "exit": 0,
+    "pass": 30,
+    "fail": 0,
+    "src": "own summary",
+    "start": "2026-12-08T16:29:34Z",
+    "end": "2026-12-08T16:31:23Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": []
+  },
+  {
+   "suite": "smoke-r48-popup-order-ui-browser.js",
+   "run_dir": "fixreg2w",
+   "same_script": true,
+   "sha": "ce487e63b10898faa5f60ea4c85607352d0bf3bfac68cb72275306ffdfb880cf",
+   "base": {
+    "exit": 1,
+    "pass": 9,
+    "fail": 4,
+    "src": "own summary",
+    "start": "2026-12-08T16:36:13Z",
+    "end": "2026-12-08T16:36:48Z"
+   },
+   "cand": {
+    "exit": 1,
+    "pass": 9,
+    "fail": 4,
+    "src": "own summary",
+    "start": "2026-12-08T16:36:48Z",
+    "end": "2026-12-08T16:37:22Z"
+   },
+   "per_item_diff": [],
+   "cand_failed_items": [
+    "R_FATAL",
+    "R_FIXTURE_STATES",
+    "R_NO_STICKY_FIXED",
+    "R_TOUCH_TARGET_44"
+   ]
+  }
+ ],
+ "first_failures_and_reruns": [
+  {
+   "run": "新案例草稿（候選，只跑 P8、R1～R6）",
+   "result": "7／7",
+   "cause": "—",
+   "action": "—"
+  },
+  {
+   "run": "第一次定稿（腳本 011fc4d6…；候選、第一版；部署基準執行中途停止）",
+   "result": "候選 48／48；第一版 44／48（R1、R2、R4、R5 失敗，**R3 通過**）",
+   "cause": "R3 測試順序錯誤：伺服器把乙降為剩 2 的動作在暫停回應「取得之後」才做，晚到的回應不含乙剩 2，因此無法重現審核 P3",
+   "action": "只改測試：先改伺服器、再按加入並暫停回應，另外斷言暫停的回應確實帶有乙剩 2；停止進行中的部署基準執行；第一次的候選／第一版紀錄保留於 out/fix_first"
+  },
+  {
+   "run": "修正後 R3 單獨在第一版執行",
+   "result": "失敗（乙 記憶體 2、localStorage 2）",
+   "cause": "重現審核 P3",
+   "action": "重新定稿（腳本 ba31bec3…）"
+  },
+  {
+   "run": "最終定稿（三棵樹）",
+   "result": "候選 48／48；第一版 43／48（R1～R5）；部署基準 8／48",
+   "cause": "部署基準沒有統一設定與宅配／快閃詳情",
+   "action": "—"
+  },
+  {
+   "run": "R6 標籤",
+   "result": "部署基準 R2 失敗",
+   "cause": "R6 標為 G（相對於第一版的保護）；R2 沒有宅配／快閃詳情",
+   "action": "照實列出，不在執行後改標籤"
+  },
+  {
+   "run": "升級／回退／再升級（候選 R2）",
+   "result": "6／6（第一次執行）",
+   "cause": "—",
+   "action": "—"
+  },
+  {
+   "run": "回歸環境（沿用第一版做法）",
+   "result": "—",
+   "cause": "Playwright headless shell 版本、R48 套件 console 導向、ALR5 版本環境變數",
+   "action": "/opt/pw-browsers 符號連結沿用；R48 以外部 console 包裝器兩側執行；ALR5 兩側設定 R602_EXPECT_VER=R54.4-C6.2-ALR5"
+  },
+  {
+   "run": "回歸 payment-return-cart-flow、R48 browser（兩側）",
+   "result": "兩側逐項相同：payment-return 37／6（12/08 23:06～23:12 台北）；R48 9／4（12/09 00:36）。同一套件在其他時段：payment-return 42／2（第一版那輪白天、本輪解壓樹 12/09 00:44），R48 10／3（第一版那輪白天）",
+   "cause": "既有測試夾具依執行當下時段而定：payment-return 的補貨登記／營業時段夾具在 23 點前後（B4～B11）、R48 的場次時段夾具在午夜後（pickupActive → ended）",
+   "action": "不重跑、不改測試；以同時段兩側逐項相同作為比對依據，照實列出"
+  }
+ ],
+ "not_executed": [
+  "審核方 Node VM 檢查（證據目錄未提供）",
+  "Android／iPhone 真機與真實 LINE／LIFF",
+  "正式資料、部署",
+  "完整 LIFF 登入還原流程中開啟詳情（S13、P11 以狀態旗標替身）",
+  "run-regression-g1-6-ga4-h1-4-6.js（本輪未重跑；見 §5）",
+  "第一版清單以外的其他回歸套件（相關程式未修改）",
+  "系統大字級（以 320px 視窗代替）"
+ ]
+}

@@ -809,7 +809,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
 <script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
-<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-detp"></script>
+<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-uam2"></script>
 <script src="/js/delivery-free-progress.js"></script>
 <!-- fix18-10-hotfix30-B5-R5.4-G1: Geo Intelligence V2 — 顧客頁面端 Consent-driven
      Coordinate Acquisition。全新獨立檔案，init()/requestOnDeliveryFlow() 由下面
@@ -3395,6 +3395,202 @@ function popupAdjustCartQty(productId, delta){
   popupRefreshCartViews();
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 UNIFIED_ADD_MODE：快閃取餐的商品加購方式
+//   設定來源：GET /api/line-orders/popup-session/:code 的 line_order_add_mode（後端依 public_code 反查場次
+//   實際所屬店別讀取；不讀一般頁 shopData、不讀網址 store_id）。未提供／非法值 → quick_add（既有行為）。
+//   quick_add   ：商品列 −／＋ 直接增減（popupAdjustCartQty，行為不變；沒有詳情入口）。
+//   detail_first：商品「＋」、圖片、名稱都只開啟共用商品詳情（ProductDetailModal），不加份數、不寫購物車：
+//     - 購物車還沒有此商品：選 N 份，按「加入購物車 N 份」→ 購物車＝N
+//     - 購物車已有此商品：詳情數量＝購物車總份數，按「更新購物車為 N 份」→ 購物車＝N（與一般點餐相同）
+//     - 寫入前讀取同一公開 API 的「只讀快照」（_popupFetchSnapshot：不校正、不存購物車、不改頁面資料），
+//       再依 can_order／售完／remaining_qty／per_order_limit 核對「購物車既有份數＋本次份數」；不足時不截短、
+//       不加入，保留選擇並說明；其他商品的數量完全不受這次讀取影響
+//     - 核對通過後只寫入這一個商品的目標總份數（_popupCommitExact；同一份 popup 場次購物車 key 與 savePopupCart，
+//       不經 popupAdjustCartQty() 的截量；不碰一般／宅配購物車與 currentMode）
+//     - 開啟識別＝場次公開代碼＋場次世代（進入／切換場次、返回場次列表都會換代並關閉詳情）＋詳情 token；
+//       舊場次、已關閉或重開的詳情回應一律不修改購物車；登入還原進行中不寫入
+// ══════════════════════════════════════════════════════════════════════
+let _popupDetailGen=0;
+let _popupDetailTok=null;
+function popupDetailFirst(){
+  return !!(popupSession && popupSession.line_order_add_mode==='detail_first');
+}
+function _popupDetailInvalidate(){
+  _popupDetailGen++;
+  try{
+    if(_popupDetailTok!=null && typeof ProductDetailModal!=='undefined'){
+      const c=ProductDetailModal.current();
+      if(c && c.token===_popupDetailTok) ProductDetailModal.close();
+    }
+  }catch(e){}
+  _popupDetailTok=null;
+}
+function _popupCartQtyOf(pid){
+  const line=((popupCart&&popupCart.items)||[]).find((it)=>it.product_id===pid);
+  return line ? line.qty : 0;
+}
+// 本商品在本場次「總份數」上限（剩餘量與每筆限購取較小者；null＝不限）
+function _popupTotalCap(p){
+  let cap=null;
+  if(p && p.remaining_qty!=null) cap=Math.max(0, Number(p.remaining_qty)||0);
+  if(p && p.per_order_limit!=null){ const l=Math.max(0, Number(p.per_order_limit)||0); cap=cap==null ? l : Math.min(cap, l); }
+  return cap;
+}
+function _popupCapReason(p){
+  const parts=[];
+  if(p && p.remaining_qty!=null) parts.push(`剩 ${p.remaining_qty} 份`);
+  if(p && p.per_order_limit!=null) parts.push(`每筆限購 ${p.per_order_limit} 份`);
+  return parts.join('、');
+}
+function _popupEditCaps(pid, p){
+  const cartQty=_popupCartQtyOf(pid);
+  const caps={ cartQty, maxTotal:null, incBlocked:false, incReason:'', overReason:'' };
+  if(!p){ caps.incBlocked=true; caps.incReason='此商品目前不在本場次，可減少或移除'; return caps; }
+  if(p.sold_out){ caps.incBlocked=true; caps.incReason='已售完，目前無法增加份數；仍可減少或移除'; return caps; }
+  const cap=_popupTotalCap(p);
+  if(cap==null) return caps;
+  caps.maxTotal=cap;
+  const why=_popupCapReason(p);
+  if(cartQty>cap) caps.overReason=`${why}：目前最多可訂 ${cap} 份（購物車已有 ${cartQty} 份），無法增加；可減少或移除`;
+  else caps.incReason=`${why}：目前最多可訂 ${cap} 份`;
+  return caps;
+}
+function _popupDetailScopeValid(sc){
+  if(!sc || sc.gen!==_popupDetailGen) return false;
+  if(!popupSession || popupSession.public_code!==sc.code) return false;
+  if(popupCurrentView()!=='session') return false;
+  const c=(typeof ProductDetailModal!=='undefined') ? ProductDetailModal.current() : null;
+  return !!(c && c.token===sc.tok && c.id===sc.pid);
+}
+function _popupRestoreBusy(){
+  return !!(_popupRestoreInFlight || (popupRestoreUI && (popupRestoreUI.stage==='restoring' || popupRestoreUI.commitInFlight)));
+}
+function popupOpenProductDetail(pid){
+  if(!popupDetailFirst() || typeof ProductDetailModal==='undefined') return;
+  if(popupCurrentView()!=='session' || popupCheckoutStep!=='select') return;
+  const p=(popupProducts||[]).find((x)=>x.product_id===pid);
+  if(!p) return;
+  const canOrder=popupSession.can_order===true;
+  const cartQty=_popupCartQtyOf(pid);
+  const scope={ code:popupSession.public_code, gen:_popupDetailGen, pid, tok:null };
+  const base={ id:pid, name:String(p.name||''), price:Number(p.price)||0, image:popupSafeImageUrl(p.image_url)||'',
+    description:(typeof p.description==='string' ? p.description.trim() : '') };
+  let tok;
+  if(!canOrder || (p.sold_out && cartQty<=0)){
+    // 尚未開放／已截止／取消／暫停（唯讀場次）或售完：只能查看，不能加入或調整
+    const st=popupCustomerStatus(popupSession);
+    const lbl=!canOrder ? ((st && st.label) || '目前無法預訂') : '售完';
+    tok=ProductDetailModal.open(Object.assign(base, { blocked:true, blockedLabel: cartQty>0 ? `${lbl}（購物車已有 ${cartQty} 份）` : lbl }), {});
+  }else if(cartQty>0){
+    tok=ProductDetailModal.open(Object.assign(base, { editCart:_popupEditCaps(pid, p) }), {
+      onSetCartQty:function(prod, target, baseQty){ return _popupEditSubmit(pid, target, baseQty, scope); },
+    });
+  }else{
+    const cap=_popupTotalCap(p);
+    const zero=cap!=null && cap<=0;
+    tok=ProductDetailModal.open(Object.assign(base, {
+      startQty:1, maxQty:cap, maxReason: cap!=null ? `${_popupCapReason(p)}：目前最多可訂 ${cap} 份` : '', qtyInLabel:true,
+      blocked:zero, blockedLabel: zero ? '已達可購買上限' : '',
+    }), {
+      onAddToCart:function(prod, qty){ return _popupDetailAdd(pid, qty, 0, scope); },
+    });
+  }
+  scope.tok=tok;
+  _popupDetailTok=tok;
+}
+// 寫入前的最新資料（UNIFIED_ADD_MODE 補修）：只讀快照——同一個公開 API 與 popupApiFetch，但**不**經
+// loadPopupDirectSession()：不執行購物車校正、不存 localStorage、不改 popupSession／popupProducts／畫面。
+// 既有開頁／背景刷新的自動校正維持原樣；詳情被拒絕、已關閉或被取代時，不會因為這次讀取改寫任何商品。
+// 讀取失敗 → 回傳 null，沿用目前頁面資料核對（伺服器結帳仍為權威）。
+async function _popupFetchSnapshot(scope){
+  try{
+    const res=await popupApiFetch('/api/line-orders/popup-session/'+encodeURIComponent(scope.code));
+    const json=await res.json().catch(()=>({}));
+    if(!res.ok || !json || !json.success || !json.data || json.data.public_code!==scope.code) return null;
+    return { session:json.data, products:Array.isArray(json.data.products) ? json.data.products : [] };
+  }catch(e){ return null; }
+}
+function _popupNotOrderableMsgFor(sess){
+  const st=popupCustomerStatus(sess);
+  return (st && st.notice) || '此場次目前無法預訂';
+}
+// 依指定資料（最新快照或目前頁面資料）核對「購物車總份數 total」是否可行
+function _popupCheckAddable(data, pid, total, cur){
+  const sess=data.session, products=data.products;
+  if(!sess || sess.can_order!==true) return { ok:false, message:`${_popupNotOrderableMsgFor(sess)}（未加入）`, blocked:true, label:(popupCustomerStatus(sess)||{}).label||'目前無法預訂' };
+  const p=(products||[]).find((x)=>x.product_id===pid);
+  if(!p) return { ok:false, message:'此商品目前不在本場次，未加入', blocked:true, label:'目前無法加入' };
+  if(p.sold_out) return { ok:false, message:'此商品已售完，未加入', blocked:true, label:'售完' };
+  const cap=_popupTotalCap(p);
+  if(cap!=null && total>cap){
+    const room=Math.max(0, cap-cur);
+    return { ok:false, p, cap, room, message: room<=0
+      ? `${_popupCapReason(p)}：購物車已有 ${cur} 份，無法再加入`
+      : `${_popupCapReason(p)}：目前最多只能再加入 ${room} 份${cur?`（購物車已有 ${cur} 份）`:''}，你選的 ${total-cur} 份未加入，請減少份數後再加入` };
+  }
+  return { ok:true, p };
+}
+// 只寫入這一個商品的「總份數＝target」（已依最新資料核對過）；不經 popupAdjustCartQty() 的截量，
+// 因此不會出現「回報失敗卻已留下部分數量」。同一份場次購物車 key、同一個 savePopupCart()／就地更新。
+function _popupCommitExact(pid, target){
+  const items=(popupCart.items||[]).slice();
+  const idx=items.findIndex((it)=>it.product_id===pid);
+  if(target<=0){ if(idx>=0) items.splice(idx,1); }
+  else if(idx>=0){ items[idx]={ ...items[idx], qty:target }; }
+  else{ items.push({ product_id:pid, qty:target }); }
+  popupCart={ ...popupCart, items };
+  savePopupCart(popupSession.public_code, popupCart);
+  popupRefreshCartViews();
+}
+const _popupCurrentData=()=>({ session:popupSession, products:popupProducts||[] });
+async function _popupDetailAdd(pid, qty, baseQty, scope){
+  qty=Math.max(1, Math.trunc(Number(qty)||1));
+  if(!_popupDetailScopeValid(scope)) return false;
+  if(_popupRestoreBusy()) return { ok:false, message:'購物車恢復中，請稍後再試（未加入）' };
+  const changed=(cur)=>({ ok:false, message:`購物車中的份數已在其他地方變更為 ${cur} 份，未加入；請關閉後重新確認` });
+  if(_popupCartQtyOf(pid)!==baseQty) return changed(_popupCartQtyOf(pid));
+  const snap=await _popupFetchSnapshot(scope);
+  if(!_popupDetailScopeValid(scope)) return false; // 等待期間已關閉、重開、切換場次：不修改購物車（快照讀取本身也不改）
+  if(_popupRestoreBusy()) return { ok:false, message:'購物車恢復中，請稍後再試（未加入）' };
+  const cur=_popupCartQtyOf(pid);
+  if(cur!==baseQty) return changed(cur);
+  const chk=_popupCheckAddable(snap || _popupCurrentData(), pid, cur+qty, cur);
+  if(!chk.ok){
+    if(chk.blocked) return { ok:false, message:chk.message, patch:{ blocked:true, blockedLabel:chk.label } };
+    if(chk.room<=0) return { ok:false, message:chk.message, patch:{ blocked:true, blockedLabel:'已達可購買上限' } };
+    return { ok:false, message:chk.message, patch:{ maxQty:chk.room, maxReason:`目前最多只能再加入 ${chk.room} 份` } };
+  }
+  _popupCommitExact(pid, cur+qty);
+  return _popupCartQtyOf(pid)===cur+qty ? { ok:true } : { ok:false, message:'加入購物車失敗，請再試一次' };
+}
+async function _popupEditSubmit(pid, target, baseQty, scope){
+  if(!_popupDetailScopeValid(scope)) return false;
+  if(_popupRestoreBusy()) return { ok:false, message:'購物車恢復中，請稍後再試' };
+  target=Math.max(0, Math.trunc(Number(target)||0));
+  const capsFrom=(data)=>_popupEditCaps(pid, (data.products||[]).find((x)=>x.product_id===pid));
+  const conflict=(cur)=>({ ok:false, conflict:true, cartQty:cur, editCart:capsFrom(_popupCurrentData()),
+    message:`購物車中的份數已在其他地方變更為 ${cur} 份，尚未套用你的調整，請重新確認` });
+  const cur0=_popupCartQtyOf(pid);
+  if(cur0!==Number(baseQty)) return conflict(cur0);
+  if(target===cur0) return { ok:true };
+  const snap=await _popupFetchSnapshot(scope);
+  if(!_popupDetailScopeValid(scope)) return false;
+  if(_popupRestoreBusy()) return { ok:false, message:'購物車恢復中，請稍後再試' };
+  const cur1=_popupCartQtyOf(pid);
+  if(cur1!==Number(baseQty)) return conflict(cur1);
+  const data=snap || _popupCurrentData();
+  if(!data.session || data.session.can_order!==true){
+    return { ok:false, editCart:Object.assign(capsFrom(data), { incBlocked:true, incReason:_popupNotOrderableMsgFor(data.session) }), message:`${_popupNotOrderableMsgFor(data.session)}，購物車維持 ${cur1} 份` };
+  }
+  if(target>cur1){
+    const chk=_popupCheckAddable(data, pid, target, cur1);
+    if(!chk.ok) return { ok:false, editCart:capsFrom(data), message:`無法更新為 ${target} 份：${chk.message.replace(/（未加入）$/,'')}。購物車維持 ${cur1} 份` };
+  }
+  _popupCommitExact(pid, target);
+  return _popupCartQtyOf(pid)===target ? { ok:true } : { ok:false, editCart:capsFrom(data), message:`更新購物車失敗，購物車維持 ${_popupCartQtyOf(pid)} 份` };
+}
+
 function popupFormatPaymentLabel(code){
   const labels={ cash:'現金', credit_card:'信用卡', transfer:'轉帳', platform:'平台付款', jkopay:'街口支付', linepay:'LINE Pay' };
   // 規格十：未知代碼使用安全 fallback 標籤，但絕不自行轉成另一個已知的
@@ -3468,6 +3664,14 @@ function popupRefreshCartViews(){
     const q=line ? line.qty : 0;
     const disabled=!canOrder || p.sold_out;
     const qv=li.querySelector('.popup-order-qty-value');
+    const dp=li.querySelector('button[data-action="detail"]');
+    if(dp){ // UNIFIED_ADD_MODE：先看商品再加購的商品卡
+      if(qv){ qv.textContent=String(q); qv.setAttribute('aria-label', `${p.name} 購物車已有 ${q} 份`); qv.hidden=q<=0; }
+      dp.disabled=disabled;
+      dp.setAttribute('aria-label', q>0 ? `查看 ${p.name} 並調整份數` : `查看 ${p.name} 並選擇份數`);
+      li.setAttribute('data-in-cart', q>0 ? 'true' : 'false');
+      return;
+    }
     if(qv){ qv.textContent=String(q); qv.setAttribute('aria-label', `${p.name} 購物車數量：${q}`); }
     const mb=li.querySelector('button[data-action="minus"]');
     if(mb) mb.disabled=disabled || q<=0;
@@ -3961,10 +4165,20 @@ function renderPopupSessionScreen(){
     const currentQty=qtyInCart ? qtyInCart.qty : 0;
     li.setAttribute('data-in-cart', currentQty>0 ? 'true' : 'false');
 
-    li.appendChild(popupBuildProductMedia(p));
+    const _dfMode=popupDetailFirst(); // UNIFIED_ADD_MODE：先看商品再加購
+    const media=popupBuildProductMedia(p);
+    if(_dfMode){ media.setAttribute('data-detail-open','1'); media.addEventListener('click', ()=>{ popupOpenProductDetail(p.product_id); }); }
+    li.appendChild(media);
 
     const info=popupEl('div','popup-order-product-info');
-    info.appendChild(popupEl('span','popup-order-product-name',p.name));
+    const nameEl=popupEl('span','popup-order-product-name',p.name);
+    if(_dfMode){
+      nameEl.setAttribute('role','button'); nameEl.tabIndex=0; nameEl.setAttribute('data-detail-open','1');
+      nameEl.setAttribute('aria-label', `查看 ${p.name} 商品詳情`);
+      nameEl.addEventListener('click', ()=>{ popupOpenProductDetail(p.product_id); });
+      nameEl.addEventListener('keydown', (ev)=>{ if(ev.key==='Enter' || ev.key===' ' || ev.key==='Spacebar'){ ev.preventDefault(); popupOpenProductDetail(p.product_id); } });
+    }
+    info.appendChild(nameEl);
     if(typeof p.description==='string' && p.description.trim()){
       info.appendChild(popupEl('span','popup-order-product-desc',p.description.trim()));
     }
@@ -3988,6 +4202,25 @@ function renderPopupSessionScreen(){
     const qtyWrap=popupEl('div','popup-order-qty');
     qtyWrap.setAttribute('role','group');
     qtyWrap.setAttribute('aria-label',`${p.name} 數量`);
+
+    if(_dfMode){
+      // UNIFIED_ADD_MODE：列表不直接增減購物車——只顯示已加入份數與「＋」（開啟詳情）；減少／移除在詳情或購物車明細
+      qtyWrap.setAttribute('data-add-mode','detail_first');
+      const qv=popupEl('span','popup-order-qty-value',String(currentQty));
+      qv.setAttribute('aria-label', `${p.name} 購物車已有 ${currentQty} 份`);
+      qv.hidden=currentQty<=0;
+      qtyWrap.appendChild(qv);
+      const dp=popupEl('button','popup-order-qty-btn','＋');
+      dp.type='button';
+      dp.setAttribute('data-action','detail');
+      dp.setAttribute('aria-label', currentQty>0 ? `查看 ${p.name} 並調整份數` : `查看 ${p.name} 並選擇份數`);
+      dp.disabled=disabled;
+      dp.addEventListener('click', ()=>{ popupOpenProductDetail(p.product_id); });
+      qtyWrap.appendChild(dp);
+      li.appendChild(qtyWrap);
+      productList.appendChild(li);
+      return;
+    }
 
     const minusBtn=popupEl('button','popup-order-qty-btn','－');
     minusBtn.type='button';
@@ -5454,6 +5687,7 @@ function _popupHandlePickerPopState(ev){
   popupLoading=false;
   popupSession=null;
   _popupPaySessionGen++;
+  _popupDetailInvalidate(); // UNIFIED_ADD_MODE：離開場次 → 開著的商品詳情失效並關閉
   popupCheckoutStep='select';
   _popupPickerContext={ ..._popupPickerContext, city:st.city || _popupPickerContext.city, district:st.district || _popupPickerContext.district };
   renderPopupEntryPicker(_popupPickerContext.kindLabel, _popupPickerContext.sessions, _popupPickerContext.opts);
@@ -5500,6 +5734,7 @@ async function popupOpenSessionSwitcher(btn){
     popupLoading=false;
     popupSession=null;
     _popupPaySessionGen++;
+    _popupDetailInvalidate(); // UNIFIED_ADD_MODE
     popupCheckoutStep='select';
     try{
       if(window.history && typeof window.history.replaceState==='function' && typeof window.history.pushState==='function'){
@@ -5984,6 +6219,7 @@ async function loadPopupDirectSession(sessionPublicCode){
   const priorView=popupCurrentView();
   const silent=!!(popupSession && popupSession.public_code===sessionPublicCode && (priorView==='session' || priorView==='success' || priorView==='payment'));
   if(!silent) _popupPaySessionGen++; // C5.4.2 補修：進入／切換場次 → 進行中的付款操作失效
+  if(!silent) _popupDetailInvalidate(); // UNIFIED_ADD_MODE：進入／切換場次 → 舊場次的商品詳情失效並關閉
   popupLoading=true;
   if(silent){ popupUiState.actionPending=true; }
   else{ popupUiState.initialLoading=true; renderPopupLoading(); }
@@ -8580,7 +8816,8 @@ function onProdCardClick(evt, id) {
 //   quick_add（未設定時的相容預設）：商品卡「＋」直接加入購物車
 //   detail_first：商品卡「＋」、圖片、名稱都開啟同一個商品詳情；份數在詳情選好後才加入
 //   兩種模式共用同一套登記份數計算（_pdNeedFor）與加購驗證（checkCartIncrement／_pdAddQty）。
-//   只適用一般 LINE 外帶／外送商品列表；宅配、快閃不受影響。
+//   UNIFIED_ADD_MODE：同一個設定值也套用冷藏宅配（line-shipping.html）與快閃取餐（本檔 popup 流程，
+//   讀 popupSession.line_order_add_mode，不讀一般頁 shopData）；本人補貨登記補足只屬一般 LINE 點餐。
 // ══════════════════════════════════════════════════════════════════════
 function getLineOrderAddMode(){
   return (typeof shopData!=='undefined' && shopData && shopData.line_order_add_mode==='detail_first') ? 'detail_first' : 'quick_add';
@@ -12977,6 +13214,7 @@ async function refreshShopStatus(){
     // 一次」的邏輯負責，這裡不再自己另外呼叫一次 buildServiceStatusBar()（H1.4.11.2
     // 需求文件二：避免同一次刷新因為多個分支各自重繪而重複渲染）。
     const _pageModeBefore = getLineOrderPageMode();
+    const _addModeBefore = getLineOrderAddMode(); // UNIFIED_ADD_MODE：加購方式改變時商品卡要跟著重繪一次
     const _prevCurrentModeSelectable = (_pageModeBefore==='fulfillment_switcher')
       ? getFulfillmentStatus(currentMode).selectable : null;
     const res=await apiFetch('/api/line-shop',{cache:'no-store'}).then(r=>r.json());
@@ -13096,6 +13334,10 @@ async function refreshShopStatus(){
         // /api/line-menu（不論購物車是否開啟都需要，因為商品格與購物車內的日期/時段
         // UI 是不同的 DOM 區塊，互不影響、不會重複重繪彼此）。
         buildCats();
+        renderMenu();
+      } else if(getLineOrderAddMode()!==_addModeBefore){
+        // UNIFIED_ADD_MODE：只有商品加購方式改變（快速點餐 ↔ 先看商品再加購）→ 商品卡按鈕重繪一次；
+        // 不重抓菜單、不改購物車內容
         renderMenu();
       }
       if(_cartOpenNow){

@@ -367,7 +367,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
 <script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
-<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-pcaf"></script>
+<script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-uam2"></script>
 <script>
 const params = new URLSearchParams(location.search);
 const STORE_ID = params.get('store_id') || '';
@@ -842,7 +842,8 @@ async function handleRecoveryResumeFromUrl(){
     await _handleRecoveryCancelReturn(memberSession);
     return;
   }
-  await _handleRecoveryRestore(memberSession);
+  _shipRecoveryBusy = true; // UNIFIED_ADD_MODE：還原進行中，商品詳情暫不寫入購物車
+  try { await _handleRecoveryRestore(memberSession); } finally { _shipRecoveryBusy = false; }
 }
 
 function _analyticsPayloadForOrder(){
@@ -1368,6 +1369,7 @@ function renderProductGrid(elId, products) {
           <div class="prod-price">$${p.price}</div>
           <div class="prod-footer">
             ${soldOut ? '<span style="font-size:12px;color:#c62828;font-weight:700">已售完</span>' :
+              _shipDetailFirst() ? _shipDetailFirstFooter(p, qty) :
               qty > 0
               ? `<div class="qty-ctrl">
                   <button type="button" class="minus qty-btn" data-pid="${p.id}" data-delta="-1">−</button>
@@ -1411,6 +1413,7 @@ function openProductDetail(pid) {
   if (typeof SHOP_DATA === 'undefined' || !SHOP_DATA) return; // 頁面資料尚未載入完成時安全跳出，不報錯
   const p = findProduct(pid);
   if (!p) return; // 頁面資料尚未載入完成時安全跳出，不報錯（需求文件四）
+  if (_shipDetailFirst()) { _shipOpenDetailFirst(p); return; } // UNIFIED_ADD_MODE：先看商品再加購
   const soldOut = p.quota_remaining !== null && p.quota_remaining !== undefined && p.quota_remaining <= 0;
   const maxQty = (!soldOut && p.quota_remaining !== null && p.quota_remaining !== undefined)
     ? Math.max(1, Number(p.quota_remaining)) : null;
@@ -1432,6 +1435,143 @@ function _trackViewItemShipping(p) {
   const item = { item_id: String(p.id), item_name: p.name, price: Number(p.price) || 0, quantity: 1 };
   if (p.category_name) item.item_category = p.category_name;
   _trackEvent('view_item', { product_id: Number(p.id), quantity: 1, items: [item], value: Number(p.price) || 0 });
+}
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.2 UNIFIED_ADD_MODE：商品加購方式（與一般 LINE 點餐同一個店別設定 line_order_add_mode，
+// 由 GET /api/line-shipping/shop 的 line_order_add_mode 提供；未提供或非法值 → quick_add）
+//   quick_add   ：商品卡「＋」直接加 1（既有 bindQtyDelegation → changeQty）；點卡片開啟既有詳情（行為不變）
+//   detail_first：主商品與加購區的「＋」、圖片、名稱都只開啟詳情，不加份數、不寫購物車、不記錄加購
+//     - 購物車還沒有此商品：選 N 份，按「加入購物車 N 份」才加入 N 份（增量）
+//     - 購物車已有此商品：詳情數量＝購物車總份數，按「更新購物車為 N 份」把總份數設為 N（與一般點餐相同語意）
+//     - 加入／增加前重新讀取 /api/line-shipping/shop 的最新共用 LINE 剩餘份數，含購物車既有份數一起核對；
+//       不足時不截短、不加入，保留顧客選的份數並說明（伺服器送單仍以 validate-cart／orders 為準）
+//     - 每次開啟有自己的識別；關閉、換商品、重開或被其他入口改過購物車後，舊回應不修改購物車
+// 購物車寫入一律經既有 changeQty()（同一份 SHIP_CART_KEY、同一套 add_to_cart／remove_from_cart 事件）。
+// ══════════════════════════════════════════════════════════════════════
+function _shipDetailFirst() {
+  return !!(SHOP_DATA && SHOP_DATA.line_order_add_mode === 'detail_first');
+}
+function _shipDetailFirstFooter(p, qty) {
+  // 不帶 qty-btn class：bindQtyDelegation 不處理；點擊冒泡到商品卡 → openProductDetail（_bindProdCardDetailOpen）
+  const nm = esc(p.name);
+  return qty > 0
+    ? `<div class="qty-ctrl ship-qty-capsule"><span class="qnum" data-in-cart="${qty}" aria-label="購物車已有 ${qty} 份">${qty}</span><button type="button" class="plus ship-detail-plus" data-pid="${p.id}" aria-label="查看${nm}並調整份數">＋</button></div>`
+    : `<button type="button" class="add-btn ship-detail-plus" data-pid="${p.id}" aria-label="查看${nm}並選擇份數">＋</button>`;
+}
+let _shipRecoveryBusy = false; // 登入還原（_handleRecoveryRestore）進行中：詳情暫不寫入購物車
+function _shipCartQty(pid) { return cart[pid] ? Number(cart[pid].qty) || 0 : 0; }
+function _shipQuota(p) { return (p && p.quota_remaining !== null && p.quota_remaining !== undefined) ? Math.max(0, Number(p.quota_remaining) || 0) : null; }
+// 調整模式的上限（總份數）：共用 LINE 份數＝剩餘份數；不共用＝不限
+function _shipEditCaps(pid, p) {
+  const cartQty = _shipCartQty(pid);
+  const caps = { cartQty, maxTotal: null, incBlocked: false, incReason: '', overReason: '' };
+  if (!p) { caps.incBlocked = true; caps.incReason = '此商品目前無法宅配或已下架，可減少或移除'; return caps; }
+  const q = _shipQuota(p);
+  if (q === null) return caps;
+  caps.maxTotal = q;
+  if (q <= 0) { caps.incBlocked = true; caps.incReason = '已售完，目前無法增加份數；仍可減少或移除'; return caps; }
+  if (cartQty > q) caps.overReason = `剩餘份數只有 ${q} 份（購物車已有 ${cartQty} 份），無法增加；可減少或移除`;
+  else caps.incReason = `目前最多可訂 ${q} 份`;
+  return caps;
+}
+function _shipDetailScopeValid(sc) {
+  if (!sc || !SHOP_DATA) return false;
+  const c = (typeof ProductDetailModal !== 'undefined') ? ProductDetailModal.current() : null;
+  return !!(c && c.token === sc.tok && Number(c.id) === Number(sc.pid));
+}
+// 重新讀取最新宅配資料（只取這個商品的剩餘份數）；網路失敗 → 沿用目前資料（伺服器送單時仍會再驗證）
+async function _shipRefreshProductForAdd(pid) {
+  let res = null;
+  try { res = await apiGet('/api/line-shipping/shop'); } catch (e) { return { fetched: false }; }
+  if (!res || !res.success || !res.data) return { fetched: false };
+  const all = [...(res.data.products || []), ...(res.data.upsell_products || [])];
+  const fresh = all.find(x => Number(x.id) === Number(pid)) || null;
+  return { fetched: true, fresh };
+}
+function _shipApplyFreshQuota(pid, fresh) {
+  [SHOP_DATA.products || [], SHOP_DATA.upsell_products || []].forEach(list => list.forEach(x => {
+    if (Number(x.id) === Number(pid)) x.quota_remaining = fresh.quota_remaining;
+  }));
+  if (cart[pid] && fresh) cart[pid].product = findProduct(pid) || cart[pid].product;
+  renderProductGrid('prodGrid', SHOP_DATA.products);
+  if (SHOP_DATA.upsell_products && SHOP_DATA.upsell_products.length) renderProductGrid('upsellGrid', SHOP_DATA.upsell_products);
+}
+function _shipOpenDetailFirst(p) {
+  const pid = Number(p.id);
+  const cartQty = _shipCartQty(pid);
+  const q = _shipQuota(p);
+  const base = { id: p.id, name: p.name, price: Number(p.price) || 0, image: p.image || '', description: p.description || '', spec: p.spec || '' };
+  const scope = { tok: null, pid };
+  let tok;
+  if (cartQty > 0) {
+    tok = ProductDetailModal.open(Object.assign(base, { editCart: _shipEditCaps(pid, p) }), {
+      onOpen: function () { _trackViewItemShipping(p); },
+      onSetCartQty: function (prod, target, baseQty) { return _shipEditSubmit(pid, target, baseQty, scope); },
+    });
+  } else {
+    const soldOut = q !== null && q <= 0;
+    tok = ProductDetailModal.open(Object.assign(base, {
+      startQty: 1, maxQty: q, maxReason: q !== null ? `剩餘份數只有 ${q} 份` : '', qtyInLabel: true,
+      blocked: soldOut, blockedLabel: soldOut ? '已售完' : '',
+    }), {
+      onOpen: function () { _trackViewItemShipping(p); },
+      onAddToCart: function (prod, qty) { return _shipDetailAdd(pid, qty, 0, scope); },
+    });
+  }
+  scope.tok = tok;
+}
+// 新增 N 份（購物車原本沒有這個商品）：成功時購物車＝原有＋N
+async function _shipDetailAdd(pid, qty, baseQty, scope) {
+  qty = Math.max(1, Math.trunc(Number(qty) || 1));
+  if (!_shipDetailScopeValid(scope)) return false;
+  if (_shipRecoveryBusy) return { ok: false, message: '購物車還原中，請稍後再試（未加入）' };
+  const changed = (cur) => ({ ok: false, message: `購物車中的份數已在其他地方變更為 ${cur} 份，未加入；請關閉後重新確認` });
+  if (_shipCartQty(pid) !== baseQty) return changed(_shipCartQty(pid));
+  const r = await _shipRefreshProductForAdd(pid);
+  if (!_shipDetailScopeValid(scope)) return false; // 等待期間已關閉／換商品／重開：不修改購物車
+  if (r.fetched) {
+    if (!r.fresh) return { ok: false, message: '此商品目前無法宅配或已下架，未加入', patch: { blocked: true, blockedLabel: '目前無法加入' } };
+    _shipApplyFreshQuota(pid, r.fresh);
+  }
+  if (_shipRecoveryBusy) return { ok: false, message: '購物車還原中，請稍後再試（未加入）' };
+  const cur = _shipCartQty(pid);
+  if (cur !== baseQty) return changed(cur);
+  const p = findProduct(pid);
+  if (!p) return { ok: false, message: '此商品目前無法宅配或已下架，未加入', patch: { blocked: true, blockedLabel: '目前無法加入' } };
+  const q = _shipQuota(p);
+  if (q !== null) {
+    const room = q - cur;
+    if (room <= 0) return { ok: false, message: q <= 0 ? '此商品已售完，未加入' : `已達剩餘份數上限（剩 ${q} 份，購物車已有 ${cur} 份），未加入`, patch: { blocked: true, blockedLabel: q <= 0 ? '已售完' : '已達可購買上限' } };
+    if (qty > room) return { ok: false, message: `剩餘份數不足：目前最多只能再加入 ${room} 份（剩 ${q} 份${cur ? `，購物車已有 ${cur} 份` : ''}），你選的 ${qty} 份未加入，請減少份數後再加入`, patch: { maxQty: room, maxReason: `目前最多只能再加入 ${room} 份` } };
+  }
+  changeQty(pid, qty); // 既有正式購物車 helper（同步寫入 SHIP_CART_KEY 與 add_to_cart 事件；優惠券重算在背景進行）
+  const after = _shipCartQty(pid);
+  if (after !== cur + qty) return { ok: false, message: '加入購物車失敗，請再試一次' };
+  return { ok: true };
+}
+// 調整購物車總份數（購物車已有此商品）：成功時購物車＝target
+async function _shipEditSubmit(pid, target, baseQty, scope) {
+  if (!_shipDetailScopeValid(scope)) return false;
+  if (_shipRecoveryBusy) return { ok: false, message: '購物車還原中，請稍後再試' };
+  target = Math.max(0, Math.trunc(Number(target) || 0));
+  const conflict = (cur) => ({ ok: false, conflict: true, cartQty: cur, editCart: _shipEditCaps(pid, findProduct(pid)),
+    message: `購物車中的份數已在其他地方變更為 ${cur} 份，尚未套用你的調整，請重新確認` });
+  const cur0 = _shipCartQty(pid);
+  if (cur0 !== Number(baseQty)) return conflict(cur0);
+  if (target === cur0) return { ok: true };
+  if (target < cur0) { changeQty(pid, target - cur0); return { ok: true }; }
+  const r = await _shipRefreshProductForAdd(pid);
+  if (!_shipDetailScopeValid(scope)) return false;
+  if (r.fetched && r.fresh) _shipApplyFreshQuota(pid, r.fresh);
+  if (_shipRecoveryBusy) return { ok: false, message: '購物車還原中，請稍後再試' };
+  const cur1 = _shipCartQty(pid);
+  if (cur1 !== Number(baseQty)) return conflict(cur1);
+  if (r.fetched && !r.fresh) return { ok: false, editCart: _shipEditCaps(pid, null), message: `此商品目前無法宅配或已下架，購物車維持 ${cur1} 份` };
+  const p = findProduct(pid);
+  const q = _shipQuota(p);
+  if (q !== null && target > q) return { ok: false, editCart: _shipEditCaps(pid, p), message: `無法更新為 ${target} 份：剩餘份數只有 ${q} 份。購物車維持 ${cur1} 份` };
+  changeQty(pid, target - cur1);
+  return _shipCartQty(pid) === target ? { ok: true } : { ok: false, editCart: _shipEditCaps(pid, p), message: '更新購物車失敗，請再試一次' };
 }
 // fix18-10-hotfix23-A：view_product — 商品卡真正進入視窗時記錄一次（同一 session +
 // product_id 去重）

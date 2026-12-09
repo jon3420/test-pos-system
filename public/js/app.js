@@ -1903,10 +1903,11 @@ async function renderLineOrderPageModeCard() {
 // R54.4／MBV2-HF1-C6.2：商品加購方式（獨立設定 line_order_add_mode；不混入上方頁面模式列舉）
 //   - 按店別儲存（settings 表 store_id+key；沿用 PUT /api/settings 與既有權限）
 //   - 讀取失敗：不顯示可儲存的選項（避免把預設值誤存回去）；沒有設定鍵：顯示相容預設「快速點餐」
-//   - 本設定只影響一般 LINE 外帶／外送商品列表；宅配、快閃不受影響；不改變 LINE 點餐網址或 QR Code
+//   - UNIFIED_ADD_MODE：同一個值同時套用 LINE 點餐、冷藏宅配、快閃取餐（儲存一次，三個通路一起採用）；
+//     不另設宅配／快閃的設定鍵；不改變 LINE 點餐網址或 QR Code
 // ══════════════════════════════════════════════════════════════════
 const LINE_ORDER_ADD_MODES = [
-  { value: 'quick_add', title: '快速點餐', desc: '商品卡「＋」直接加入購物車（有本人補貨登記時，一次補足尚待購買的份數）。' },
+  { value: 'quick_add', title: '快速點餐', desc: '點商品卡「＋」直接加入購物車。（僅一般 LINE 點餐：有本人補貨登記時，一次補足尚待購買的份數；冷藏宅配、快閃取餐沒有補貨登記流程。）' },
   { value: 'detail_first', title: '先看商品再加購（建議）', desc: '商品卡「＋」、圖片或名稱都先開啟商品照片／詳情，顧客選好份數後按「加入購物車 N 份」才加入。' },
 ];
 async function renderLineOrderAddModeBox() {
@@ -1928,7 +1929,7 @@ async function renderLineOrderAddModeBox() {
   const current = stored === 'detail_first' ? 'detail_first' : 'quick_add';
   const isDefault = !(stored === 'detail_first' || stored === 'quick_add');
   box.innerHTML = `<h4 style="margin:0 0 6px">🛒 商品加購方式</h4>
-    <p class="settings-hint" style="margin:0 0 12px">與上方「LINE 點餐頁模式」分開設定，只影響一般 LINE 外帶／外送商品列表（不影響冷藏宅配、快閃取餐），不會改變 LINE 點餐網址或 QR Code。</p>
+    <p class="settings-hint" style="margin:0 0 12px">與上方「LINE 點餐頁模式」分開設定，適用於 LINE 點餐、冷藏宅配及快閃取餐；儲存後三個通路套用同一加購方式，不會改變點餐網址或 QR Code。</p>
     <div id="lineOrderAddModeCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px">
       ${LINE_ORDER_ADD_MODES.map(m => `
         <label class="loam-card" data-mode="${m.value}" style="display:block;cursor:pointer;padding:14px;border-radius:10px;border:2px solid ${m.value === current ? 'var(--g,#06C755)' : 'var(--bd,#e2e8f0)'};background:${m.value === current ? 'rgba(6,199,85,.08)' : 'rgba(0,0,0,.15)'}">
