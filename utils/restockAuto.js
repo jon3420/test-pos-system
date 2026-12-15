@@ -151,11 +151,13 @@ function setEnabled(db, storeId, enabled, actor) {
       raw.run('INSERT OR REPLACE INTO settings (store_id, key, value) VALUES (?,?,?)', [storeId, KEY_ENABLED_AT, new Date().toISOString()]);
     }
     if (!enabled) {
-      raw.run(`UPDATE restock_auto_events SET status='cancelled', reason='auto_disabled', completed_at=datetime('now') WHERE store_id=? AND status='queued'`, [storeId]);
+      raw.run(`UPDATE restock_auto_events SET status='cancelled', reason='auto_disabled', completed_at=datetime('now') WHERE store_id=? AND status IN ('queued','merge_queued')`, [storeId]);
       cancelled = raw.getRowsModified();
     }
     // C6.1：版本或開關改變後，未在執行中的自動批次（暫停中／預覽中）立即依新狀態判定；執行中者由逐筆送出前的防護處理
     if (enabled !== wasOn) staleSweepRaw(raw, storeId, null);
+    // C6.3：開關真正改變 → 尚未送出的合併通知作廢並釋放名額（不改走逐商品）；曾交給 LINE 者暫停保留證據
+    if (enabled !== wasOn) require('./restockMerge').invalidatePendingRaw(raw, storeId, enabled ? 'auto_epoch_stale' : 'auto_disabled');
   });
   void actor;
   return { ...getConfig(db, storeId), cancelled_events: cancelled };
@@ -247,10 +249,16 @@ function recordAfterInTx(db, storeId, snap, source, actor) {
     }
     if (!modes.length) continue; // 寫入後仍不可訂購、或可訂購日沒有提早 → 沒有可可靠對應的供應範圍
     const u = crypto.randomUUID();
-    raw.run(`INSERT INTO restock_auto_events (event_uuid, store_id, product_id, product_name, trigger_source, trigger_fields, before_json, after_json, modes_json, status, epoch, actor, product_auto_version)
-             VALUES (?,?,?,?,?,?,?,?,?,'queued',?,?,?)`,
-    [u, storeId, pid, String((after.line_name || '').trim() || after.name || ''), String(source || ''), JSON.stringify(fields), JSON.stringify(b.dates), JSON.stringify(ad), JSON.stringify(modes), snap.epoch, String(actor || ''),
-      Number(after.restock_auto_version) || 0]);
+    // C6.3：合併開關開啟時，事件記錄當時的合併世代並以 merge_queued 排隊（交由 utils/restockMerge 入組；舊版程式不處理此狀態）；
+    //   關閉時維持基準（queued、逐商品、不等待）。
+    const RM = require('./restockMerge');
+    const merge = RM.mergeEnabledRaw(raw, storeId);
+    // C6.3 R1：合併事件同時記錄當時的發送總開關世代（總開關之後曾變更 → 舊事件不入組）
+    raw.run(`INSERT INTO restock_auto_events (event_uuid, store_id, product_id, product_name, trigger_source, trigger_fields, before_json, after_json, modes_json, status, epoch, actor, product_auto_version, merge_gen, send_gen)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [u, storeId, pid, String((after.line_name || '').trim() || after.name || ''), String(source || ''), JSON.stringify(fields), JSON.stringify(b.dates), JSON.stringify(ad), JSON.stringify(modes),
+      merge ? 'merge_queued' : 'queued', snap.epoch, String(actor || ''), Number(after.restock_auto_version) || 0, merge ? RM.mergeGenRaw(raw, storeId) : null,
+      merge ? require('./restockNotify').sendGenRaw(raw, storeId) : null]);
     made.push(u);
   }
   return made;
@@ -275,20 +283,23 @@ function waitIdle(storeId) { const st = _running.get(storeId); return st ? st.p 
 
 async function processQueued(db, storeId) {
   for (let guard = 0; guard < 200; guard++) {
-    const ev = db.get("SELECT * FROM restock_auto_events WHERE store_id=? AND status='queued' ORDER BY id ASC LIMIT 1", [storeId]);
+    const ev = db.get("SELECT * FROM restock_auto_events WHERE store_id=? AND status IN ('queued','merge_queued') ORDER BY id ASC LIMIT 1", [storeId]);
     if (!ev) return;
+    // C6.3：合併事件（merge_queued → merge_processing）與基準事件（queued → processing）分開的原子領取
+    const isMerge = ev.status === 'merge_queued';
+    const from = isMerge ? 'merge_queued' : 'queued', to = isMerge ? 'merge_processing' : 'processing';
     let claimed = false;
     db.runDurableTransaction(() => {
-      db._db.run("UPDATE restock_auto_events SET status='processing', attempts=attempts+1, claimed_at=datetime('now') WHERE event_uuid=? AND status='queued'", [ev.event_uuid]);
+      db._db.run(`UPDATE restock_auto_events SET status='${to}', attempts=attempts+1, claimed_at=datetime('now') WHERE event_uuid=? AND status='${from}'`, [ev.event_uuid]);
       claimed = db._db.getRowsModified() === 1;
     });
     if (!claimed) continue;
     let res;
-    try { res = await processEvent(db, storeId, ev); }
+    try { res = isMerge ? require('./restockMerge').ingestEvent(db, storeId, ev) : await processEvent(db, storeId, ev); }
     catch (e) { res = { status: 'failed', reason: 'error:' + String(e && e.message || '').slice(0, 80), details: [], batches: [] }; }
     db.runDurableTransaction(() => {
-      db._db.run(`UPDATE restock_auto_events SET status=?, reason=?, detail_json=?, batch_uuids=?, completed_at=datetime('now') WHERE event_uuid=? AND status='processing'`,
-        [res.status, res.reason || '', JSON.stringify(res.details || []), JSON.stringify(res.batches || []), ev.event_uuid]);
+      db._db.run(`UPDATE restock_auto_events SET status=?, reason=?, detail_json=?, batch_uuids=?, completed_at=datetime('now') WHERE event_uuid=? AND status='${to}'`,
+        [res.status, res.reason || '', JSON.stringify(res.details || []), JSON.stringify(res.groups || res.batches || []), ev.event_uuid]);
     });
   }
 }
@@ -500,7 +511,7 @@ function bootRecover(db) {
     const stores = rawAll(raw, "SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status IN ('paused','previewed')");
     for (const st of stores) out.stale_batches += staleSweepRaw(raw, st.store_id, null);
   });
-  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status='queued' UNION SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status='paused' AND pause_reason='server_restart'");
+  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued') UNION SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status='paused' AND pause_reason='server_restart'");
   for (const s of stores) {
     const sid = s.store_id;
     if (isEnabled(db, sid) && RN.getCapability(db, sid).notify_available) {
@@ -528,7 +539,7 @@ function bootRecover(db) {
   return out;
 }
 function sweep(db) {
-  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status='queued'");
+  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued')");
   for (const s of stores) kick(db, s.store_id);
   return stores.length;
 }
@@ -536,6 +547,7 @@ function sweep(db) {
 // ══════════════════════════════════════════════════════════════════════
 //  查詢（後台紀錄）
 // ══════════════════════════════════════════════════════════════════════
+// C6.3：merge_queued／merge_processing＝合併事件（排隊中／入組中）；batch_uuids 對合併事件記錄的是合併群組識別
 function listEvents(db, storeId, q = {}) {
   const params = [storeId];
   let extra = '';
@@ -546,7 +558,7 @@ function listEvents(db, storeId, q = {}) {
     return {
       event_uuid: e.event_uuid, product_id: e.product_id, product_name: e.product_name, trigger_source: e.trigger_source, trigger_fields: j(e.trigger_fields, {}),
       modes: j(e.modes_json, []), status: e.status, reason: e.reason, details: j(e.detail_json, []), batch_uuids: j(e.batch_uuids, []),
-      created_at: e.created_at, completed_at: e.completed_at, actor: e.actor, import_source: e.import_source || '',
+      created_at: e.created_at, completed_at: e.completed_at, actor: e.actor, import_source: e.import_source || '', merged: e.merge_gen != null,
       before: j(e.before_json, {}), after: j(e.after_json, {}),
     };
   });

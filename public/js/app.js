@@ -11340,7 +11340,91 @@ const _RA_REASON = {
   legacy_event_unverified: '升級前留下的事件無法確認版本，待店家確認（未自動發送）', legacy_preview_unverified: '升級前留下的未確認預覽無法確認版本，待店家確認（未自動發送）',
   legacy_unverified: '升級前資料無法確認版本', no_eligible_recipient_at_confirm: '確認時已沒有合格登記（0 則）',
 };
-const _RA_STATUS = { queued: '排隊中', processing: '處理中', completed: '已建立通知批次', skipped: '未發送', cancelled: '已取消', failed: '處理失敗', needs_review: '待店家確認（未自動發送）' };
+const _RA_STATUS = { queued: '排隊中', processing: '處理中', completed: '已建立通知批次', skipped: '未發送', cancelled: '已取消', failed: '處理失敗', needs_review: '待店家確認（未自動發送）',
+  merge_queued: '排隊中（合併）', merge_processing: '入組中（合併）' }; // C6.3
+// ── R54.4／MBV2-HF1-C6.3：合併通知 ──
+Object.assign(_RA_REASON, {
+  merge_disabled: '合併開關已關閉（尚未送出的合併通知作廢，不改成逐商品補發）', merge_gen_stale: '合併設定已變更（舊的合併工作不再發送）', send_gen_stale: '「補貨通知發送」總開關曾關閉後重新開啟（舊的合併工作不再發送；曾交給 LINE 者保留紀錄，可由店家明確續送）', send_gen_unproven: '建立於舊版程式執行期間，無法確認期間「補貨通知發送」總開關未曾切換（不自動發送；曾交給 LINE 者保留紀錄，可由店家明確續送）', group_stale: '截止後超過 12 小時未處理，不再發送',
+  no_eligible_member: '送出前已沒有合格商品（不呼叫 LINE）', ordering_in_progress: '本週期份數已在訂購中', staff_cancelled: '店家取消', staff_cancelled_after_attempt: '店家取消（曾交給 LINE，保留紀錄）',
+  rollback_prepare: '回退前安全處理', imported: '由備份匯入（只保留歷史）', duplicate_in_group: '同一群組已有此登記', in_other_batch: '已在其他通知處理',
+});
+const _RM_STATUS = { collecting: '收集中（等候約 60 秒）', due: '已到期、待送出', sending: '送出中', retry_wait: '待重試（同一則、同一把 key）', accepted: 'LINE 已受理', failed: '失敗',
+  unknown: '結果待確認（可能已送出）', held: '暫停（未受理）', paused: '暫停（內容或設定已改變）', cancelled: '已取消', empty: '未發送（沒有合格商品）' };
+function _rmReason(r) {
+  const s = String(r || ''); if (!s) return '';
+  if (s.startsWith('member_changed:')) return '首次送出後商品或登記已改變（' + (_RN_EXCL_LABEL[s.slice(15)] || _RA_REASON[s.slice(15)] || s.slice(15)) + '），原訊息不能安全重試';
+  if (s.startsWith('product_not_orderable:')) return '商品在通知日期／方式已不可訂購（' + s.slice(22) + '）';
+  return _RA_REASON[s] || _RN_EXCL_LABEL[s] || _RN_PAUSE[s] || s;
+}
+let _rmBusy = false;
+async function rnMergeLoad() {
+  const owner = _pdOwnerKey();
+  try {
+    const res = await apiFetch('/api/product-demand-admin/restock/auto/merge', { cache: 'no-store' });
+    if (!res || typeof res.json !== 'function') return;
+    const j = await res.json(); if (!j.success || _pdOwnerKey() !== owner) return;
+    const c = j.data;
+    const el = document.getElementById('pd-set-merge'); if (el && !_rmBusy) el.checked = !!c.enabled;
+    const st = document.getElementById('pd-merge-state');
+    if (st) {
+      const why = { auto_disabled: '「恢復販售時自動發送補貨通知」未開啟', send_disabled: '「LINE 補貨通知發送」總開關未開啟', config_incomplete: '必要設定不完整', no_participating_products: '尚未勾選參與商品' };
+      st.textContent = !c.enabled ? '目前：關閉（自動通知照原本方式逐商品立即發送）'
+        : (c.effective ? `目前：開啟（同一位顧客 60 秒內恢復販售的商品合併成一則；收集中 ${c.collecting_groups}、待重試 ${c.retrying_groups}、需處理 ${c.attention_groups}）`
+          : '目前：開啟，但尚未生效——' + (c.ineffective_reasons || []).map((k) => why[k] || k).join('、') + '（合併開關不會代替或自動打開這些設定）');
+    }
+    const ru = document.getElementById('pd-merge-rules');
+    if (ru && c.rules) ru.innerHTML = Object.values(c.rules).map((t) => `・${escHtml(t)}`).join('<br>') + '<br>・「LINE 已受理」只代表 LINE API 已受理，不代表顧客已收到或已讀。';
+  } catch (e) { /* 讀取失敗不影響其他功能 */ }
+}
+async function rnMergeToggle(on, el) {
+  if (on && !confirm('開啟「同一位顧客的補貨通知合併發送（等候約 60 秒）」？\n\n・只合併之後新發生的「恢復販售自動通知」，不追發已可售商品或過去的事件\n・同一位顧客、同一供應日期與取餐方式的商品合併成一則（第一項入組後固定等候約 60 秒）\n・手動「預覽 → 確認發送」不受影響\n・仍需開啟「LINE 補貨通知發送」與「恢復販售時自動發送補貨通知」')) { if (el) el.checked = false; return; }
+  if (!on && !confirm('關閉合併發送？\n\n尚未送出的合併通知會作廢（不會改成逐商品補發）；已交給 LINE 的會保留紀錄並暫停。之後的新事件照原本方式逐商品發送。')) { if (el) el.checked = true; return; }
+  _rmBusy = true; if (el) el.disabled = true;
+  try {
+    const res = await apiFetch('/api/product-demand-admin/restock/auto/merge', { method: 'PATCH', body: JSON.stringify({ enabled: !!on }) });
+    if (!res || typeof res.json !== 'function') throw new Error((res && res.body && res.body.message) || '儲存失敗');
+    const j = await res.json();
+    if (!j.success) throw new Error(j.message || '儲存失敗');
+    const d = j.data;
+    showToast(on ? '已開啟合併發送' : `已關閉合併發送${d.invalidated_groups ? `（作廢 ${d.invalidated_groups} 則尚未送出的合併通知）` : ''}${d.paused_groups ? `；${d.paused_groups} 則已交給 LINE 者暫停保留紀錄` : ''}`, 'success');
+  } catch (e) { showToast(e.message || '儲存失敗', 'error'); if (el) el.checked = !on; }
+  finally { _rmBusy = false; if (el) el.disabled = false; rnMergeLoad(); }
+}
+async function rnMergeGroups() {
+  const box = document.getElementById('pd-merge-groups'); if (!box) return;
+  try {
+    const res = await apiFetch('/api/product-demand-admin/restock/merge/groups?limit=30', { cache: 'no-store' });
+    const j = await res.json(); if (!j.success) throw new Error(j.message || '');
+    const T = j.data.totals;
+    const head = `<div style="margin-bottom:4px">實際訊息 ${T.messages} 則・API 嘗試 ${T.api_attempts} 次・收件人 ${T.recipients} 位・商品對應 ${T.product_mappings} 項（${escHtml(T.note)}）</div>`;
+    box.innerHTML = head + (j.data.groups.length ? `<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left">類型</th><th>會員</th><th>日期／取餐方式</th><th>等候窗口</th><th>商品</th><th>狀態</th><th>嘗試</th><th></th></tr></thead><tbody>${j.data.groups.map((g) => `<tr data-group="${escHtml(g.group_uuid)}" style="border-top:1px solid var(--border,#334155)">
+      <td>合併通知${g.import_source ? '（匯入歷史）' : ''}</td><td>${escHtml(g.member)}</td><td>${escHtml(g.supply_date)}・${g.fulfillment_mode === 'delivery' ? '外送' : '外帶自取'}</td>
+      <td>${escHtml(fmtDemandTime(g.window.start))}～${escHtml(fmtDemandTime(g.window.due))}</td>
+      <td>${g.products.map((p) => `${escHtml(p.name)}${p.status === 'removed' ? `<span style="color:#b45309">（已排除：${escHtml(_rmReason(p.exclusion_reason))}）</span>` : ''}`).join('<br>')}</td>
+      <td>${escHtml(_RM_STATUS[g.status] || g.status)}${g.reason ? '<br>' + escHtml(_rmReason(g.reason)) : ''}${g.pause_reason ? '<br>' + escHtml(_rmReason(g.pause_reason)) : ''}${g.error_code ? `<br><span style="color:var(--text-muted,#64748b)">${escHtml(g.error_code)}</span>` : ''}</td>
+      <td>${g.attempt_count}/${g.max_attempts}</td>
+      <td>${['unknown', 'held', 'paused'].includes(g.status) && !g.import_source && !g.retry_window_expired ? `<button class="btn-secondary" style="font-size:11px;padding:1px 6px" onclick="rnMergeResume('${escHtml(g.group_uuid)}')">續送</button>` : ''}
+          ${['collecting', 'due', 'retry_wait', 'unknown', 'held', 'paused'].includes(g.status) ? `<button class="btn-secondary" style="font-size:11px;padding:1px 6px" onclick="rnMergeCancel('${escHtml(g.group_uuid)}')">取消</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--text-muted,#64748b)">尚無合併通知紀錄</div>');
+  } catch (e) { box.textContent = '紀錄載入失敗'; }
+}
+async function rnMergeResume(gu) {
+  if (!confirm('以「同一則訊息、同一把 retry key」續送這則合併通知？\n（若 LINE 先前已受理，會顯示為已受理，不會重複發送；內容中的商品或登記已改變時會拒絕續送）')) return;
+  try {
+    const res = await apiFetch(`/api/product-demand-admin/restock/merge/groups/${encodeURIComponent(gu)}/resume`, { method: 'POST', body: '{}' });
+    const j = await res.json(); if (!j.success) throw new Error(j.message || '續送失敗');
+    showToast('已續送：' + (_RM_STATUS[j.data.status] || j.data.status || ''), 'success');
+  } catch (e) { showToast(e.message || '續送失敗', 'error'); }
+  rnMergeGroups(); rnMergeLoad();
+}
+async function rnMergeCancel(gu) {
+  if (!confirm('取消這則合併通知？\n尚未送出的會釋放名額；已交給 LINE 的會保留紀錄（不會換 key 重送，也不會改成逐商品通知）。')) return;
+  try {
+    const res = await apiFetch(`/api/product-demand-admin/restock/merge/groups/${encodeURIComponent(gu)}/cancel`, { method: 'POST', body: '{}' });
+    const j = await res.json(); if (!j.success) throw new Error(j.message || '取消失敗');
+    showToast('已取消', 'success');
+  } catch (e) { showToast(e.message || '取消失敗', 'error'); }
+  rnMergeGroups(); rnMergeLoad();
+}
 const _RA_SRC = { line_settings: 'LINE 商品設定', line_status: 'LINE 販售狀態', product_enabled: '商品上架', bulk_reset_sold_out_today: '重置今日完售（批量）' };
 let _raBusy = false;
 function _raReasonText(r) {
@@ -11367,6 +11451,7 @@ async function rnAutoLoad() {
     const ru = document.getElementById('pd-auto-rules');
     if (ru) ru.innerHTML = ['trigger', 'modes', 'date', 'not_triggered', 'consent', 'master_switch', 'baseline'].map((k) => `・${escHtml(c.rules[k])}`).join('<br>') + '<br>・狀態「LINE 已受理」只代表 LINE API 已受理，不代表顧客已收到或已讀。';
   } catch (e) { if (stillMine()) _pdApReadFail(ctx); /* 讀取失敗不影響其他功能 */ }
+  rnMergeLoad(); // C6.3：合併開關狀態（獨立讀取；失敗不影響自動通知設定）
 }
 async function rnAutoToggle(on, el) {
   if (on && !confirm('開啟「恢復販售時自動發送補貨通知」？\n\n・只對勾選參與的商品生效（預設不參與）\n・只在店家明確恢復販售或增加可售額度、使商品變為可訂購時發送\n・供應日期為各取餐方式的最近可訂購日期（伺服器依台北時間、截止時間、行事曆、休息日、預訂範圍與額度計算）\n・開啟時只建立觀測基線，目前已可售的商品不會追發\n・仍需開啟「補貨通知發送」總開關')) { if (el) el.checked = false; return; }
@@ -11396,7 +11481,7 @@ async function rnAutoEvents() {
       <td>${escHtml(fmtDemandTime(e.created_at))}</td><td>${escHtml(e.product_name)}</td><td>${escHtml(_RA_SRC[e.trigger_source] || e.trigger_source)}</td>
       <td>${e.modes.map((m) => `${escHtml(m.date)}・${m.mode === 'delivery' ? '外送' : '外帶自取'}`).join('<br>')}</td>
       <td>${escHtml(_RA_STATUS[e.status] || e.status)}</td>
-      <td>${escHtml(_raReasonText(e.reason))}${(e.details || []).map((d) => `<div>${d.mode === 'delivery' ? '外送' : '外帶'}：${d.result === 'batch' || d.result === 'existing_batch' ? `已排入 ${Number(d.queued || 0)} 位、排除 ${Number(d.excluded || 0)}` : escHtml(_raReasonText(d.reason))}${d.exclusions && Object.keys(d.exclusions).length ? '（' + Object.entries(d.exclusions).map(([k, v]) => escHtml((_RN_EXCL_LABEL[k] || k) + ' ' + v)).join('、') + '）' : ''}</div>`).join('')}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--text-muted,#64748b)">尚無自動通知紀錄</div>';
+      <td>${escHtml(_raReasonText(e.reason))}${(e.details || []).map((d) => `<div>${d.mode === 'delivery' ? '外送' : '外帶'}：${d.result === 'merged' ? `已合併入組 ${Number(d.joined || 0)} 位、排除 ${Number(d.excluded || 0)}` : (d.result === 'batch' || d.result === 'existing_batch' ? `已排入 ${Number(d.queued || 0)} 位、排除 ${Number(d.excluded || 0)}` : escHtml(_raReasonText(d.reason)))}${d.exclusions && Object.keys(d.exclusions).length ? '（' + Object.entries(d.exclusions).map(([k, v]) => escHtml((_RN_EXCL_LABEL[k] || k) + ' ' + v)).join('、') + '）' : ''}</div>`).join('')}</td></tr>`).join('')}</tbody></table>` : '<div style="color:var(--text-muted,#64748b)">尚無自動通知紀錄</div>';
   } catch (e) { box.textContent = '紀錄載入失敗'; }
 }
 async function pdExportCsv(type) {

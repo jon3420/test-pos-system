@@ -87,6 +87,30 @@ publicRouter.post('/track/open', (req, res) => {
     res.json({ success: true, data: { tracked: !!r.tracked } });
   } catch (e) { console.warn('[product-demand] track open:', e && e.message); res.json({ success: true, data: { tracked: false } }); }
 });
+// R54.4／MBV2-HF1-C6.3：合併通知連結（product_ref＝群組公開識別、mg=1）。公開識別不是會員授權：
+//   未登入只回日期／取餐方式；非收件人不回任何商品；收件人只回「現在」仍公開、且本人仍有有效登記的通知商品 ID（份數由本人清單讀取）。
+publicRouter.post('/merge-ref', (req, res) => {
+  try {
+    const b = req.body || {};
+    const ms = typeof b.member_session === 'string' && b.member_session ? b.member_session : null;
+    let uid = null;
+    if (ms) { try { uid = verifyMemberSession(ms, req.storeId) || null; } catch { uid = null; } }
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: require('../utils/restockMerge').resolveForMember(getDb(), req.storeId, b.ref, uid) });
+  } catch (e) { sendErr(res, e, 'merge-ref'); }
+});
+// C6.3：合併通知「實際開啟」紀錄（同一次開啟只記一次群組開啟；收件人另寫入商品對應點擊供既有歸因沿用）
+publicRouter.post('/track/merge-open', (req, res) => {
+  try {
+    const b = req.body || {};
+    const ms = typeof b.member_session === 'string' && b.member_session ? b.member_session : null;
+    let uid = null;
+    if (ms) { try { uid = verifyMemberSession(ms, req.storeId) || null; } catch { uid = null; } }
+    const r = require('../utils/restockMerge').recordOpen(getDb(), req.storeId, b, uid);
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: { tracked: !!r.tracked, ...(r.map ? { map: r.map } : {}) } });
+  } catch (e) { console.warn('[product-demand] track merge open:', e && e.message); res.json({ success: true, data: { tracked: false } }); }
+});
 publicRouter.post('/mine', (req, res) => {
   try {
     const uid = identify(req, res); if (!uid) return;
@@ -172,7 +196,8 @@ adminRouter.get('/snapshot', (req, res) => {
     try {
       const ac = RA.getConfig(db, sid);
       out.auto = { enabled: !!ac.enabled, enabled_at: ac.enabled_at || null, send_enabled: !!ac.send_enabled, notify_available: !!ac.notify_available,
-        config_complete: !!ac.config_complete, missing: ac.missing || [], participating_product_ids: ac.participating_products.map((p) => Number(p.product_id)) };
+        config_complete: !!ac.config_complete, missing: ac.missing || [], participating_product_ids: ac.participating_products.map((p) => Number(p.product_id)),
+        merge_enabled: require('../utils/restockMerge').isMergeEnabled(db, sid) }; // C6.3（唯讀）
     } catch (e) { console.warn('[product-demand] snapshot auto:', e && e.message); out.auto = null; out.auto_error = 'AUTO_CONFIG_UNAVAILABLE'; }
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, data: out });
@@ -289,6 +314,43 @@ adminRouter.get('/restock/auto/events', (req, res) => {
   catch (e) { sendErr(res, e, 'restock auto events'); }
 });
 
+// ── R54.4／MBV2-HF1-C6.3：同一位顧客的補貨通知合併發送（等候約 60 秒；按店別；預設關閉）──────────────
+//   GET   /restock/auto/merge                    設定與目前是否生效（需同時開啟發送總開關與自動通知）
+//   PATCH /restock/auto/merge { enabled }        只有值真正改變才換世代；關閉時尚未送出的合併通知作廢（不改走逐商品）
+//   GET   /restock/merge/groups[?status=&limit=] 合併通知紀錄（會員遮罩；訊息數／API 嘗試數／收件人數／商品對應數分開）
+//   GET   /restock/merge/groups/:uuid            明細（凍結訊息、商品、排除原因）
+//   POST  /restock/merge/groups/:uuid/resume     店家明確續送（同一凍結內容、同一 retry key；內容不能安全重試時拒絕）
+//   POST  /restock/merge/groups/:uuid/cancel     取消（未送出者釋放名額；曾交給 LINE 者保留證據）
+const RM = require('../utils/restockMerge');
+adminRouter.get('/restock/auto/merge', (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json({ success: true, data: RM.getConfig(getDb(), req.storeId) }); }
+  catch (e) { sendErr(res, e, 'restock merge config'); }
+});
+adminRouter.patch('/restock/auto/merge', (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!(b.enabled === true || b.enabled === false || b.enabled === 1 || b.enabled === 0 || b.enabled === '1' || b.enabled === '0')) throw new RN.RestockError('INVALID_INPUT', 'enabled 必須是布林值', 400);
+    const en = b.enabled === true || b.enabled === 1 || b.enabled === '1';
+    res.json({ success: true, data: RM.setEnabled(getDb(), req.storeId, en, actorOf(req)) });
+  } catch (e) { sendErr(res, e, 'restock merge set'); }
+});
+adminRouter.get('/restock/merge/groups', (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json({ success: true, data: RM.listGroups(getDb(), req.storeId, req.query || {}) }); }
+  catch (e) { sendErr(res, e, 'restock merge groups'); }
+});
+adminRouter.get('/restock/merge/groups/:uuid', (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json({ success: true, data: RM.groupDetail(getDb(), req.storeId, req.params.uuid) }); }
+  catch (e) { sendErr(res, e, 'restock merge group'); }
+});
+adminRouter.post('/restock/merge/groups/:uuid/resume', async (req, res) => {
+  try { res.json({ success: true, data: await RM.resumeGroup(getDb(), req.storeId, req.params.uuid, actorOf(req)) }); }
+  catch (e) { sendErr(res, e, 'restock merge resume'); }
+});
+adminRouter.post('/restock/merge/groups/:uuid/cancel', (req, res) => {
+  try { res.json({ success: true, data: RM.cancelGroup(getDb(), req.storeId, req.params.uuid, actorOf(req)) }); }
+  catch (e) { sendErr(res, e, 'restock merge cancel'); }
+});
+
 // ── R54.4／MBV2-HF1-C6：需求資料 CSV 匯出（商家營運用；不是 MBV2 搬家備份）──────────────
 //   GET /export.csv?type=summary|details&product_id=&status=active|expired|cancelled&pref=&from=YYYY-MM-DD&to=YYYY-MM-DD[&only_active=1]
 //   店別只信任員工 JWT；中文 UTF-8＋BOM；防公式注入；LINE 使用者識別遮罩；不輸出憑證、session、權杖。
@@ -315,7 +377,10 @@ const reportRouter = express.Router();
 reportRouter.get('/summary', (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-    res.json({ success: true, data: require('../utils/restockTracking').summary(getDb(), req.storeId, req.query || {}) });
+    const data = require('../utils/restockTracking').summary(getDb(), req.storeId, req.query || {});
+    // C6.3：合併通知另列（訊息口徑與商品對應口徑分開；商品對應紀錄沒有 confirmed_at，不計入上方以批次為群體的總計）
+    try { data.merged = require('../utils/restockMerge').summary(getDb(), req.storeId); } catch (e2) { data.merged = null; }
+    res.json({ success: true, data });
   } catch (e) { sendErr(res, e, 'restock summary'); }
 });
 reportRouter.post('/reconcile', (req, res) => {

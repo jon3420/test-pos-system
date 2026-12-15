@@ -233,9 +233,26 @@ function getCapability(db, storeId) {
     consent_text_version: CONSENT_TEXT_VERSION,
   };
 }
+// C6.3 R1：發送總開關世代（restock_notify_send_gen）。總開關的值「真正改變」時（關→開、開→關）在同一 durable 交易內遞增，
+//   合併工作（事件、群組）記錄建立當時的世代；之後只要世代不同就視為舊工作，即使總開關已重新打開也不復活。
+//   重複保存相同值不遞增、不影響其他店。逐商品自動通知與手動「預覽 → 確認發送」維持既有規格（不讀此世代）。
+const SEND_GEN_KEY = 'restock_notify_send_gen';
+function sendGenRaw(raw, storeId) {
+  const r = rawGet(raw, 'SELECT value FROM settings WHERE store_id=? AND key=?', [storeId, SEND_GEN_KEY]);
+  return Math.trunc(Number(r && r.value)) || 0;
+}
+// 在呼叫端既有交易內執行：遞增世代；關閉時使合併工作失效（未嘗試者作廢並釋放名額；曾交給 LINE 者暫停保留證據）。
+function applySendSwitchChangeRaw(raw, storeId, enabled) {
+  raw.run('INSERT OR REPLACE INTO settings (store_id, key, value) VALUES (?,?,?)', [storeId, SEND_GEN_KEY, String(sendGenRaw(raw, storeId) + 1)]);
+  return require('./restockMerge').onSendSwitchChangedRaw(raw, storeId, !!enabled);
+}
 function setSendEnabled(db, storeId, enabled) {
   db.runDurableTransaction(() => {
-    db._db.run('INSERT OR REPLACE INTO settings (store_id, key, value) VALUES (?,?,?)', [storeId, SEND_SETTING_KEY, enabled ? '1' : '0']);
+    const raw = db._db;
+    const cur = rawGet(raw, 'SELECT value FROM settings WHERE store_id=? AND key=?', [storeId, SEND_SETTING_KEY]);
+    const was = !!(cur && String(cur.value) === '1');
+    raw.run('INSERT OR REPLACE INTO settings (store_id, key, value) VALUES (?,?,?)', [storeId, SEND_SETTING_KEY, enabled ? '1' : '0']);
+    if (was !== !!enabled) applySendSwitchChangeRaw(raw, storeId, !!enabled);
   });
   return getCapability(db, storeId);
 }
@@ -592,6 +609,7 @@ function getBatchRow(db, storeId, batchUuid) {
 
 function confirmBatch(db, storeId, batchUuid, actor, opts = {}) {
   const b0 = getBatchRow(db, storeId, batchUuid);
+  if (String(b0.source || '') === 'merged') throw new RestockError('MERGED_MAPPING', '這是合併通知的商品對應紀錄，不能確認發送', 409);
   if (b0.status !== 'previewed') {
     return { batch_uuid: b0.batch_uuid, already: true, status: b0.status, message: '此批次已確認過，不會重複建立發送' };
   }
@@ -860,6 +878,8 @@ function finalizeBatch(db, storeId, batchUuid, pauseReason) {
 //   - 恢復前以與預覽、確認、送出前相同的判斷重新檢查；不符者立即擋下並標示原因。
 function resumeBatch(db, storeId, batchUuid, actor, opts = {}) {
   const b0 = getBatchRow(db, storeId, batchUuid);
+  // C6.3：合併通知的商品對應紀錄（source='merged'）不是可獨立發送的批次，只能在合併通知紀錄續送（同一則訊息、同一把 key）
+  if (String(b0.source || '') === 'merged') throw new RestockError('MERGED_MAPPING', '這是合併通知的商品對應紀錄，請在「合併通知紀錄」查看或續送', 409);
   if (activeWorkers.has(b0.batch_uuid) || b0.status === 'sending') return { batch_uuid: b0.batch_uuid, already: true, status: 'sending' };
   if (b0.status === 'cancelled' && b0.pause_reason === 'link_mismatch') throw new RestockError('BATCH_CONTEXT_MISMATCH', CONTEXT_MISMATCH_MSG, 409);
   if (!['paused', 'completed'].includes(b0.status)) throw new RestockError('BATCH_NOT_RESUMABLE', '此批次目前不可續送', 409);
@@ -922,6 +942,7 @@ function resumeBatch(db, storeId, batchUuid, actor, opts = {}) {
 
 function cancelBatch(db, storeId, batchUuid) {
   const b0 = getBatchRow(db, storeId, batchUuid);
+  if (String(b0.source || '') === 'merged') throw new RestockError('MERGED_MAPPING', '這是合併通知的商品對應紀錄，請在「合併通知紀錄」處理', 409);
   if (activeWorkers.has(b0.batch_uuid)) throw new RestockError('BATCH_RUNNING', '批次正在送出中，請待本輪結束（暫停）後再取消', 409);
   if (!['previewed', 'paused'].includes(b0.status)) throw new RestockError('BATCH_NOT_CANCELLABLE', '此批次目前不可取消', 409);
   db.runDurableTransaction(() => {
@@ -965,7 +986,8 @@ function listBatches(db, storeId, productId) {
   const params = [storeId];
   let extra = '';
   if (productId != null && productId !== '') { extra = ' AND product_id=?'; params.push(Number(productId)); }
-  return db.all(`SELECT * FROM restock_notify_batches WHERE store_id=?${extra} ORDER BY id DESC LIMIT 50`, params).map((b) => batchOut(db, b));
+  // C6.3：合併通知的商品對應紀錄另在「合併通知紀錄」呈現（一則訊息不在此被拆成多個批次）
+  return db.all(`SELECT * FROM restock_notify_batches WHERE store_id=?${extra} AND COALESCE(source,'manual')<>'merged' ORDER BY id DESC LIMIT 50`, params).map((b) => batchOut(db, b));
 }
 function maskUid(uid) {
   const s = String(uid || '');
@@ -1007,10 +1029,12 @@ function requestNotifyState(db, storeId, requestUuid) {
 }
 
 module.exports = {
-  CONSENT_TEXT, CONSENT_TEXT_VERSION, SEND_SETTING_KEY, RETRY_KEY_VALID_HOURS, RETRY_WINDOW_MS, EXCLUSION_KEYS, DISCLAIMER,
+  CONSENT_TEXT, CONSENT_TEXT_VERSION, SEND_SETTING_KEY, SEND_GEN_KEY, sendGenRaw, applySendSwitchChangeRaw, RETRY_KEY_VALID_HOURS, RETRY_WINDOW_MS, EXCLUSION_KEYS, DISCLAIMER,
   RestockError, migrate, recoverInterruptedOnBoot, blockConflictsRaw, backfillProductUuids,
   getCapability, setSendEnabled, resolveProductRef, buildProductLink, buildMessage,
   evaluateRecipient, consentState, cycleConsent, cycleEvidence, productGate, batchContext, dateOptions, previewBatch, confirmBatch, resumeBatch, cancelBatch,
   listBatches, batchDetail, requestNotifyState, startWorker, waitForWorker, runBatch, applyResult,
   _activeWorkers: activeWorkers,
+  // C6.3：合併通知沿用同一套資格、名額、訊息格式與傳輸參數（additive）
+  _internal: { ensureProductUuidRaw, maxAttempts, backoffMs, lineTimeoutMs, sendIntervalMs, setting: _setting, storeDisplayName, fmtDateZh, MODE_LABEL, blockRowRaw, PERMANENT_BLOCK, UNKNOWN_RESULT_CODES },
 };

@@ -72,7 +72,9 @@ const CATEGORY_DEFS = [
   { key: 'restock_notify', label: '補貨通知紀錄', fileTag: 'restock_notify',
     desc: '店家手動補貨通知的批次、逐筆 LINE 已受理紀錄（防重依據）與待發送／發送中／待重試／結果不明等執行狀態；匯入後未完成工作一律暫停，不會自動發送',
     // R54.4／MBV2-HF1-C5：成效追蹤（點擊、加購、訂單歸因快照）隨補貨通知紀錄一起搬家；只合併、不清除。
-    tables: ['restock_notify_batches', 'restock_notify_deliveries', 'restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions'],
+    tables: ['restock_notify_batches', 'restock_notify_deliveries', 'restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions',
+      // R54.4／MBV2-HF1-C6.3：合併通知（群組、商品對應成員、群組開啟）。只合併不清除；匯入後只作歷史，不會在目標環境續發
+      'restock_merge_groups', 'restock_merge_members', 'restock_merge_opens'],
     recommends: ['product_demand', 'products'], history: true, dateFilter: false },
   { key: 'analytics', label: 'Analytics 事件', fileTag: 'analytics',
     desc: '商品曝光、加購、結帳、轉換等事件，以及訪客地理紀錄', tables: ['analytics_events', 'geo_visit_log'],
@@ -114,7 +116,10 @@ const EXCLUDED_TABLES = {
 
 // 設定值中永遠不匯出、不匯入、不清除的 key
 // C6：恢復販售自動補貨通知的開關與基線不隨備份／搬家移轉（還原或匯入後一律維持目標店家目前的設定，避免意外大量發送）
-const PROTECTED_SETTING_KEYS = new Set(['pos_password', 'restock_auto_notify_enabled', 'restock_auto_notify_epoch', 'restock_auto_notify_enabled_at']);
+// C6.3：合併開關 restock_auto_merge_enabled 隨系統設定搬移（它本身不會發送，仍須目標店的自動通知開啟）；
+//   合併世代 restock_auto_merge_gen 屬於本環境的版本防護，不匯出、不匯入、不清除。
+//   C6.3 R1：發送總開關世代 restock_notify_send_gen 同樣屬於本環境的版本防護，不匯出、不匯入、不清除。
+const PROTECTED_SETTING_KEYS = new Set(['pos_password', 'restock_auto_notify_enabled', 'restock_auto_notify_epoch', 'restock_auto_notify_enabled_at', 'restock_auto_merge_gen', 'restock_notify_send_gen']);
 
 // 敏感欄位（沿用 hotfix26-F0 黑名單）
 const SENSITIVE_COLUMN_BLACKLIST = new Set([
@@ -416,7 +421,7 @@ function collectExport(raw, storeId, categories, filters, onRow) {
   if (sel.has('restock_notify')) {
     simple('restock_notify_batches', 'store_id=?', [storeId], 'id ASC');
     simple('restock_notify_deliveries', 'store_id=?', [storeId], 'id ASC');
-    for (const t of ['restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions']) {
+    for (const t of ['restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions', 'restock_merge_groups', 'restock_merge_members', 'restock_merge_opens']) {
       if (tableExists(raw, t)) simple(t, 'store_id=?', [storeId], 'id ASC');
     }
   }
@@ -1449,6 +1454,7 @@ function stepRestockNotify(ctx) {
     return p == null ? 0 : p;
   };
   const batchProduct = new Map(); // batch_uuid → product_id（逐筆沿用批次的對應結果）
+  const mergedBatches = new Set(ctx.rows('restock_notify_batches').filter((r) => r && String(r.source || '') === 'merged').map((r) => String(r.batch_uuid))); // C6.3
   importTable(ctx, { table: 'restock_notify_batches', cat: 'restock_notify', rows: ctx.rows('restock_notify_batches'), idMode: 'int', appendOnly: true,
     keyOf: r => (r.batch_uuid ? k(r.batch_uuid) : null),
     transform: r => {
@@ -1477,6 +1483,11 @@ function stepRestockNotify(ctx) {
         pid = ex ? Number(ex.product_id) : 0;
       }
       const v = { ...r, product_id: pid, import_source: tag };
+      // C6.3：合併通知的商品對應列——從未交給 LINE 者匯入後作廢並不占名額（合併通知不會在目標環境續發）；曾嘗試者照下方規則保留證據
+      if (mergedBatches.has(String(r.batch_uuid)) && Number(r.attempt_count) === 0 && RESTOCK_OPEN_DELIVERY.has(String(r.status))) {
+        v.status = 'cancelled'; v.claim = null; v.exclusion_reason = 'imported'; v.next_attempt_at = null;
+        return { values: v };
+      }
       if (RESTOCK_OPEN_DELIVERY.has(String(r.status))) {
         // 曾交給 LINE 的（attempt_count>0）可能已受理 → 結果待確認；從未嘗試 → 暫停待續送
         v.status = Number(r.attempt_count) > 0 ? 'unknown' : 'held';
@@ -1537,6 +1548,48 @@ function stepRestockNotify(ctx) {
         ? { missing: '同一訂單同一商品已有歸因（或屬於其他店別），保留現有紀錄（同一訂單商品只歸因一次）' } : null),
     });
   }
+  // R54.4／MBV2-HF1-C6.3：合併通知只作歷史／隔離：收集中、到期、送出中、待重試的群組一律不在目標環境續發
+  //   （曾交給 LINE → 結果待確認；從未嘗試 → 已取消），不更動 retry key 以外的證據；商品沿用對應批次的重新對應結果。
+  if (tableExists(ctx.raw, 'restock_merge_groups')) {
+    importTable(ctx, { table: 'restock_merge_groups', cat: 'restock_notify', rows: ctx.rows('restock_merge_groups'), idMode: 'int', appendOnly: true,
+      keyOf: r => (r.group_uuid ? k(r.group_uuid) : null),
+      transform: r => {
+        if (!r.group_uuid || !r.public_id) return { invalid: '缺少 group_uuid／public_id' };
+        const v = { ...r, import_source: tag };
+        if (['collecting', 'due', 'sending', 'retry_wait'].includes(String(r.status))) {
+          v.status = Number(r.attempt_count) > 0 ? 'unknown' : 'cancelled';
+          v.reason = 'imported'; v.pause_reason = 'imported'; v.next_attempt_ms = null;
+          if (Number(r.attempt_count) > 0 && !v.error_code) v.error_code = 'imported_unfinished';
+        }
+        return { values: v };
+      },
+      beforeInsert: (ins) => {
+        if (rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_groups WHERE group_uuid=?', [ins.group_uuid])) return { missing: '此合併通知已存在於其他店別，保留原紀錄（不跨店複製）' };
+        if (rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_groups WHERE store_id=? AND public_id=?', [ctx.storeId, ins.public_id])) ins.public_id = crypto.randomUUID();
+        if (ins.retry_key && rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_groups WHERE retry_key=?', [ins.retry_key])) ins.retry_key = null;
+        return null;
+      },
+    });
+  }
+  if (tableExists(ctx.raw, 'restock_merge_members')) {
+    importTable(ctx, { table: 'restock_merge_members', cat: 'restock_notify', rows: ctx.rows('restock_merge_members'), idMode: 'int', appendOnly: true,
+      keyOf: r => (r.member_uuid ? k(r.member_uuid) : null),
+      transform: r => (!r.member_uuid || !r.group_uuid || !r.batch_uuid) ? { invalid: '缺少 member_uuid／group_uuid／batch_uuid' } : { values: { ...r, product_id: trackPid(r), import_source: tag } },
+      beforeInsert: (ins) => ((rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_members WHERE member_uuid=?', [ins.member_uuid])
+        || rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_members WHERE group_uuid=? AND request_uuid=?', [ins.group_uuid, ins.request_uuid]))
+        ? { missing: '此合併通知的商品對應已有紀錄（或屬於其他店別），保留現有紀錄' } : null),
+    });
+  }
+  if (tableExists(ctx.raw, 'restock_merge_opens')) {
+    importTable(ctx, { table: 'restock_merge_opens', cat: 'restock_notify', rows: ctx.rows('restock_merge_opens'), idMode: 'int', appendOnly: true,
+      keyOf: r => (r.open_uuid ? k(r.open_uuid) : null),
+      transform: r => (!r.open_uuid || !r.group_uuid || !r.open_key) ? { invalid: '缺少 open_uuid／group_uuid／open_key' } : { values: { ...r, import_source: tag } },
+      beforeInsert: (ins) => ((rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_opens WHERE open_uuid=?', [ins.open_uuid])
+        || rawGet(ctx.raw, 'SELECT 1 AS x FROM restock_merge_opens WHERE store_id=? AND group_uuid=? AND open_key=?', [ctx.storeId, ins.group_uuid, ins.open_key]))
+        ? { missing: '同一次開啟已有紀錄（或屬於其他店別），保留現有紀錄' } : null),
+    });
+  }
+
   // R54.4／MBV2-HF1-C4.1：匯入的已受理證據即使因本地已有名額而成為 claim=NULL，也必須生效——
   // 同一交易內把本店同週期尚未完成的本地工作停止並標示「本週期已通知」（預覽匯入會一併回滾）。
   require('./restockNotify').blockConflictsRaw(ctx.raw, ctx.storeId);
@@ -1760,7 +1813,7 @@ function snapshotPreservedRestock(raw, storeId) {
   const dels = rawAll(raw, 'SELECT id, product_id FROM restock_notify_deliveries WHERE store_id=?', [storeId]);
   // C5：成效追蹤三張表的商品關聯一併重新對應
   const track = {};
-  for (const t of ['restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions']) {
+  for (const t of ['restock_notify_clicks', 'restock_notify_cart_adds', 'restock_notify_order_attributions', 'restock_merge_members']) { // C6.3：合併通知商品對應
     track[t] = tableExists(raw, t) ? rawAll(raw, `SELECT id, product_id FROM ${t} WHERE store_id=?`, [storeId]) : [];
   }
   if (!batches.length && !dels.length) return null;
@@ -1800,6 +1853,9 @@ function executeImport(db, storeId, payload, info, opts) {
   const work = () => {
     const r = db._db; // runDurableTransaction 可能在失敗時換掉 _db，一律重新取得
     ensureLazyTables(r);
+    // C6.3 R1：匯入設定（合併補值或完整取代）可能改變「補貨通知發送」總開關 → 與後台開關相同的世代遞增與失效處理（同一交易）
+    const sendOn = () => { const x = rawGet(r, "SELECT value FROM settings WHERE store_id=? AND key='restock_notify_enabled'", [storeId]); return !!(x && String(x.value) === '1'); };
+    const sendBefore = sendOn();
     ctx = new ImportContext(db, r, storeId, payload, info, { mode, dryRun, categories, genPublicCode: opts.genPublicCode });
     const before = {};
     const touched = new Set(categories.flatMap(c => CATEGORY_BY_KEY[c].tables));
@@ -1857,6 +1913,9 @@ function executeImport(db, storeId, payload, info, opts) {
       if (totals.failed > 0) throw new MigrationError('IMPORT_ROW_FAILED', `有 ${totals.failed} 筆資料寫入失敗，已整批回滾，資料庫未變更`, 422, { stats: ctx.stats });
       if (!verifyOk) throw new MigrationError('IMPORT_VERIFY_FAILED', '匯入後筆數核對不一致，已整批回滾，資料庫未變更', 500, { verification });
     }
+    // C6.3 R1：總開關值因匯入而改變 → 世代遞增＋合併工作失效（同一交易；放在筆數核對之後，世代列不計入匯入筆數）
+    const sendAfter = sendOn();
+    if (sendAfter !== sendBefore) require('./restockNotify').applySendSwitchChangeRaw(r, storeId, sendAfter);
     return { stats: ctx.stats, totals, verification, verify_ok: verifyOk, purge, demand_remap: demandRemap };
   };
 

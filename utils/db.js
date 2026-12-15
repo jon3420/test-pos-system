@@ -2759,6 +2759,16 @@ function initTables(w) {
   // restock_auto_events）。additive、idempotent；預設關閉，遷移本身不建立任何事件、不發送。
   try { require('./restockAuto').migrate(w._db); w._save(); }
   catch (e) { console.warn('[DB] restock_auto migration:', e.message); }
+  // R54.4／MBV2-HF1-C6.3：同一波補貨多商品合併通知（restock_merge_groups／members／opens、restock_auto_events.merge_gen）。
+  // additive、idempotent；合併開關預設關閉、升級不自動開啟。啟動時只把「已領取送出但未寫回結果」的合併通知改為結果待確認
+  // （不呼叫外部 API、不換 key），入組中被中斷的合併事件改回排隊；其餘由 server.js 啟動後的恢復處理。
+  try {
+    const RM = require('./restockMerge');
+    RM.migrate(w._db);
+    const r = RM.recoverInterruptedOnBoot(w._db);
+    if (r.interrupted) console.warn(`[DB] restock_merge: ${r.interrupted} 則上次送出中被中斷的合併通知改為結果待確認（保留原 key，不會自動換 key 重送）`);
+    w._save();
+  } catch (e) { console.warn('[DB] restock_merge migration:', e.message); }
   // R54.4／MBV2-HF1-C5.1：訂單唯一識別（新編號唯一索引、LINE Pay 付款嘗試、歷史重號稽核）。additive、idempotent；
   // 歷史重號不刪除、不合併、不重新編號；稽核發現重複只記錄，不阻擋開機。
   try {

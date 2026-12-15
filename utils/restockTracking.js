@@ -131,8 +131,12 @@ function newTrackingId() { return crypto.randomBytes(15).toString('base64url'); 
 function batchByTracking(db, storeId, rt) {
   const s = String(rt || '');
   if (!TRACKING_RE.test(s)) return null;
-  const b = db.get(`SELECT batch_uuid, store_id, product_id, fulfillment_mode, supply_date, status, confirmed_at
+  const b = db.get(`SELECT batch_uuid, store_id, product_id, fulfillment_mode, supply_date, status, confirmed_at, source
                     FROM restock_notify_batches WHERE store_id=? AND tracking_id=?`, [storeId, s]);
+  // R54.4／MBV2-HF1-C6.3：合併通知的商品對應（source='merged'）沒有「確認」步驟；只有該對應的 LINE 已受理後才可追蹤（加購歸因）
+  if (b && b.status === 'merged' && String(b.source || '') === 'merged') {
+    return db.get("SELECT 1 AS x FROM restock_notify_deliveries WHERE store_id=? AND batch_uuid=? AND status='accepted' LIMIT 1", [storeId, b.batch_uuid]) ? b : null;
+  }
   if (!b || !b.confirmed_at || !CONFIRMED_BATCH_STATUSES.includes(b.status)) return null;
   return b;
 }

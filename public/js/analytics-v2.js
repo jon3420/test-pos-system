@@ -425,7 +425,14 @@ function _av2RsBodyHtml() {
       ・成交沿用既有定義：非 LINE Pay 訂單於訂單成立時記為成交（不代表已收款）；LINE Pay 須後端確認付款成功。已取消、已作廢訂單不計入。<br>
       ・補貨商品金額＝通知商品的成交明細金額，整單折扣依商品小計比例分攤（以分計算、最大餘數法處理尾差），不含外送費與其他商品；系統沒有逐項退款資料，已退款／待退款訂單另行標示（${_av2RsNum(t.refund_flagged)} 筆），金額未扣除部分退款，非精確淨營收。<br>
       ・合計的人數以「批次＋會員」計（同一會員在不同批次分別計入），訂單數跨批次去重；合計比率只用有追蹤的批次。</div>`;
-  return warn + kpis + table + notes;
+  // R54.4／MBV2-HF1-C6.3：合併通知另列（一則訊息含多項商品；不計入上方以批次為群體的總計，不受上方篩選影響）
+  const mg = d.merged || null;
+  const merged = mg && (mg.messages || mg.product_mappings) ? `<div id="av2-rs-merged" style="margin-top:10px;padding:8px 10px;border:1px dashed var(--border);border-radius:10px;font-size:.78rem;line-height:1.7">
+      <b>合併通知（同一位顧客多項商品一則）</b><br>
+      實際訊息 <span id="av2-rs-m-msg">${_av2RsNum(mg.messages)}</span> 則（LINE 已受理 ${_av2RsNum(mg.accepted_messages)}）・API 嘗試 ${_av2RsNum(mg.api_attempts)} 次・收件人 ${_av2RsNum(mg.recipients)} 位・商品對應 <span id="av2-rs-m-map">${_av2RsNum(mg.product_mappings)}</span> 項・
+      群組開啟 ${_av2RsNum(mg.group_opens)} 次（收件人開啟的訊息 ${_av2RsNum(mg.opened_messages_by_recipient)} 則）・商品層級歸因訂單 ${_av2RsNum(mg.attributed_orders)} 張（${_av2RsNum(mg.attributed_product_lines)} 項商品明細）<br>
+      <span style="color:var(--text-secondary)">${escHtml(mg.note || '')}</span></div>` : '';
+  return warn + kpis + table + notes + merged;
 }
 function fmtDemandTimeSafe(s) { try { return typeof fmtDemandTime === 'function' ? fmtDemandTime(s) : String(s || ''); } catch (e) { return String(s || ''); } }
 function _av2RsReadFilters() {
