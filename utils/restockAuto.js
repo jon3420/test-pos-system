@@ -151,7 +151,7 @@ function setEnabled(db, storeId, enabled, actor) {
       raw.run('INSERT OR REPLACE INTO settings (store_id, key, value) VALUES (?,?,?)', [storeId, KEY_ENABLED_AT, new Date().toISOString()]);
     }
     if (!enabled) {
-      raw.run(`UPDATE restock_auto_events SET status='cancelled', reason='auto_disabled', completed_at=datetime('now') WHERE store_id=? AND status IN ('queued','merge_queued')`, [storeId]);
+      raw.run(`UPDATE restock_auto_events SET status='cancelled', reason='auto_disabled', completed_at=datetime('now') WHERE store_id=? AND status IN ('queued','merge_queued','op_queued','op_merge_queued')`, [storeId]);
       cancelled = raw.getRowsModified();
     }
     // C6.1：版本或開關改變後，未在執行中的自動批次（暫停中／預覽中）立即依新狀態判定；執行中者由逐筆送出前的防護處理
@@ -231,8 +231,13 @@ function triggerFields(before, after) {
 }
 
 // 寫入後（呼叫端在同一個 durable 交易內、商品 UPDATE 之後呼叫）：建立事件。回傳建立的事件 uuid 陣列。
-function recordAfterInTx(db, storeId, snap, source, actor) {
+// C6.3 延伸（批次販售狀態）：opts.batch_op_uuid／opts.notify_mode
+//   notify_mode 'batch_merge' → op_merge_queued（本次操作專屬合併）；'per_item' → op_queued（逐商品、不入任何合併群組）；
+//   其他（含 'inherit'、未提供）→ 與 R1 完全相同。op_* 狀態只由本版處理，R1 不認得（回退時不會被當成一般事件）。
+function recordAfterInTx(db, storeId, snap, source, actor, opts) {
   if (!snap) return [];
+  const o = opts || {};
+  const opMode = o.notify_mode === 'batch_merge' || o.notify_mode === 'per_item' ? o.notify_mode : null;
   const raw = db._db;
   const made = [];
   for (const [pidStr, b] of Object.entries(snap.products)) {
@@ -252,13 +257,15 @@ function recordAfterInTx(db, storeId, snap, source, actor) {
     // C6.3：合併開關開啟時，事件記錄當時的合併世代並以 merge_queued 排隊（交由 utils/restockMerge 入組；舊版程式不處理此狀態）；
     //   關閉時維持基準（queued、逐商品、不等待）。
     const RM = require('./restockMerge');
-    const merge = RM.mergeEnabledRaw(raw, storeId);
+    const merge = opMode ? opMode === 'batch_merge' : RM.mergeEnabledRaw(raw, storeId);
+    const status = opMode === 'batch_merge' ? 'op_merge_queued' : (opMode === 'per_item' ? 'op_queued' : (merge ? 'merge_queued' : 'queued'));
     // C6.3 R1：合併事件同時記錄當時的發送總開關世代（總開關之後曾變更 → 舊事件不入組）
-    raw.run(`INSERT INTO restock_auto_events (event_uuid, store_id, product_id, product_name, trigger_source, trigger_fields, before_json, after_json, modes_json, status, epoch, actor, product_auto_version, merge_gen, send_gen)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    // C6.3 延伸：本批次逐品事件也記錄世代（逐筆送出前核對；見 staleReasonRaw）
+    raw.run(`INSERT INTO restock_auto_events (event_uuid, store_id, product_id, product_name, trigger_source, trigger_fields, before_json, after_json, modes_json, status, epoch, actor, product_auto_version, merge_gen, send_gen, batch_op_uuid, notify_mode)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [u, storeId, pid, String((after.line_name || '').trim() || after.name || ''), String(source || ''), JSON.stringify(fields), JSON.stringify(b.dates), JSON.stringify(ad), JSON.stringify(modes),
-      merge ? 'merge_queued' : 'queued', snap.epoch, String(actor || ''), Number(after.restock_auto_version) || 0, merge ? RM.mergeGenRaw(raw, storeId) : null,
-      merge ? require('./restockNotify').sendGenRaw(raw, storeId) : null]);
+      status, snap.epoch, String(actor || ''), Number(after.restock_auto_version) || 0, merge ? RM.mergeGenRaw(raw, storeId) : null,
+      (merge || opMode) ? require('./restockNotify').sendGenRaw(raw, storeId) : null, o.batch_op_uuid ? String(o.batch_op_uuid) : null, opMode]);
     made.push(u);
   }
   return made;
@@ -283,11 +290,13 @@ function waitIdle(storeId) { const st = _running.get(storeId); return st ? st.p 
 
 async function processQueued(db, storeId) {
   for (let guard = 0; guard < 200; guard++) {
-    const ev = db.get("SELECT * FROM restock_auto_events WHERE store_id=? AND status IN ('queued','merge_queued') ORDER BY id ASC LIMIT 1", [storeId]);
+    const ev = db.get("SELECT * FROM restock_auto_events WHERE store_id=? AND status IN ('queued','merge_queued','op_queued','op_merge_queued') ORDER BY id ASC LIMIT 1", [storeId]);
     if (!ev) return;
     // C6.3：合併事件（merge_queued → merge_processing）與基準事件（queued → processing）分開的原子領取
-    const isMerge = ev.status === 'merge_queued';
-    const from = isMerge ? 'merge_queued' : 'queued', to = isMerge ? 'merge_processing' : 'processing';
+    // C6.3 延伸：本批次合併（op_merge_queued → op_merge_processing）、本批次逐品（op_queued → op_processing）
+    const from = ev.status;
+    const to = { queued: 'processing', merge_queued: 'merge_processing', op_queued: 'op_processing', op_merge_queued: 'op_merge_processing' }[from];
+    const isMerge = from === 'merge_queued' || from === 'op_merge_queued';
     let claimed = false;
     db.runDurableTransaction(() => {
       db._db.run(`UPDATE restock_auto_events SET status='${to}', attempts=attempts+1, claimed_at=datetime('now') WHERE event_uuid=? AND status='${from}'`, [ev.event_uuid]);
@@ -305,6 +314,31 @@ async function processQueued(db, storeId) {
 }
 
 function skip(reason, details) { return { status: 'skipped', reason, details: details || [], batches: [] }; }
+// C6.3 延伸：本批次逐品事件的總開關世代（沒有世代＝無法證明期間未切換）
+function opSendGenReason(raw, storeId, ev) {
+  if (ev.send_gen == null) return 'send_gen_unproven';
+  if (Number(ev.send_gen) !== RN.sendGenRaw(raw, storeId)) return 'send_gen_stale';
+  return '';
+}
+// C6.3 延伸 R1（獨立審核 A1）：本批次逐品的通知批次所適用的授權世代
+//   - 店家明確續送過（op_send_gen 有值）→ 以續送當下的世代為準
+//   - 已接手但沒有續送世代（補修前接手的舊資料）→ 無法證明，停止（需再明確續送一次）
+//   - 未接手 → 以事件建立時的世代為準（與交付版相同）
+function opBatchSendGenReason(raw, storeId, b, ev) {
+  if (b.op_send_gen != null) return Number(b.op_send_gen) === RN.sendGenRaw(raw, storeId) ? '' : 'send_gen_stale';
+  if (String(b.taken_over_by || '')) return 'send_gen_unproven';
+  return opSendGenReason(raw, storeId, ev);
+}
+// C6.3 延伸 R1（獨立審核 A1）：店家明確續送（restockNotify.resumeBatch，同一個 durable 交易）時，
+//   若此通知批次屬於本批次逐品事件，記錄當下的發送總開關世代於此批次（工作範圍）；不改事件、不影響同事件的其他批次。
+function authorizeOpResumeRaw(raw, storeId, batchUuid) {
+  const b = rawGet(raw, 'SELECT batch_uuid, source, auto_event_uuid FROM restock_notify_batches WHERE batch_uuid=? AND store_id=?', [String(batchUuid || ''), storeId]);
+  if (!b || String(b.source || '') !== 'auto' || !b.auto_event_uuid) return false;
+  const ev = rawGet(raw, 'SELECT notify_mode, store_id FROM restock_auto_events WHERE event_uuid=?', [String(b.auto_event_uuid)]);
+  if (!ev || ev.notify_mode !== 'per_item' || String(ev.store_id) !== String(storeId)) return false;
+  raw.run('UPDATE restock_notify_batches SET op_send_gen=? WHERE batch_uuid=?', [RN.sendGenRaw(raw, storeId), b.batch_uuid]);
+  return true;
+}
 
 // ══════════════════════════════════════════════════════════════════════
 //  C6.1：版本防護（逐筆送出前、恢復前、開關變更時共用同一套判斷）
@@ -315,9 +349,14 @@ function staleReasonRaw(raw, storeId, batchUuid) {
   const b = rawGet(raw, 'SELECT * FROM restock_notify_batches WHERE batch_uuid=? AND store_id=?', [String(batchUuid || ''), storeId]);
   if (!b) return 'auto_batch_missing';
   if (String(b.source || 'manual') !== 'auto') return '';
+  const ev = b.auto_event_uuid ? rawGet(raw, 'SELECT * FROM restock_auto_events WHERE event_uuid=?', [String(b.auto_event_uuid)]) : null;
+  // C6.3 延伸：本批次逐品的自動批次在逐筆送出前（claim 交易內）核對發送總開關世代。
+  // C6.3 延伸 R1（獨立審核 A1）：這個核對放在「店家明確接手」例外之前——總開關與自動通知開關是不同的控制，
+  //   人工接手只豁免自動通知開關／商品參與，不豁免總開關世代。接手後以續送當下記錄在本批次的世代（op_send_gen）核對，
+  //   之後總開關再關→開即失效，需再明確續送一次；共用事件的世代不改，不會連帶授權同事件的其他批次。
+  if (ev && ev.notify_mode === 'per_item' && String(ev.store_id) === String(storeId)) { const sg = opBatchSendGenReason(raw, storeId, b, ev); if (sg) return sg; }
   if (String(b.taken_over_by || '')) return '';
   if (String(b.import_source || '')) return 'auto_imported';
-  const ev = b.auto_event_uuid ? rawGet(raw, 'SELECT * FROM restock_auto_events WHERE event_uuid=?', [String(b.auto_event_uuid)]) : null;
   if (!ev || String(ev.store_id) !== String(storeId) || Number(ev.product_id) !== Number(b.product_id) || String(ev.import_source || '')) return 'auto_event_mismatch';
   const en = rawGet(raw, 'SELECT value FROM settings WHERE store_id=? AND key=?', [storeId, KEY_ENABLED]);
   if (!en || String(en.value) !== '1') return 'auto_disabled';
@@ -430,6 +469,11 @@ async function processEvent(db, storeId, ev) {
   const cap = RN.getCapability(db, storeId);
   if (!cap.send_enabled) return skip('send_disabled', expireEventPreviews(db, storeId, ev, 'send_disabled'));
   if (!cap.config_complete) return skip('config_incomplete', expireEventPreviews(db, storeId, ev, 'config_incomplete'));
+  // C6.3 延伸：本批次逐品事件建立後總開關曾變更（即使已重新開啟）→ 舊工作不復活
+  if (ev.notify_mode === 'per_item') {
+    const sg = opSendGenReason(db._db, storeId, ev);
+    if (sg) return skip(sg, expireEventPreviews(db, storeId, ev, sg));
+  }
   const prod = db.get('SELECT * FROM products WHERE id=? AND store_id=?', [Number(ev.product_id), storeId]);
   if (!prod) return skip('product_missing', expireEventPreviews(db, storeId, ev, 'product_missing'));
   if (Number(prod.restock_auto_notify || 0) !== 1) return skip('product_not_participating', expireEventPreviews(db, storeId, ev, 'auto_product_not_participating'));
@@ -487,6 +531,9 @@ function bootRecover(db) {
     const raw = db._db;
     raw.run("UPDATE restock_auto_events SET status='queued' WHERE status='processing' AND import_source=''");
     out.requeued = raw.getRowsModified();
+    // C6.3 延伸：本批次逐品事件中斷 → 回到 op_queued（每個取餐方式以既有批次檢查冪等；不改成一般佇列）
+    raw.run("UPDATE restock_auto_events SET status='op_queued' WHERE status='op_processing' AND import_source=''");
+    out.requeued += raw.getRowsModified();
     // C6.1：舊 C6 可能留下「事件已完成＋自動批次停在 previewed＋沒有逐筆紀錄」。
     //   能證明版本（C6.1 建立：批次有 auto_epoch／auto_product_version）→ 事件改回排隊，由 continueAutoBatch 重新驗證後沿用同一批次；
     //   無法證明（C6 舊資料：版本為 NULL）→ 作廢該預覽、事件標為待店家確認，不套用目前版本自動發送。
@@ -511,7 +558,7 @@ function bootRecover(db) {
     const stores = rawAll(raw, "SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status IN ('paused','previewed')");
     for (const st of stores) out.stale_batches += staleSweepRaw(raw, st.store_id, null);
   });
-  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued') UNION SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status='paused' AND pause_reason='server_restart'");
+  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued','op_queued','op_merge_queued') UNION SELECT DISTINCT store_id FROM restock_notify_batches WHERE source='auto' AND status='paused' AND pause_reason='server_restart'");
   for (const s of stores) {
     const sid = s.store_id;
     if (isEnabled(db, sid) && RN.getCapability(db, sid).notify_available) {
@@ -539,7 +586,7 @@ function bootRecover(db) {
   return out;
 }
 function sweep(db) {
-  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued')");
+  const stores = db.all("SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('queued','merge_queued','op_queued','op_merge_queued')");
   for (const s of stores) kick(db, s.store_id);
   return stores.length;
 }
@@ -559,6 +606,7 @@ function listEvents(db, storeId, q = {}) {
       event_uuid: e.event_uuid, product_id: e.product_id, product_name: e.product_name, trigger_source: e.trigger_source, trigger_fields: j(e.trigger_fields, {}),
       modes: j(e.modes_json, []), status: e.status, reason: e.reason, details: j(e.detail_json, []), batch_uuids: j(e.batch_uuids, []),
       created_at: e.created_at, completed_at: e.completed_at, actor: e.actor, import_source: e.import_source || '', merged: e.merge_gen != null,
+      batch_op_uuid: e.batch_op_uuid || null, notify_mode: e.notify_mode || null,
       before: j(e.before_json, {}), after: j(e.after_json, {}),
     };
   });
@@ -568,5 +616,6 @@ module.exports = {
   KEY_ENABLED, KEY_EPOCH, MODE_PRIORITY, RULES, migrate, isEnabled, currentEpoch, getConfig, setEnabled, setProductParticipation,
   nearestDates, captureBefore, triggerFields, recordAfterInTx, kick, waitIdle, processQueued, processEvent, bootRecover, sweep, listEvents,
   staleReasonRaw, applyStaleRaw, staleSweepRaw, testHooksEnabled, // C6.1
+  authorizeOpResumeRaw, // C6.3 延伸 R1
   releaseIfStaleRaw, // C6.1 補修
 };

@@ -1463,6 +1463,7 @@ function stepRestockNotify(ctx) {
       if (RESTOCK_OPEN_BATCH.has(String(r.status))) { v.status = r.status === 'previewed' ? 'expired' : 'paused'; v.pause_reason = 'imported'; }
       // C6.1：自動批次的版本屬於來源系統，匯入後一律視為無法證明（不會被自動續送；店家明確續送才會再發送）
       v.auto_epoch = null; v.auto_product_version = null;
+      v.op_send_gen = null; // C6.3 延伸 R1：續送授權世代屬於來源環境（與發送總開關世代同樣不跨環境）
       batchProduct.set(String(r.batch_uuid), v.product_id);
       return { values: v };
     },
@@ -1556,7 +1557,8 @@ function stepRestockNotify(ctx) {
       transform: r => {
         if (!r.group_uuid || !r.public_id) return { invalid: '缺少 group_uuid／public_id' };
         const v = { ...r, import_source: tag };
-        if (['collecting', 'due', 'sending', 'retry_wait'].includes(String(r.status))) {
+        // C6.3 延伸：本次操作專屬的收集中群組（op_collecting）同樣只作歷史，不在目標環境續發
+        if (['collecting', 'op_collecting', 'due', 'sending', 'retry_wait'].includes(String(r.status))) {
           v.status = Number(r.attempt_count) > 0 ? 'unknown' : 'cancelled';
           v.reason = 'imported'; v.pause_reason = 'imported'; v.next_attempt_ms = null;
           if (Number(r.attempt_count) > 0 && !v.error_code) v.error_code = 'imported_unfinished';

@@ -553,6 +553,25 @@
           <button class="btn-secondary" onclick="lpmBatch('quota_on')" style="font-size:11px;padding:4px 8px;background:#7c3aed;border-color:#7c3aed;color:#fff;white-space:nowrap">只啟用份數管理</button>
           <button class="btn-secondary" onclick="lpmBatch('quota_off')" style="font-size:11px;padding:4px 8px;white-space:nowrap">只停用份數管理</button>
         </div>
+        <!-- R54.4／MBV2-HF1-C6.3 延伸：批次販售狀態＋本次通知方式（一次後端請求、同一交易；確認清單後才提交） -->
+        <div id="lpm-bss" style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;padding-top:10px;margin-top:10px;border-top:1px solid var(--border,#334155)">
+          <span style="font-size:12px;font-weight:700;color:var(--text-secondary,#94a3b8)">批次販售狀態</span>
+          <span id="lpm-bss-count" style="font-size:11px;color:#06C755;font-weight:600">（未選取商品）</span>
+          <div id="lpm-bss-status" role="radiogroup" aria-label="販售狀態" style="display:flex;gap:4px 10px;flex-wrap:wrap;font-size:12px">
+            <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="lpm-bss-status" value="available"> 正常販售</label>
+            <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="lpm-bss-status" value="sold_out_today"> 今日完售</label>
+            <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="lpm-bss-status" value="paused"> 暫停販售</label>
+            <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="lpm-bss-status" value="sold_out_indefinitely"> 長期下架</label>
+          </div>
+          <div id="lpm-bss-mode" role="radiogroup" aria-label="本次通知方式" style="display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;font-size:12px">
+            <span style="font-size:11px;color:var(--text-muted,#64748b)">本次通知方式：</span>
+            <label style="cursor:pointer;white-space:nowrap" title="依目前全店設定：合併開啟時約 60 秒內的自動通知可能與其他操作合併"><input type="radio" name="lpm-bss-mode" value="inherit" checked> 沿用現有設定</label>
+            <label id="lpm-bss-mode-merge-l" style="cursor:pointer;white-space:nowrap" title="只合併這次勾選且實際恢復可訂的商品"><input type="radio" name="lpm-bss-mode" value="batch_merge"> 本批次合併通知</label>
+            <label style="cursor:pointer;white-space:nowrap" title="這次符合條件的商品各自發送，不進入約 60 秒合併"><input type="radio" name="lpm-bss-mode" value="per_item"> 本批次逐品通知</label>
+          </div>
+          <button id="lpm-bss-apply" onclick="lpmBssOpen()" style="padding:6px 14px;background:#0ea5e9;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">確認套用</button>
+          <div id="lpm-bss-hint" style="flex-basis:100%;font-size:11px;color:var(--text-muted,#64748b)">只變更勾選商品的販售狀態；未勾選商品不受影響。通知方式只屬於這一次操作，不會改變全店設定或商品是否參與自動通知。</div>
+        </div>
       </div>
 
       <!-- ══ 預購數量管理：批量操作（Tab=preorder 時顯示）══ -->
@@ -4411,7 +4430,7 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
-<script src="/js/app.js?v=r54-4-mbv2-hf1-c6-3-merge1-r1"></script>
+<script src="/js/app.js?v=r54-4-mbv2-hf1-c6-3-bss1-r1"></script>
 <script src="/js/migration-v2.js?v=r54-4-mbv2-hf1-c4"></script>
 <script src="/js/analytics-v2.js?v=r54-4-mbv2-hf1-c6-3-merge1"></script>
 <!-- fix18-10-hotfix30-B5-R5.4-G1.6-A1.2.1: 共用 Asia/Taipei 顯示 Helper（唯一的

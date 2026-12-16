@@ -1,0 +1,1707 @@
+{
+ "round": "R54_4_MBV2_HF1_C6_3_BATCH_SALE_STATUS_NOTIFY_MODE_R1",
+ "basis": {
+  "review": "POS_C6_3_BATCH_NOTIFY_INDEPENDENT_REVIEW_20261215.md",
+  "evidence_zip_sha256": "f592ede8290e88af5ecfbfeaf815861d570057cf337193cabf36b0ca83ce7c38",
+  "build_base": {
+   "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_3_BATCH_SALE_STATUS_NOTIFY_MODE_APP_ROOT.zip",
+   "sha256": "8c96064086929b923ec2768bfc96a2618010495dc5c7f1515857089a9aa41c7e",
+   "deployed": false
+  },
+  "deploy_rollback_baseline": {
+   "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_3_RESTOCK_MERGED_AUTO_NOTIFY_R1_APP_ROOT.zip",
+   "sha256": "4bef2398473a2644612f0ac87da81390343358872491640b2cde1f12d338436b"
+  }
+ },
+ "classes": {
+  "N": "本輪新增能力／缺口（對未修改 C6.3 R1 失敗為預期差異）",
+  "G": "既有保護"
+ },
+ "doubles": "同前一輪：LINE 替身（有狀態）、送達後暫停閘門、可控時鐘、外部網路阻擋；審核方腳本另以 linePush 替身（k16）。資格、批次、發送判斷函式未替換。",
+ "reviewer_scripts_same_bytes_two_versions": {
+  "delivered": {
+   "review-per-item-master.cjs": {
+    "summary": {
+     "pass": 2,
+     "fail": 1
+    },
+    "cases": [
+     {
+      "id": "C1_untaken_over_switch_stops",
+      "pass": true
+     },
+     {
+      "id": "C2_explicit_resume_works",
+      "pass": true
+     },
+     {
+      "id": "A1_manual_takeover_then_switch_must_stop",
+      "pass": false
+     }
+    ],
+    "A1": {
+     "transport_results": [
+      500,
+      500,
+      200
+     ],
+     "distinct_keys": 1,
+     "end": {
+      "status": "completed",
+      "pause_reason": "",
+      "delivery_status": "accepted",
+      "attempt_count": 3,
+      "claim": 1
+     },
+     "gen": [
+      "6",
+      "8"
+     ]
+    }
+   },
+   "review-per-item-master-inflight.cjs": {
+    "summary": {
+     "pass": 2,
+     "fail": 1
+    },
+    "cases": [
+     {
+      "id": "C1_untaken_over_switch_stops",
+      "pass": true
+     },
+     {
+      "id": "C2_explicit_resume_works",
+      "pass": true
+     },
+     {
+      "id": "A1_manual_takeover_then_switch_must_stop",
+      "pass": false
+     }
+    ],
+    "A1": {
+     "transport_results": [
+      500,
+      500,
+      200
+     ],
+     "distinct_keys": 1,
+     "end": {
+      "status": "completed",
+      "pause_reason": "",
+      "delivery_status": "accepted",
+      "attempt_count": 3,
+      "claim": 1
+     },
+     "gen": [
+      "6",
+      "8"
+     ]
+    }
+   },
+   "review-batch-http.cjs": {
+    "summary": {
+     "pass": 8,
+     "fail": 0
+    },
+    "cases": []
+   },
+   "review-general-backend-k16.cjs": {
+    "summary": {
+     "pass": 19,
+     "fail": 0
+    },
+    "cases": [
+     {
+      "id": "K1",
+      "pass": true
+     },
+     {
+      "id": "K2",
+      "pass": true
+     },
+     {
+      "id": "K3",
+      "pass": true
+     },
+     {
+      "id": "K4",
+      "pass": true
+     },
+     {
+      "id": "K5",
+      "pass": true
+     },
+     {
+      "id": "K6",
+      "pass": true
+     },
+     {
+      "id": "K7",
+      "pass": true
+     },
+     {
+      "id": "K8",
+      "pass": true
+     },
+     {
+      "id": "K9",
+      "pass": true
+     },
+     {
+      "id": "K10",
+      "pass": true
+     },
+     {
+      "id": "K11",
+      "pass": true
+     },
+     {
+      "id": "K12",
+      "pass": true
+     },
+     {
+      "id": "GAP A",
+      "pass": true
+     },
+     {
+      "id": "GAP A2",
+      "pass": true
+     },
+     {
+      "id": "GAP A3",
+      "pass": true
+     },
+     {
+      "id": "K13",
+      "pass": true
+     },
+     {
+      "id": "K14",
+      "pass": true
+     },
+     {
+      "id": "K15",
+      "pass": true
+     },
+     {
+      "id": "K16",
+      "pass": true
+     }
+    ]
+   }
+  },
+  "patched": {
+   "review-per-item-master.cjs": {
+    "summary": {
+     "pass": 3,
+     "fail": 0
+    },
+    "cases": [
+     {
+      "id": "C1_untaken_over_switch_stops",
+      "pass": true
+     },
+     {
+      "id": "C2_explicit_resume_works",
+      "pass": true
+     },
+     {
+      "id": "A1_manual_takeover_then_switch_must_stop",
+      "pass": true
+     }
+    ],
+    "A1": {
+     "transport_results": [
+      500,
+      500
+     ],
+     "distinct_keys": 1,
+     "end": {
+      "status": "paused",
+      "pause_reason": "send_gen_stale",
+      "delivery_status": "retry_wait",
+      "attempt_count": 2,
+      "claim": 1
+     },
+     "gen": [
+      "6",
+      "8"
+     ]
+    }
+   },
+   "review-per-item-master-inflight.cjs": {
+    "summary": {
+     "pass": 3,
+     "fail": 0
+    },
+    "cases": [
+     {
+      "id": "C1_untaken_over_switch_stops",
+      "pass": true
+     },
+     {
+      "id": "C2_explicit_resume_works",
+      "pass": true
+     },
+     {
+      "id": "A1_manual_takeover_then_switch_must_stop",
+      "pass": true
+     }
+    ],
+    "A1": {
+     "transport_results": [
+      500,
+      500
+     ],
+     "distinct_keys": 1,
+     "end": {
+      "status": "paused",
+      "pause_reason": "send_gen_stale",
+      "delivery_status": "retry_wait",
+      "attempt_count": 2,
+      "claim": 1
+     },
+     "gen": [
+      "6",
+      "8"
+     ]
+    }
+   },
+   "review-batch-http.cjs": {
+    "summary": {
+     "pass": 8,
+     "fail": 0
+    },
+    "cases": []
+   },
+   "review-general-backend-k16.cjs": {
+    "summary": {
+     "pass": 19,
+     "fail": 0
+    },
+    "cases": [
+     {
+      "id": "K1",
+      "pass": true
+     },
+     {
+      "id": "K2",
+      "pass": true
+     },
+     {
+      "id": "K3",
+      "pass": true
+     },
+     {
+      "id": "K4",
+      "pass": true
+     },
+     {
+      "id": "K5",
+      "pass": true
+     },
+     {
+      "id": "K6",
+      "pass": true
+     },
+     {
+      "id": "K7",
+      "pass": true
+     },
+     {
+      "id": "K8",
+      "pass": true
+     },
+     {
+      "id": "K9",
+      "pass": true
+     },
+     {
+      "id": "K10",
+      "pass": true
+     },
+     {
+      "id": "K11",
+      "pass": true
+     },
+     {
+      "id": "K12",
+      "pass": true
+     },
+     {
+      "id": "GAP A",
+      "pass": true
+     },
+     {
+      "id": "GAP A2",
+      "pass": true
+     },
+     {
+      "id": "GAP A3",
+      "pass": true
+     },
+     {
+      "id": "K13",
+      "pass": true
+     },
+     {
+      "id": "K14",
+      "pass": true
+     },
+     {
+      "id": "K15",
+      "pass": true
+     },
+     {
+      "id": "K16",
+      "pass": true
+     }
+    ]
+   }
+  }
+ },
+ "backend_same_script_three_versions": {
+  "PATCHED": {
+   "script": "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js",
+   "root": "/home/claude/work/cand2",
+   "pass": 49,
+   "fail": 0,
+   "real_line_calls": 0,
+   "cases": {
+    "S1": {
+     "class": "N",
+     "ok": true
+    },
+    "S2": {
+     "class": "N",
+     "ok": true
+    },
+    "S3": {
+     "class": "N",
+     "ok": true
+    },
+    "S4": {
+     "class": "N",
+     "ok": true
+    },
+    "S5": {
+     "class": "N",
+     "ok": true
+    },
+    "S6": {
+     "class": "N",
+     "ok": true
+    },
+    "M1": {
+     "class": "N",
+     "ok": true
+    },
+    "M2": {
+     "class": "N",
+     "ok": true
+    },
+    "M3": {
+     "class": "N",
+     "ok": true
+    },
+    "M4": {
+     "class": "N",
+     "ok": true
+    },
+    "M5": {
+     "class": "N",
+     "ok": true
+    },
+    "M6": {
+     "class": "N",
+     "ok": true
+    },
+    "M7": {
+     "class": "N",
+     "ok": true
+    },
+    "M8": {
+     "class": "N",
+     "ok": true
+    },
+    "M9": {
+     "class": "N",
+     "ok": true
+    },
+    "M10": {
+     "class": "N",
+     "ok": true
+    },
+    "M11": {
+     "class": "N",
+     "ok": true
+    },
+    "M12": {
+     "class": "N",
+     "ok": true
+    },
+    "M13": {
+     "class": "N",
+     "ok": true
+    },
+    "M14": {
+     "class": "N",
+     "ok": true
+    },
+    "M15": {
+     "class": "N",
+     "ok": true
+    },
+    "G1": {
+     "class": "G",
+     "ok": true
+    },
+    "G2": {
+     "class": "G",
+     "ok": true
+    },
+    "G3": {
+     "class": "G",
+     "ok": true
+    }
+   },
+   "assertions": [
+    {
+     "name": "S0 [API] 前置：自動通知、合併開關開啟（發送總開關已開） [G]",
+     "ok": true,
+     "detail": "{\"a\":200,\"m\":200}"
+    },
+    {
+     "name": "S1a [API] 預覽回傳選取商品名稱、原狀態→新狀態與相關欄位指紋（只讀） [N]",
+     "ok": true,
+     "detail": "[{\"product_id\":901,\"name\":\"批次s1a\",\"from\":\"paused\",\"to\":\"available\",\"from_label\":\"暫停販售\",\"to_label\":\"正常販售\",\"changed\":true,\"participating\":false,\"notify_hint\":\"not_participating\",\"fingerprint\":\"0acb539653e0970d3b1eeec4\"},{\"product_id\":902,\"name\":\"批次s1b\",\"from\":\"paused\",\"to\":\"available\",\"from_label\":\"暫停販售\",\"to_label\":\"正常販售\",\"changed\":true,\"participating\":false,\"notify_hint\":\"not_participating\",\"fingerprint\":\"2e2ed534aa2b3289e3392738\"}]"
+    },
+    {
+     "name": "S1b [API][DB] 空選取、重複 ID、非法狀態、非法通知方式、不存在 ID、未經確認清單、未登入：整批拒絕，商品與操作紀錄都不變 [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"preview\":200,\"empty\":400,\"dup\":400,\"badStatus\":400,\"badMode\":400,\"missing\":404,\"noPreview\":400,\"noAuth\":401},\"unchanged\":true,\"ops\":[0,0]}"
+    },
+    {
+     "name": "S2a [API][DB] 只預覽、未按確認（取消）：商品狀態完全不變 [N]",
+     "ok": true,
+     "detail": "{\"s0\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"},\"sPv\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}}"
+    },
+    {
+     "name": "S2b [API][DB] 今日完售／暫停販售／長期下架／正常販售逐一多選套用，勾選商品寫入對應狀態 [N]",
+     "ok": true,
+     "detail": "[{\"st\":\"sold_out_today\",\"http\":200,\"after\":{\"904\":\"sold_out_today\",\"905\":\"sold_out_today\",\"906\":\"sold_out_today\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"paused\",\"http\":200,\"after\":{\"904\":\"paused\",\"905\":\"paused\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"sold_out_indefinitely\",\"http\":200,\"after\":{\"904\":\"sold_out_indefinitely\",\"905\":\"sold_out_indefinitely\",\"906\":\"sold_out_indefinitely\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"available\",\"http\":200,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"available\",\"907\":\"paused\",\"908\":\"paused\"}}]"
+    },
+    {
+     "name": "S2c [API][DB] 未勾選商品（同店其他商品）在每一次套用後都保持原狀 [N]",
+     "ok": true,
+     "detail": "[{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"}]"
+    },
+    {
+     "name": "S2d [API] 回應分開列出已套用與未變更數量 [N]",
+     "ok": true,
+     "detail": "[{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0}]"
+    },
+    {
+     "name": "S2e [DB] 未參與自動通知的商品：任何狀態變更都不建立通知事件 [N]",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "S3 [API][FX][DB] 第一項商品寫入後故障：整批回滾（商品、操作紀錄、通知事件都沒有留下），0 推播 [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"http\":500,\"code\":\"INTERNAL\"},\"s\":[{\"909\":\"paused\",\"910\":\"paused\"},{\"909\":\"paused\",\"910\":\"paused\"}],\"ops\":[4,4],\"ev\":[0,0]}"
+    },
+    {
+     "name": "S4a [API][DB] 預覽後他人只改了「參與自動通知」（updated_at 未變）：提交回報衝突、整批不寫入 [N]",
+     "ok": true,
+     "detail": "{\"updated\":[\"2026-12-15 10:30:02\",\"2026-12-15 10:30:02\"],\"r1\":{\"http\":409,\"code\":\"CONFLICT\",\"conflicts\":[{\"product_id\":912,\"name\":\"批次s4b\"}]},\"s1\":{\"911\":\"paused\",\"912\":\"paused\"},\"r2\":{\"http\":409,\"code\":\"CONFLICT\"},\"s2\":{\"911\":\"sold_out_today\"}}"
+    },
+    {
+     "name": "S4b [API][DB] 預覽後同一秒內他人改了販售狀態：回報衝突，不蓋掉較新的設定 [N]",
+     "ok": true,
+     "detail": "{\"r2\":{\"http\":409,\"code\":\"CONFLICT\"},\"s2\":{\"911\":\"sold_out_today\"}}"
+    },
+    {
+     "name": "S5a [API][DB] 同一操作鍵連按兩次＋回應遺失後重送：只套用一次、只建立一組事件，重送取回第一次的結果（replayed） [N]",
+     "ok": true,
+     "detail": "{\"http\":[200,200,200,409],\"replayed\":[false,true,true],\"ops\":1,\"ev\":2,\"op_uuid\":[\"1dd9cb47-7b8b-4998-a787-cf18d28c2b7d\",\"1dd9cb47-7b8b-4998-a787-cf18d28c2b7d\"],\"calls\":1,\"r4\":\"OP_KEY_REUSED\"}"
+    },
+    {
+     "name": "S5b [API][DB] 同一操作鍵、不同內容：拒絕（409），不改商品 [N]",
+     "ok": true,
+     "detail": "{\"r4\":\"OP_KEY_REUSED\"}"
+    },
+    {
+     "name": "S5c [TX] 重送不產生第二則通知（1 則） [N]",
+     "ok": true,
+     "detail": "{\"calls\":1}"
+    },
+    {
+     "name": "S6a [API][DB] 他店員工（未開通 LINE 點餐）：預覽與提交都拒絕，本店商品不變 [N]",
+     "ok": true,
+     "detail": "{\"E\":{\"ownPreview\":200,\"noLicense\":[403,403]},\"s1\":\"paused\"}"
+    },
+    {
+     "name": "S6b [API][DB] 他店員工帶本店商品 ID：整批「找不到」、本店商品不變（不揭露他店資料） [N]",
+     "ok": true,
+     "detail": "{\"cross\":[404,404],\"s2\":\"paused\"}"
+    },
+    {
+     "name": "S/M1pre [API][DB] 本批次合併：建立本次操作專屬群組（op_collecting，記錄操作識別），等候期間 0 推播 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"n\":{\"selected\":2,\"applied\":2,\"unchanged\":0,\"notify_events\":2},\"g1\":[[\"op_collecting\",\"0eaf35b4-2f5e-4ba9-bc95-ecdb1c9d595c\"]],\"g2\":[[\"op_collecting\",\"0eaf35b4-2f5e-4ba9-bc95-ecdb1c9d595c\"]]}"
+    },
+    {
+     "name": "M1a [TX] 同一會員登記並同意 A、B：同一則訊息含 A、B [N]",
+     "ok": true,
+     "detail": "[\"【脆豬腰】你登記的商品已恢復供應|供應日期：12/15（週二）|取餐方式：外帶自取|商品（共 2 項）：|・批次m1a|・批次m1b|查看我的登記商品：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=c2d1446a-40ee-4343-acd1-324a901ffd7b&src=restock&mg=1&m=takeout&d=2026-12-15\"]"
+    },
+    {
+     "name": "M1b [TX] 只登記 A 的會員：只收到含 A 的一則，不附帶未登記的 B [N]",
+     "ok": true,
+     "detail": "[\"【脆豬腰】你登記的商品已恢復供應|供應日期：12/15（週二）|取餐方式：外帶自取|商品（共 1 項）：|・批次m1a|查看我的登記商品：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=0563c85c-1908-400f-81ac-ad03588234d6&src=restock&mg=1&m=takeout&d=2026-12-15|數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\"]"
+    },
+    {
+     "name": "M2a [API][DB] 同會員、同日同方式、同一分鐘：批次 X（A、B）、批次 Y（C、D）、一般自動事件（E）分成三個群組 [N]",
+     "ok": true,
+     "detail": "[{\"st\":\"op_collecting\",\"op\":\"e71fe1de-d91e-4681-ae12-c5dc9fff04e8\",\"members\":[918,919],\"due_ms\":60000},{\"st\":\"op_collecting\",\"op\":\"369504e2-53a7-44ce-af44-649b25d13fd0\",\"members\":[920,921],\"due_ms\":60000},{\"st\":\"collecting\",\"op\":null,\"members\":[922],\"due_ms\":60000}]"
+    },
+    {
+     "name": "M2b [TX] 三則訊息內容互不混入（X 只含 A、B；Y 只含 C、D；一般只含 E） [N]",
+     "ok": true,
+     "detail": "[\"・批次m2a,・批次m2b\",\"・批次m2c,・批次m2d\",\"・批次m2e\"]"
+    },
+    {
+     "name": "M3a [API][TX][DB] 全域合併開啟時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"calls\":[\"【脆豬腰】你登記的商品已恢復供應|商品：批次m3a\",\"【脆豬腰】你登記的商品已恢復供應|商品：批次m3b\"],\"groups\":0,\"ev\":[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]}"
+    },
+    {
+     "name": "M3b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": true,
+     "detail": "[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]"
+    },
+    {
+     "name": "M4a [API][TX][DB] 全域合併關閉時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"calls\":[\"【脆豬腰】你登記的商品已恢復供應|商品：批次m4a\",\"【脆豬腰】你登記的商品已恢復供應|商品：批次m4b\"],\"groups\":0,\"ev\":[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]}"
+    },
+    {
+     "name": "M4b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": true,
+     "detail": "[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]"
+    },
+    {
+     "name": "M5a [API][TX] 勾選兩項、其中一項本來就是正常販售：只通知真正恢復的一項（不為湊數納入），未變更項目回報「未變更」 [N]",
+     "ok": true,
+     "detail": "{\"items\":[[927,true,{\"scheduled\":true,\"event_uuid\":\"e1a01163-f84b-4ee1-a660-e78a8a7f35bf\",\"queue\":\"op_merge_queued\"}],[928,false,{\"scheduled\":false,\"reason\":\"unchanged\"}]],\"calls\":[\"・批次m5a\"]}"
+    },
+    {
+     "name": "M5b [API][DB][TX] 有效登記但未同意通知：狀態照常套用，操作明細以後端實際狀態顯示「未同意通知」排除，不建立群組、0 推播 [N]",
+     "ok": true,
+     "detail": "{\"reg\":\"none\",\"ev\":[\"skipped\",\"no_eligible_recipient\",\"[{\\\"no_consent\\\":1},{\\\"no_consent\\\":1}]\"],\"calls\":0,\"groups\":0}"
+    },
+    {
+     "name": "M6a [API][DB][TX] 預覽時合併開啟、送出前被關閉：狀態照常套用、回報「合併未開啟」，不建立事件、不改成逐品發送（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"blockers\":[\"merge_disabled\"],\"item\":{\"product_id\":930,\"name\":\"批次m6a\",\"from\":\"paused\",\"to\":\"available\",\"changed\":true,\"notify\":{\"scheduled\":false,\"reason\":\"merge_disabled\"}}},\"ev\":0,\"calls\":0,\"st\":\"available\"}"
+    },
+    {
+     "name": "M6b [API][DB][TX] 總開關關閉時套用：狀態照常、回報不排定通知；之後才打開總開關不追發這次操作 [N]",
+     "ok": true,
+     "detail": "{\"blockers\":[\"send_disabled\"],\"item\":{\"scheduled\":false,\"reason\":\"send_disabled\"}}"
+    },
+    {
+     "name": "M6c [API][DB][TX] 沿用現有設定＋總開關關閉：事件與 R1 相同照建並以 send_disabled 略過；回應不列為待處理通知而是顯示原因；重新開啟不追發 [N]",
+     "ok": true,
+     "detail": "{\"r3\":{\"item\":{\"scheduled\":false,\"reason\":\"send_disabled\",\"event_uuid\":\"a31cc76d-bf75-4ce9-bc88-886b643ce060\",\"queue\":\"merge_queued\"},\"blockers\":[\"send_disabled\"]},\"ev3\":[[\"skipped\",\"send_disabled\"]]}"
+    },
+    {
+     "name": "M7 [API][DB][TX] 沿用現有設定（全域合併開啟）：事件走一般合併（不帶本次方式），與 60 秒內其他操作（單品恢復 E）合併成一則——與 R1 一般行為相同 [N]",
+     "ok": true,
+     "detail": "{\"ev\":[[\"completed\",null,\"op\"],[\"completed\",null,\"op\"]],\"gs\":[[\"collecting\",null]],\"calls\":1}"
+    },
+    {
+     "name": "M8a [API][DB][TX] 本批次合併收集中，總開關關→開：關閉當下作廢並釋放名額，重新開啟不復活（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"pre\":\"op_collecting\",\"off\":[\"cancelled\",\"send_disabled\"],\"calls\":0,\"d\":[{\"status\":\"cancelled\",\"claim\":null},{\"status\":\"cancelled\",\"claim\":null}]}"
+    },
+    {
+     "name": "M8b [API][DB][TX] 本批次逐品第一次失敗、等待重試期間總開關關→開：不自動重試（各 1 次），retry key、嘗試次數與名額保留，批次暫停 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"calls\":[1,1],\"keys\":1,\"dv\":[{\"line_user_id\":\"Uc450000000000000000000000000021\",\"status\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"96656b50-c8e9-4076-bb8e-26acf7108375\",\"claim\":1},{\"line_user_id\":\"Uc450000000000000000000000000022\",\"status\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"ed641d05-7225-4ec8-8a99-5422eb552d0e\",\"claim\":1}],\"b2\":[{\"status\":\"paused\",\"pause_reason\":\"send_gen_stale\"}]}"
+    },
+    {
+     "name": "M9 [API][FX][DB][TX] 本批次逐品已建立預覽、尚未確認時總開關關→開：不確認、不發送（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"reached\":true,\"ev\":[\"skipped\",\"send_gen_stale\",\"[{\\\"mode\\\":\\\"takeout\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"stopped\\\",\\\"batch_uuid\\\":\\\"e7d37f90-2f6f-46b7-9dc4-e9f5fbd8cec8\\\",\\\"reason\\\":\\\"send_gen_stale\\\"},{\\\"mode\\\":\\\"delivery\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"pref_mismatch\\\":1}}]\"],\"bt\":[{\"status\":\"expired\",\"pause_reason\":\"send_gen_stale\"}],\"calls\":0}"
+    },
+    {
+     "name": "M10 [API][RS][DB][TX] 本批次合併收集中重啟服務：沿用同一群組與原截止時間，送出一則含兩項 [N]",
+     "ok": true,
+     "detail": "{\"g\":[\"op_collecting\",\"accepted\"],\"calls\":1,\"same\":true}"
+    },
+    {
+     "name": "M11 [API][DB][TX] 同一登記週期已由手動通知送出：本批次逐品沿既有規則排除（顯示原因），不搶名額、不建立第二筆（共 1 則） [N]",
+     "ok": true,
+     "detail": "{\"manual\":200,\"calls\":1,\"ev\":[\"skipped\",\"no_eligible_recipient\",\"[{\\\"mode\\\":\\\"takeout\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"already_notified\\\":1}},{\\\"mode\\\":\\\"delivery\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"already_notified\\\":1}}]\"],\"claims\":1}"
+    },
+    {
+     "name": "M12 [API][DB][TX] 偏好「都可以」：同一登記週期只通知一次（外帶優先），不因兩種取餐方式各送一次 [N]",
+     "ok": true,
+     "detail": "{\"gs\":[[\"takeout\",\"accepted\"]],\"act\":[1],\"calls\":1}"
+    },
+    {
+     "name": "M13 [API][DB][TX] 同一批次、同一會員但取餐方式不同：分兩組、兩則（不混在一起） [N]",
+     "ok": true,
+     "detail": "{\"gs\":[[\"takeout\",\"accepted\",\"op\"],[\"delivery\",\"accepted\",\"op\"]],\"calls\":2}"
+    },
+    {
+     "name": "M14a [API][DB][TX] 本批次合併收集中關閉全域合併：作廢、不改成逐品補發（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"pre\":\"op_collecting\",\"after\":[\"cancelled\",\"merge_disabled\"],\"calls\":0}"
+    },
+    {
+     "name": "M14b [API][DB][TX] 自動通知關閉時套用：只改狀態、不建立事件；之後重新開啟不追發 [N]",
+     "ok": true,
+     "detail": "{\"blockers\":[\"auto_disabled\"],\"ev\":0,\"calls\":0}"
+    },
+    {
+     "name": "M15a [API][DB][TX] 本批次逐品經店家明確續送（接手）後再失敗、等待重試期間總開關關→開：不自動出現第 3 次；同一把 key、嘗試 2 次、名額保留，批次以 send_gen_stale 暫停（續送世代記在本批次，不改事件世代） [N]",
+     "ok": true,
+     "detail": "{\"offResume\":409,\"resume\":200,\"a2\":{\"op\":14,\"ev\":10},\"gResume\":14,\"gBefore\":14,\"gAfter\":16,\"end\":{\"id\":31,\"batch_uuid\":\"4afc6a84-0729-476e-8633-e715aa50ecb3\",\"store_id\":\"store_001\",\"product_id\":949,\"product_uuid\":\"00000000-0000-4000-8000-000000000949\",\"product_name_snapshot\":\"批次m15a\",\"fulfillment_mode\":\"takeout\",\"supply_date\":\"2026-12-15\",\"notice_kind\":\"restock\",\"message_text\":\"【脆豬腰】你登記的商品已恢復供應\\n商品：批次m15a\\n供應日期：12/15（週二）\\n取餐方式：外帶自取\\n查看商品並訂購：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000949&src=restock&m=takeout&d=2026-12-15&rt=D4FrbPhCvoWSQUXIdn9-\\n數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\\n如不想再收到此商品的通知，可在點餐頁「我的補貨登記」取消。\",\"link_url\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000"
+    },
+    {
+     "name": "M15b [API][DB][TX] 第二次切換後店家再明確續送一次：以當下世代重新授權，沿用原 key 送出（第 3 次）並受理 [N]",
+     "ok": true,
+     "detail": "{\"resume\":200,\"gNow\":16,\"end\":{\"op\":16,\"d\":\"accepted\",\"att\":3,\"key\":true},\"calls\":3}"
+    },
+    {
+     "name": "M15c [API][FX][DB][TX] 接手後第 2 次送出中（已交給 LINE、回應未返回）總開關關→開：該次結果照常寫回，之後不自動重試（共 2 次） [N]",
+     "ok": true,
+     "detail": "{\"resume\":200,\"arrived\":true,\"mid\":\"sending\",\"end\":{\"id\":32,\"batch_uuid\":\"77a44fe2-67e9-4005-a4d6-e678adc88f78\",\"store_id\":\"store_001\",\"product_id\":950,\"product_uuid\":\"00000000-0000-4000-8000-000000000950\",\"product_name_snapshot\":\"批次m15c\",\"fulfillment_mode\":\"takeout\",\"supply_date\":\"2026-12-15\",\"notice_kind\":\"restock\",\"message_text\":\"【脆豬腰】你登記的商品已恢復供應\\n商品：批次m15c\\n供應日期：12/15（週二）\\n取餐方式：外帶自取\\n查看商品並訂購：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000950&src=restock&m=takeout&d=2026-12-15&rt=M5r-WYxmF1AInPBkr_Ud\\n數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\\n如不想再收到此商品的通知，可在點餐頁「我的補貨登記」取消。\",\"link_url\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000950&src=restock&m=takeout&d=2026-12-15&rt=M"
+    },
+    {
+     "name": "M15d [API][RS][DB][TX] 接手後等待重試時重啟服務：不自動續送（暫停 server_restart，共 2 次）；總開關關→開後再明確續送才以原 key 送出 [N]",
+     "ok": true,
+     "detail": "{\"resume\":200,\"afterRestart\":{\"st\":\"paused\",\"pr\":\"server_restart\",\"d\":\"retry_wait\",\"att\":2},\"n1\":2,\"resume2\":200,\"end\":{\"d\":\"accepted\",\"key\":true},\"calls\":3}"
+    },
+    {
+     "name": "M15e [API][DB][TX] 同一事件的外帶與外送兩個批次：只續送外帶批次 → 外帶送出受理；外送批次仍暫停、沒有續送世代、0 次額外傳輸；事件世代不變 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"resume\":200,\"takeout\":{\"st\":\"completed\",\"d\":\"accepted\",\"op\":26},\"delivery\":{\"st\":\"paused\",\"pr\":\"send_disabled\",\"d\":\"retry_wait\",\"att\":1,\"op\":null,\"taken\":\"\"},\"evGen\":[24,24],\"calls\":[2,1],\"sameEvent\":true}"
+    },
+    {
+     "name": "G1 [API][DB][TX] 既有單品 LINE 狀態按鈕（全域合併開啟）：照 R1 一般合併規則，兩項一則 [G]",
+     "ok": true,
+     "detail": "{\"ev\":[\"completed\",\"completed\"],\"calls\":1}"
+    },
+    {
+     "name": "G2 [API][DB][TX] 正常→正常（重複儲存）不建立第二個事件、不補發 [G]",
+     "ok": true,
+     "detail": "{\"ev\":1,\"calls\":1}"
+    },
+    {
+     "name": "G3 [DB] 全店合併／自動／總開關的值在全部操作後與開始時相同（本次通知方式不寫回全店設定） [G]",
+     "ok": true,
+     "detail": "{\"before\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"1\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"1\",\"restock_notify_enabled\":\"1\"},\"after\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"7\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"2\",\"restock_notify_enabled\":\"1\",\"restock_notify_send_gen\":\"26\"}}"
+    },
+    {
+     "name": "G4 [TX] 真實 LINE 呼叫 0（全部只到 LINE 替身） [G]",
+     "ok": true,
+     "detail": "{\"real\":0}"
+    }
+   ]
+  },
+  "DELIVERED": {
+   "script": "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js",
+   "root": "/home/claude/m15_delivered",
+   "pass": 46,
+   "fail": 3,
+   "real_line_calls": 0,
+   "cases": {
+    "S1": {
+     "class": "N",
+     "ok": true
+    },
+    "S2": {
+     "class": "N",
+     "ok": true
+    },
+    "S3": {
+     "class": "N",
+     "ok": true
+    },
+    "S4": {
+     "class": "N",
+     "ok": true
+    },
+    "S5": {
+     "class": "N",
+     "ok": true
+    },
+    "S6": {
+     "class": "N",
+     "ok": true
+    },
+    "M1": {
+     "class": "N",
+     "ok": true
+    },
+    "M2": {
+     "class": "N",
+     "ok": true
+    },
+    "M3": {
+     "class": "N",
+     "ok": true
+    },
+    "M4": {
+     "class": "N",
+     "ok": true
+    },
+    "M5": {
+     "class": "N",
+     "ok": true
+    },
+    "M6": {
+     "class": "N",
+     "ok": true
+    },
+    "M7": {
+     "class": "N",
+     "ok": true
+    },
+    "M8": {
+     "class": "N",
+     "ok": true
+    },
+    "M9": {
+     "class": "N",
+     "ok": true
+    },
+    "M10": {
+     "class": "N",
+     "ok": true
+    },
+    "M11": {
+     "class": "N",
+     "ok": true
+    },
+    "M12": {
+     "class": "N",
+     "ok": true
+    },
+    "M13": {
+     "class": "N",
+     "ok": true
+    },
+    "M14": {
+     "class": "N",
+     "ok": true
+    },
+    "M15": {
+     "class": "N",
+     "ok": false
+    },
+    "G1": {
+     "class": "G",
+     "ok": true
+    },
+    "G2": {
+     "class": "G",
+     "ok": true
+    },
+    "G3": {
+     "class": "G",
+     "ok": true
+    }
+   },
+   "assertions": [
+    {
+     "name": "S0 [API] 前置：自動通知、合併開關開啟（發送總開關已開） [G]",
+     "ok": true,
+     "detail": "{\"a\":200,\"m\":200}"
+    },
+    {
+     "name": "S1a [API] 預覽回傳選取商品名稱、原狀態→新狀態與相關欄位指紋（只讀） [N]",
+     "ok": true,
+     "detail": "[{\"product_id\":901,\"name\":\"批次s1a\",\"from\":\"paused\",\"to\":\"available\",\"from_label\":\"暫停販售\",\"to_label\":\"正常販售\",\"changed\":true,\"participating\":false,\"notify_hint\":\"not_participating\",\"fingerprint\":\"0acb539653e0970d3b1eeec4\"},{\"product_id\":902,\"name\":\"批次s1b\",\"from\":\"paused\",\"to\":\"available\",\"from_label\":\"暫停販售\",\"to_label\":\"正常販售\",\"changed\":true,\"participating\":false,\"notify_hint\":\"not_participating\",\"fingerprint\":\"2e2ed534aa2b3289e3392738\"}]"
+    },
+    {
+     "name": "S1b [API][DB] 空選取、重複 ID、非法狀態、非法通知方式、不存在 ID、未經確認清單、未登入：整批拒絕，商品與操作紀錄都不變 [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"preview\":200,\"empty\":400,\"dup\":400,\"badStatus\":400,\"badMode\":400,\"missing\":404,\"noPreview\":400,\"noAuth\":401},\"unchanged\":true,\"ops\":[0,0]}"
+    },
+    {
+     "name": "S2a [API][DB] 只預覽、未按確認（取消）：商品狀態完全不變 [N]",
+     "ok": true,
+     "detail": "{\"s0\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"},\"sPv\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}}"
+    },
+    {
+     "name": "S2b [API][DB] 今日完售／暫停販售／長期下架／正常販售逐一多選套用，勾選商品寫入對應狀態 [N]",
+     "ok": true,
+     "detail": "[{\"st\":\"sold_out_today\",\"http\":200,\"after\":{\"904\":\"sold_out_today\",\"905\":\"sold_out_today\",\"906\":\"sold_out_today\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"paused\",\"http\":200,\"after\":{\"904\":\"paused\",\"905\":\"paused\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"sold_out_indefinitely\",\"http\":200,\"after\":{\"904\":\"sold_out_indefinitely\",\"905\":\"sold_out_indefinitely\",\"906\":\"sold_out_indefinitely\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"available\",\"http\":200,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"available\",\"907\":\"paused\",\"908\":\"paused\"}}]"
+    },
+    {
+     "name": "S2c [API][DB] 未勾選商品（同店其他商品）在每一次套用後都保持原狀 [N]",
+     "ok": true,
+     "detail": "[{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"}]"
+    },
+    {
+     "name": "S2d [API] 回應分開列出已套用與未變更數量 [N]",
+     "ok": true,
+     "detail": "[{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0},{\"selected\":3,\"applied\":3,\"unchanged\":0,\"notify_events\":0}]"
+    },
+    {
+     "name": "S2e [DB] 未參與自動通知的商品：任何狀態變更都不建立通知事件 [N]",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "S3 [API][FX][DB] 第一項商品寫入後故障：整批回滾（商品、操作紀錄、通知事件都沒有留下），0 推播 [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"http\":500,\"code\":\"INTERNAL\"},\"s\":[{\"909\":\"paused\",\"910\":\"paused\"},{\"909\":\"paused\",\"910\":\"paused\"}],\"ops\":[4,4],\"ev\":[0,0]}"
+    },
+    {
+     "name": "S4a [API][DB] 預覽後他人只改了「參與自動通知」（updated_at 未變）：提交回報衝突、整批不寫入 [N]",
+     "ok": true,
+     "detail": "{\"updated\":[\"2026-12-15 10:30:01\",\"2026-12-15 10:30:01\"],\"r1\":{\"http\":409,\"code\":\"CONFLICT\",\"conflicts\":[{\"product_id\":912,\"name\":\"批次s4b\"}]},\"s1\":{\"911\":\"paused\",\"912\":\"paused\"},\"r2\":{\"http\":409,\"code\":\"CONFLICT\"},\"s2\":{\"911\":\"sold_out_today\"}}"
+    },
+    {
+     "name": "S4b [API][DB] 預覽後同一秒內他人改了販售狀態：回報衝突，不蓋掉較新的設定 [N]",
+     "ok": true,
+     "detail": "{\"r2\":{\"http\":409,\"code\":\"CONFLICT\"},\"s2\":{\"911\":\"sold_out_today\"}}"
+    },
+    {
+     "name": "S5a [API][DB] 同一操作鍵連按兩次＋回應遺失後重送：只套用一次、只建立一組事件，重送取回第一次的結果（replayed） [N]",
+     "ok": true,
+     "detail": "{\"http\":[200,200,200,409],\"replayed\":[false,true,true],\"ops\":1,\"ev\":2,\"op_uuid\":[\"91274cb0-d3b8-4443-95d0-2e2668df939c\",\"91274cb0-d3b8-4443-95d0-2e2668df939c\"],\"calls\":1,\"r4\":\"OP_KEY_REUSED\"}"
+    },
+    {
+     "name": "S5b [API][DB] 同一操作鍵、不同內容：拒絕（409），不改商品 [N]",
+     "ok": true,
+     "detail": "{\"r4\":\"OP_KEY_REUSED\"}"
+    },
+    {
+     "name": "S5c [TX] 重送不產生第二則通知（1 則） [N]",
+     "ok": true,
+     "detail": "{\"calls\":1}"
+    },
+    {
+     "name": "S6a [API][DB] 他店員工（未開通 LINE 點餐）：預覽與提交都拒絕，本店商品不變 [N]",
+     "ok": true,
+     "detail": "{\"E\":{\"ownPreview\":200,\"noLicense\":[403,403]},\"s1\":\"paused\"}"
+    },
+    {
+     "name": "S6b [API][DB] 他店員工帶本店商品 ID：整批「找不到」、本店商品不變（不揭露他店資料） [N]",
+     "ok": true,
+     "detail": "{\"cross\":[404,404],\"s2\":\"paused\"}"
+    },
+    {
+     "name": "S/M1pre [API][DB] 本批次合併：建立本次操作專屬群組（op_collecting，記錄操作識別），等候期間 0 推播 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"n\":{\"selected\":2,\"applied\":2,\"unchanged\":0,\"notify_events\":2},\"g1\":[[\"op_collecting\",\"141083d7-868c-4fc2-9242-e40ad9d9cbe1\"]],\"g2\":[[\"op_collecting\",\"141083d7-868c-4fc2-9242-e40ad9d9cbe1\"]]}"
+    },
+    {
+     "name": "M1a [TX] 同一會員登記並同意 A、B：同一則訊息含 A、B [N]",
+     "ok": true,
+     "detail": "[\"【脆豬腰】你登記的商品已恢復供應|供應日期：12/15（週二）|取餐方式：外帶自取|商品（共 2 項）：|・批次m1a|・批次m1b|查看我的登記商品：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=a3dc948f-a5a4-401d-9173-7c7eb73a0009&src=restock&mg=1&m=takeout&d=2026-12-15\"]"
+    },
+    {
+     "name": "M1b [TX] 只登記 A 的會員：只收到含 A 的一則，不附帶未登記的 B [N]",
+     "ok": true,
+     "detail": "[\"【脆豬腰】你登記的商品已恢復供應|供應日期：12/15（週二）|取餐方式：外帶自取|商品（共 1 項）：|・批次m1a|查看我的登記商品：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=e67e7d4d-cdf9-42e6-8839-8b11fa169cf0&src=restock&mg=1&m=takeout&d=2026-12-15|數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\"]"
+    },
+    {
+     "name": "M2a [API][DB] 同會員、同日同方式、同一分鐘：批次 X（A、B）、批次 Y（C、D）、一般自動事件（E）分成三個群組 [N]",
+     "ok": true,
+     "detail": "[{\"st\":\"op_collecting\",\"op\":\"e9cb897f-0d2a-4c33-99bb-3d96ed8577dc\",\"members\":[918,919],\"due_ms\":60000},{\"st\":\"op_collecting\",\"op\":\"2fce59a3-676e-4b49-a371-4f3793a2fe47\",\"members\":[920,921],\"due_ms\":60000},{\"st\":\"collecting\",\"op\":null,\"members\":[922],\"due_ms\":60000}]"
+    },
+    {
+     "name": "M2b [TX] 三則訊息內容互不混入（X 只含 A、B；Y 只含 C、D；一般只含 E） [N]",
+     "ok": true,
+     "detail": "[\"・批次m2a,・批次m2b\",\"・批次m2c,・批次m2d\",\"・批次m2e\"]"
+    },
+    {
+     "name": "M3a [API][TX][DB] 全域合併開啟時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"calls\":[\"【脆豬腰】你登記的商品已恢復供應|商品：批次m3a\",\"【脆豬腰】你登記的商品已恢復供應|商品：批次m3b\"],\"groups\":0,\"ev\":[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]}"
+    },
+    {
+     "name": "M3b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": true,
+     "detail": "[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]"
+    },
+    {
+     "name": "M4a [API][TX][DB] 全域合併關閉時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"calls\":[\"【脆豬腰】你登記的商品已恢復供應|商品：批次m4a\",\"【脆豬腰】你登記的商品已恢復供應|商品：批次m4b\"],\"groups\":0,\"ev\":[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]}"
+    },
+    {
+     "name": "M4b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": true,
+     "detail": "[[\"completed\",\"per_item\",0],[\"completed\",\"per_item\",0]]"
+    },
+    {
+     "name": "M5a [API][TX] 勾選兩項、其中一項本來就是正常販售：只通知真正恢復的一項（不為湊數納入），未變更項目回報「未變更」 [N]",
+     "ok": true,
+     "detail": "{\"items\":[[927,true,{\"scheduled\":true,\"event_uuid\":\"24b1facd-b6c0-4de4-b775-4360ac171f1e\",\"queue\":\"op_merge_queued\"}],[928,false,{\"scheduled\":false,\"reason\":\"unchanged\"}]],\"calls\":[\"・批次m5a\"]}"
+    },
+    {
+     "name": "M5b [API][DB][TX] 有效登記但未同意通知：狀態照常套用，操作明細以後端實際狀態顯示「未同意通知」排除，不建立群組、0 推播 [N]",
+     "ok": true,
+     "detail": "{\"reg\":\"none\",\"ev\":[\"skipped\",\"no_eligible_recipient\",\"[{\\\"no_consent\\\":1},{\\\"no_consent\\\":1}]\"],\"calls\":0,\"groups\":0}"
+    },
+    {
+     "name": "M6a [API][DB][TX] 預覽時合併開啟、送出前被關閉：狀態照常套用、回報「合併未開啟」，不建立事件、不改成逐品發送（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"r\":{\"blockers\":[\"merge_disabled\"],\"item\":{\"product_id\":930,\"name\":\"批次m6a\",\"from\":\"paused\",\"to\":\"available\",\"changed\":true,\"notify\":{\"scheduled\":false,\"reason\":\"merge_disabled\"}}},\"ev\":0,\"calls\":0,\"st\":\"available\"}"
+    },
+    {
+     "name": "M6b [API][DB][TX] 總開關關閉時套用：狀態照常、回報不排定通知；之後才打開總開關不追發這次操作 [N]",
+     "ok": true,
+     "detail": "{\"blockers\":[\"send_disabled\"],\"item\":{\"scheduled\":false,\"reason\":\"send_disabled\"}}"
+    },
+    {
+     "name": "M6c [API][DB][TX] 沿用現有設定＋總開關關閉：事件與 R1 相同照建並以 send_disabled 略過；回應不列為待處理通知而是顯示原因；重新開啟不追發 [N]",
+     "ok": true,
+     "detail": "{\"r3\":{\"item\":{\"scheduled\":false,\"reason\":\"send_disabled\",\"event_uuid\":\"dfeea600-e5a7-4af2-af2b-c55cee5b43e3\",\"queue\":\"merge_queued\"},\"blockers\":[\"send_disabled\"]},\"ev3\":[[\"skipped\",\"send_disabled\"]]}"
+    },
+    {
+     "name": "M7 [API][DB][TX] 沿用現有設定（全域合併開啟）：事件走一般合併（不帶本次方式），與 60 秒內其他操作（單品恢復 E）合併成一則——與 R1 一般行為相同 [N]",
+     "ok": true,
+     "detail": "{\"ev\":[[\"completed\",null,\"op\"],[\"completed\",null,\"op\"]],\"gs\":[[\"collecting\",null]],\"calls\":1}"
+    },
+    {
+     "name": "M8a [API][DB][TX] 本批次合併收集中，總開關關→開：關閉當下作廢並釋放名額，重新開啟不復活（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"pre\":\"op_collecting\",\"off\":[\"cancelled\",\"send_disabled\"],\"calls\":0,\"d\":[{\"status\":\"cancelled\",\"claim\":null},{\"status\":\"cancelled\",\"claim\":null}]}"
+    },
+    {
+     "name": "M8b [API][DB][TX] 本批次逐品第一次失敗、等待重試期間總開關關→開：不自動重試（各 1 次），retry key、嘗試次數與名額保留，批次暫停 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"calls\":[1,1],\"keys\":1,\"dv\":[{\"line_user_id\":\"Uc450000000000000000000000000021\",\"status\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"b8b5959f-f039-4204-a725-afd4f4037825\",\"claim\":1},{\"line_user_id\":\"Uc450000000000000000000000000022\",\"status\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"8f6921f3-90b5-4d17-bbff-39d2b1ea9523\",\"claim\":1}],\"b2\":[{\"status\":\"paused\",\"pause_reason\":\"send_gen_stale\"}]}"
+    },
+    {
+     "name": "M9 [API][FX][DB][TX] 本批次逐品已建立預覽、尚未確認時總開關關→開：不確認、不發送（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"r\":200,\"reached\":true,\"ev\":[\"skipped\",\"send_gen_stale\",\"[{\\\"mode\\\":\\\"takeout\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"stopped\\\",\\\"batch_uuid\\\":\\\"ab681b8a-beb5-4d6f-b707-806feddce3e3\\\",\\\"reason\\\":\\\"send_gen_stale\\\"},{\\\"mode\\\":\\\"delivery\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"pref_mismatch\\\":1}}]\"],\"bt\":[{\"status\":\"expired\",\"pause_reason\":\"send_gen_stale\"}],\"calls\":0}"
+    },
+    {
+     "name": "M10 [API][RS][DB][TX] 本批次合併收集中重啟服務：沿用同一群組與原截止時間，送出一則含兩項 [N]",
+     "ok": true,
+     "detail": "{\"g\":[\"op_collecting\",\"accepted\"],\"calls\":1,\"same\":true}"
+    },
+    {
+     "name": "M11 [API][DB][TX] 同一登記週期已由手動通知送出：本批次逐品沿既有規則排除（顯示原因），不搶名額、不建立第二筆（共 1 則） [N]",
+     "ok": true,
+     "detail": "{\"manual\":200,\"calls\":1,\"ev\":[\"skipped\",\"no_eligible_recipient\",\"[{\\\"mode\\\":\\\"takeout\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"already_notified\\\":1}},{\\\"mode\\\":\\\"delivery\\\",\\\"date\\\":\\\"2026-12-15\\\",\\\"result\\\":\\\"skipped\\\",\\\"reason\\\":\\\"no_eligible_recipient\\\",\\\"exclusions\\\":{\\\"already_notified\\\":1}}]\"],\"claims\":1}"
+    },
+    {
+     "name": "M12 [API][DB][TX] 偏好「都可以」：同一登記週期只通知一次（外帶優先），不因兩種取餐方式各送一次 [N]",
+     "ok": true,
+     "detail": "{\"gs\":[[\"takeout\",\"accepted\"]],\"act\":[1],\"calls\":1}"
+    },
+    {
+     "name": "M13 [API][DB][TX] 同一批次、同一會員但取餐方式不同：分兩組、兩則（不混在一起） [N]",
+     "ok": true,
+     "detail": "{\"gs\":[[\"takeout\",\"accepted\",\"op\"],[\"delivery\",\"accepted\",\"op\"]],\"calls\":2}"
+    },
+    {
+     "name": "M14a [API][DB][TX] 本批次合併收集中關閉全域合併：作廢、不改成逐品補發（0 推播） [N]",
+     "ok": true,
+     "detail": "{\"pre\":\"op_collecting\",\"after\":[\"cancelled\",\"merge_disabled\"],\"calls\":0}"
+    },
+    {
+     "name": "M14b [API][DB][TX] 自動通知關閉時套用：只改狀態、不建立事件；之後重新開啟不追發 [N]",
+     "ok": true,
+     "detail": "{\"blockers\":[\"auto_disabled\"],\"ev\":0,\"calls\":0}"
+    },
+    {
+     "name": "M15a [API][DB][TX] 本批次逐品經店家明確續送（接手）後再失敗、等待重試期間總開關關→開：不自動出現第 3 次；同一把 key、嘗試 2 次、名額保留，批次以 send_gen_stale 暫停（續送世代記在本批次，不改事件世代） [N]",
+     "ok": false,
+     "detail": "{\"offResume\":409,\"resume\":200,\"a2\":{\"ev\":10},\"gResume\":14,\"gBefore\":14,\"gAfter\":16,\"end\":{\"id\":31,\"batch_uuid\":\"3f4def33-7e98-4ff5-84d2-344d26c505a6\",\"store_id\":\"store_001\",\"product_id\":949,\"product_uuid\":\"00000000-0000-4000-8000-000000000949\",\"product_name_snapshot\":\"批次m15a\",\"fulfillment_mode\":\"takeout\",\"supply_date\":\"2026-12-15\",\"notice_kind\":\"restock\",\"message_text\":\"【脆豬腰】你登記的商品已恢復供應\\n商品：批次m15a\\n供應日期：12/15（週二）\\n取餐方式：外帶自取\\n查看商品並訂購：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000949&src=restock&m=takeout&d=2026-12-15&rt=4BakCHN88IIvDmELz-s2\\n數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\\n如不想再收到此商品的通知，可在點餐頁「我的補貨登記」取消。\",\"link_url\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000949&s"
+    },
+    {
+     "name": "M15b [API][DB][TX] 第二次切換後店家再明確續送一次：以當下世代重新授權，沿用原 key 送出（第 3 次）並受理 [N]",
+     "ok": false,
+     "detail": "{\"resume\":200,\"gNow\":16,\"end\":{\"d\":\"accepted\",\"att\":3,\"key\":true},\"calls\":3}"
+    },
+    {
+     "name": "M15c [API][FX][DB][TX] 接手後第 2 次送出中（已交給 LINE、回應未返回）總開關關→開：該次結果照常寫回，之後不自動重試（共 2 次） [N]",
+     "ok": false,
+     "detail": "{\"resume\":200,\"arrived\":true,\"mid\":\"sending\",\"end\":{\"id\":32,\"batch_uuid\":\"79d90813-e6ad-450b-be6a-f034e163a2f2\",\"store_id\":\"store_001\",\"product_id\":950,\"product_uuid\":\"00000000-0000-4000-8000-000000000950\",\"product_name_snapshot\":\"批次m15c\",\"fulfillment_mode\":\"takeout\",\"supply_date\":\"2026-12-15\",\"notice_kind\":\"restock\",\"message_text\":\"【脆豬腰】你登記的商品已恢復供應\\n商品：批次m15c\\n供應日期：12/15（週二）\\n取餐方式：外帶自取\\n查看商品並訂購：https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000950&src=restock&m=takeout&d=2026-12-15&rt=WITimFtan5OvXbvZ4_Df\\n數量有限，實際供應以系統為準；本通知不代表訂單成立，也不保留商品。\\n如不想再收到此商品的通知，可在點餐頁「我的補貨登記」取消。\",\"link_url\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000950&src=restock&m=takeout&d=2026-12-15&rt=W"
+    },
+    {
+     "name": "M15d [API][RS][DB][TX] 接手後等待重試時重啟服務：不自動續送（暫停 server_restart，共 2 次）；總開關關→開後再明確續送才以原 key 送出 [N]",
+     "ok": true,
+     "detail": "{\"resume\":200,\"afterRestart\":{\"st\":\"paused\",\"pr\":\"server_restart\",\"d\":\"retry_wait\",\"att\":2},\"n1\":2,\"resume2\":200,\"end\":{\"d\":\"accepted\",\"key\":true},\"calls\":3}"
+    },
+    {
+     "name": "M15e [API][DB][TX] 同一事件的外帶與外送兩個批次：只續送外帶批次 → 外帶送出受理；外送批次仍暫停、沒有續送世代、0 次額外傳輸；事件世代不變 [N]",
+     "ok": true,
+     "detail": "{\"http\":200,\"resume\":200,\"takeout\":{\"st\":\"completed\",\"d\":\"accepted\"},\"delivery\":{\"st\":\"paused\",\"pr\":\"send_disabled\",\"d\":\"retry_wait\",\"att\":1,\"taken\":\"\"},\"evGen\":[24,24],\"calls\":[2,1],\"sameEvent\":true}"
+    },
+    {
+     "name": "G1 [API][DB][TX] 既有單品 LINE 狀態按鈕（全域合併開啟）：照 R1 一般合併規則，兩項一則 [G]",
+     "ok": true,
+     "detail": "{\"ev\":[\"completed\",\"completed\"],\"calls\":1}"
+    },
+    {
+     "name": "G2 [API][DB][TX] 正常→正常（重複儲存）不建立第二個事件、不補發 [G]",
+     "ok": true,
+     "detail": "{\"ev\":1,\"calls\":1}"
+    },
+    {
+     "name": "G3 [DB] 全店合併／自動／總開關的值在全部操作後與開始時相同（本次通知方式不寫回全店設定） [G]",
+     "ok": true,
+     "detail": "{\"before\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"1\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"1\",\"restock_notify_enabled\":\"1\"},\"after\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"7\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"2\",\"restock_notify_enabled\":\"1\",\"restock_notify_send_gen\":\"26\"}}"
+    },
+    {
+     "name": "G4 [TX] 真實 LINE 呼叫 0（全部只到 LINE 替身） [G]",
+     "ok": true,
+     "detail": "{\"real\":0}"
+    }
+   ]
+  },
+  "R1": {
+   "script": "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js",
+   "root": "/home/claude/work/r1run",
+   "pass": 5,
+   "fail": 34,
+   "real_line_calls": 0,
+   "cases": {
+    "S1": {
+     "class": "N",
+     "ok": false
+    },
+    "S2": {
+     "class": "N",
+     "ok": false
+    },
+    "S3": {
+     "class": "N",
+     "ok": false
+    },
+    "S4": {
+     "class": "N",
+     "ok": false
+    },
+    "S5": {
+     "class": "N",
+     "ok": false
+    },
+    "S6": {
+     "class": "N",
+     "ok": false
+    },
+    "M1": {
+     "class": "N",
+     "ok": false
+    },
+    "M2": {
+     "class": "N",
+     "ok": false
+    },
+    "M3": {
+     "class": "N",
+     "ok": false
+    },
+    "M4": {
+     "class": "N",
+     "ok": false
+    },
+    "M5": {
+     "class": "N",
+     "ok": false
+    },
+    "M6": {
+     "class": "N",
+     "ok": false
+    },
+    "M7": {
+     "class": "N",
+     "ok": false
+    },
+    "M8": {
+     "class": "N",
+     "ok": false
+    },
+    "M9": {
+     "class": "N",
+     "ok": false
+    },
+    "M10": {
+     "class": "N",
+     "ok": false
+    },
+    "M11": {
+     "class": "N",
+     "ok": false
+    },
+    "M12": {
+     "class": "N",
+     "ok": false
+    },
+    "M13": {
+     "class": "N",
+     "ok": false
+    },
+    "M14": {
+     "class": "N",
+     "ok": false
+    },
+    "M15": {
+     "class": "N",
+     "ok": false
+    },
+    "G1": {
+     "class": "G",
+     "ok": true
+    },
+    "G2": {
+     "class": "G",
+     "ok": true
+    },
+    "G3": {
+     "class": "G",
+     "ok": true
+    }
+   },
+   "assertions": [
+    {
+     "name": "S0 [API] 前置：自動通知、合併開關開啟（發送總開關已開） [G]",
+     "ok": true,
+     "detail": "{\"a\":200,\"m\":200}"
+    },
+    {
+     "name": "S1a [API] 預覽回傳選取商品名稱、原狀態→新狀態與相關欄位指紋（只讀） [N]",
+     "ok": false,
+     "detail": "null"
+    },
+    {
+     "name": "S1b [API][DB] 空選取、重複 ID、非法狀態、非法通知方式、不存在 ID、未經確認清單、未登入：整批拒絕，商品與操作紀錄都不變 [N]",
+     "ok": false,
+     "detail": "{\"r\":{\"preview\":404,\"empty\":404,\"dup\":404,\"badStatus\":404,\"badMode\":404,\"missing\":404,\"noPreview\":404,\"noAuth\":401},\"unchanged\":true,\"ops\":[0,0]}"
+    },
+    {
+     "name": "S2a [API][DB] 只預覽、未按確認（取消）：商品狀態完全不變 [N]",
+     "ok": false,
+     "detail": "{\"s0\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"},\"sPv\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}}"
+    },
+    {
+     "name": "S2b [API][DB] 今日完售／暫停販售／長期下架／正常販售逐一多選套用，勾選商品寫入對應狀態 [N]",
+     "ok": false,
+     "detail": "[{\"st\":\"sold_out_today\",\"http\":404,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"paused\",\"http\":404,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"sold_out_indefinitely\",\"http\":404,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}},{\"st\":\"available\",\"http\":404,\"after\":{\"904\":\"available\",\"905\":\"available\",\"906\":\"paused\",\"907\":\"paused\",\"908\":\"paused\"}}]"
+    },
+    {
+     "name": "S2c [API][DB] 未勾選商品（同店其他商品）在每一次套用後都保持原狀 [N]",
+     "ok": false,
+     "detail": "[{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"},{\"d\":\"paused\",\"x\":\"paused\"}]"
+    },
+    {
+     "name": "S2d [API] 回應分開列出已套用與未變更數量 [N]",
+     "ok": false,
+     "detail": "[null,null,null,null]"
+    },
+    {
+     "name": "S2e [DB] 未參與自動通知的商品：任何狀態變更都不建立通知事件 [N]",
+     "ok": false,
+     "detail": "[]"
+    },
+    {
+     "name": "S3 [API][FX][DB] 第一項商品寫入後故障：整批回滾（商品、操作紀錄、通知事件都沒有留下），0 推播 [N]",
+     "ok": false,
+     "detail": "{\"r\":{\"http\":404,\"code\":null},\"s\":[{\"909\":\"paused\",\"910\":\"paused\"},{\"909\":\"paused\",\"910\":\"paused\"}],\"ops\":[0,0],\"ev\":[0,0]}"
+    },
+    {
+     "name": "S4 [N]（例外）",
+     "ok": false,
+     "detail": "TypeError: Cannot read properties of null (reading 'data') |     at /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:123:48 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/work/r1run/scripts/lib/bss-common.js:93:11)"
+    },
+    {
+     "name": "S5 [N]（例外）",
+     "ok": false,
+     "detail": "TypeError: Cannot read properties of null (reading 'data') |     at /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:145:48 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/work/r1run/scripts/lib/bss-common.js:93:11)"
+    },
+    {
+     "name": "S6a [API][DB] 他店員工（未開通 LINE 點餐）：預覽與提交都拒絕，本店商品不變 [N]",
+     "ok": false,
+     "detail": "{\"E\":{\"ownPreview\":404,\"noLicense\":[404,404]},\"s1\":\"paused\"}"
+    },
+    {
+     "name": "S6b [API][DB] 他店員工帶本店商品 ID：整批「找不到」、本店商品不變（不揭露他店資料） [N]",
+     "ok": false,
+     "detail": "{\"cross\":[404,404],\"s2\":\"paused\"}"
+    },
+    {
+     "name": "S/M1pre [API][DB] 本批次合併：建立本次操作專屬群組（op_collecting，記錄操作識別），等候期間 0 推播 [N]",
+     "ok": false,
+     "detail": "{\"http\":404,\"n\":null,\"g1\":[],\"g2\":[]}"
+    },
+    {
+     "name": "M1a [TX] 同一會員登記並同意 A、B：同一則訊息含 A、B [N]",
+     "ok": false,
+     "detail": "[]"
+    },
+    {
+     "name": "M1b [TX] 只登記 A 的會員：只收到含 A 的一則，不附帶未登記的 B [N]",
+     "ok": false,
+     "detail": "[]"
+    },
+    {
+     "name": "M2 [N]（例外）",
+     "ok": false,
+     "detail": "TypeError: Cannot read properties of null (reading 'data') |     at /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:218:27 |     at async step (/home/claude/work/r1run/scripts/lib/bss-common.js:93:11) |     at async /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:205:5"
+    },
+    {
+     "name": "M3a [API][TX][DB] 全域合併開啟時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": false,
+     "detail": "{\"r\":404,\"calls\":[],\"groups\":0,\"ev\":[]}"
+    },
+    {
+     "name": "M3b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": false,
+     "detail": "[]"
+    },
+    {
+     "name": "M4a [API][TX][DB] 全域合併關閉時選「本批次逐品通知」：兩項各自一則，不進任何合併群組，且未推進時鐘（不等 60 秒） [N]",
+     "ok": false,
+     "detail": "{\"r\":404,\"calls\":[],\"groups\":0,\"ev\":[]}"
+    },
+    {
+     "name": "M4b [DB] 逐品事件記錄操作方式與發送總開關世代、沒有合併世代 [N]",
+     "ok": false,
+     "detail": "[]"
+    },
+    {
+     "name": "M5a [API][TX] 勾選兩項、其中一項本來就是正常販售：只通知真正恢復的一項（不為湊數納入），未變更項目回報「未變更」 [N]",
+     "ok": false,
+     "detail": "{\"items\":null,\"calls\":[]}"
+    },
+    {
+     "name": "M5b [API][DB][TX] 有效登記但未同意通知：狀態照常套用，操作明細以後端實際狀態顯示「未同意通知」排除，不建立群組、0 推播 [N]",
+     "ok": false,
+     "detail": "{\"reg\":\"none\",\"ev\":null,\"calls\":0,\"groups\":0}"
+    },
+    {
+     "name": "M6 [N]（例外）",
+     "ok": false,
+     "detail": "TypeError: Cannot read properties of null (reading 'data') |     at /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:274:96 |     at process.processTicksAndRejections (node:internal/process/task_queues:103:5) |     at async step (/home/claude/work/r1run/scripts/lib/bss-common.js:93:11)"
+    },
+    {
+     "name": "M7 [API][DB][TX] 沿用現有設定（全域合併開啟）：事件走一般合併（不帶本次方式），與 60 秒內其他操作（單品恢復 E）合併成一則——與 R1 一般行為相同 [N]",
+     "ok": false,
+     "detail": "{\"ev\":[],\"gs\":[[\"collecting\",null]],\"calls\":1}"
+    },
+    {
+     "name": "M8a [API][DB][TX] 本批次合併收集中，總開關關→開：關閉當下作廢並釋放名額，重新開啟不復活（0 推播） [N]",
+     "ok": false,
+     "detail": "{\"calls\":0,\"d\":[]}"
+    },
+    {
+     "name": "M8b [API][DB][TX] 本批次逐品第一次失敗、等待重試期間總開關關→開：不自動重試（各 1 次），retry key、嘗試次數與名額保留，批次暫停 [N]",
+     "ok": false,
+     "detail": "{\"http\":404,\"calls\":[0,0],\"keys\":0,\"dv\":[],\"b2\":[]}"
+    },
+    {
+     "name": "M9 [API][FX][DB][TX] 本批次逐品已建立預覽、尚未確認時總開關關→開：不確認、不發送（0 推播） [N]",
+     "ok": false,
+     "detail": "{\"r\":404,\"reached\":false,\"bt\":[],\"calls\":0}"
+    },
+    {
+     "name": "M10 [API][RS][DB][TX] 本批次合併收集中重啟服務：沿用同一群組與原截止時間，送出一則含兩項 [N]",
+     "ok": false,
+     "detail": "{\"g\":[null,null],\"calls\":0}"
+    },
+    {
+     "name": "M11 [API][DB][TX] 同一登記週期已由手動通知送出：本批次逐品沿既有規則排除（顯示原因），不搶名額、不建立第二筆（共 1 則） [N]",
+     "ok": false,
+     "detail": "{\"manual\":200,\"calls\":1,\"claims\":1}"
+    },
+    {
+     "name": "M12 [API][DB][TX] 偏好「都可以」：同一登記週期只通知一次（外帶優先），不因兩種取餐方式各送一次 [N]",
+     "ok": false,
+     "detail": "{\"gs\":[],\"act\":[],\"calls\":0}"
+    },
+    {
+     "name": "M13 [API][DB][TX] 同一批次、同一會員但取餐方式不同：分兩組、兩則（不混在一起） [N]",
+     "ok": false,
+     "detail": "{\"gs\":[],\"calls\":0}"
+    },
+    {
+     "name": "M14a [API][DB][TX] 本批次合併收集中關閉全域合併：作廢、不改成逐品補發（0 推播） [N]",
+     "ok": false,
+     "detail": "{\"calls\":0}"
+    },
+    {
+     "name": "M14b [API][DB][TX] 自動通知關閉時套用：只改狀態、不建立事件；之後重新開啟不追發 [N]",
+     "ok": false,
+     "detail": "{\"blockers\":null,\"ev\":0,\"calls\":0}"
+    },
+    {
+     "name": "M15 [N]（例外）",
+     "ok": false,
+     "detail": "Error: 前置不成立（批次提交 HTTP 404、第一次失敗未落地）：不切換總開關 |     at prepPaused (/home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:462:44) |     at async /home/claude/work/r1run/scripts/smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js:470:35 |     at async step (/home/claude/work/r1run/scripts/lib/bss-common.js:93:11)"
+    },
+    {
+     "name": "G1 [API][DB][TX] 既有單品 LINE 狀態按鈕（全域合併開啟）：照 R1 一般合併規則，兩項一則 [G]",
+     "ok": true,
+     "detail": "{\"ev\":[\"completed\",\"completed\"],\"calls\":1}"
+    },
+    {
+     "name": "G2 [API][DB][TX] 正常→正常（重複儲存）不建立第二個事件、不補發 [G]",
+     "ok": true,
+     "detail": "{\"ev\":1,\"calls\":1}"
+    },
+    {
+     "name": "G3 [DB] 全店合併／自動／總開關的值在全部操作後與開始時相同（本次通知方式不寫回全店設定） [G]",
+     "ok": true,
+     "detail": "{\"before\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"1\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"1\",\"restock_notify_enabled\":\"1\"},\"after\":{\"restock_auto_merge_enabled\":\"1\",\"restock_auto_merge_gen\":\"5\",\"restock_auto_notify_enabled\":\"1\",\"restock_auto_notify_epoch\":\"2\",\"restock_notify_enabled\":\"1\",\"restock_notify_send_gen\":\"6\"}}"
+    },
+    {
+     "name": "G4 [TX] 真實 LINE 呼叫 0（全部只到 LINE 替身） [G]",
+     "ok": true,
+     "detail": "{\"real\":0}"
+    }
+   ]
+  }
+ },
+ "upgrade_rollback_patched_vs_c63r1": {
+  "script": "smoke-r54-4-mbv2-hf1-c6-3-batch-upgrade-rollback.js",
+  "root": "/home/claude/work/cand2",
+  "pass": 18,
+  "fail": 0,
+  "real_line_calls": 0,
+  "cases": {
+   "P0": {
+    "class": "G",
+    "ok": true
+   },
+   "P1": {
+    "class": "N",
+    "ok": true
+   },
+   "P2": {
+    "class": "N",
+    "ok": true
+   },
+   "P3": {
+    "class": "N",
+    "ok": true
+   },
+   "P4": {
+    "class": "N",
+    "ok": true
+   },
+   "P5": {
+    "class": "N",
+    "ok": true
+   },
+   "P6": {
+    "class": "N",
+    "ok": true
+   }
+  },
+  "assertions": [
+   {
+    "name": "P0 [RS][TX] R1：一般合併通知正常（1 則）；R1 沒有批次販售狀態 API [G]",
+    "ok": true,
+    "detail": "{\"calls\":1,\"r1BatchApi\":404}"
+   },
+   {
+    "name": "P1a [RS][DB] 升級：新增欄位／資料表／索引；R1 既有合併群組不變（沒有操作識別） [N]",
+    "ok": true,
+    "detail": "{\"migrate\":[\"batch_op_uuid\",\"batch_op_uuid\",\"notify_mode\",\"restock_batch_ops\",\"idx_rmg_op_collecting\"],\"oldGroup\":[\"accepted\",null]}"
+   },
+   {
+    "name": "P1b [API][DB] 停機前狀態：本批次合併收集中（X）、待重試（Y）、已受理（Z）、送出中（S）、本批次逐品待重試（W）＋[FX] 已排隊未入組的本批次合併事件（V） [N]",
+    "ok": true,
+    "detail": "{\"x\":[\"op_collecting\"],\"y\":[\"retry_wait\"],\"z\":[\"accepted\"],\"s\":[\"sending\"],\"w\":[{\"status\":\"paused\",\"pause_reason\":\"retry_pending\",\"d\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"9bac13e9-1ba3-471d-b6d8-e97053e8e341\"}]}"
+   },
+   {
+    "name": "P2a [RS][DB][TX] R1 期間：本批次群組 X 不被一般事件併入（R1 一般群組只含 M，送出 1 則只含 M）；X 維持原樣、不送出 [N]",
+    "ok": true,
+    "detail": "{\"groups\":[[\"op_collecting\",\"op\"],[\"accepted\",\"gen\"]],\"members\":{\"op_collecting:op\":[1001,1002],\"accepted:gen\":[1009]},\"calls\":[\"M\"]}"
+   },
+   {
+    "name": "P2b [RS][DB][TX] 待重試的本批次群組 Y：R1 以同一把 key、同一則凍結內容重試（只含 C、D），不換 key、不改走逐品 [N]",
+    "ok": true,
+    "detail": "{\"st\":\"accepted\",\"key_same\":true,\"text_same\":true,\"calls\":[[\"C,D\",true]]}"
+   },
+   {
+    "name": "P2c [RS][DB][TX] 送出中被中斷的 S：R1 開機改為結果待確認（保留 key，不自動重送） [N]",
+    "ok": true,
+    "detail": "{\"st\":\"unknown\",\"key_same\":true,\"calls\":0}"
+   },
+   {
+    "name": "P2d [RS][DB][TX] 已排隊的本批次合併事件 V：R1 不認得、不當成一般事件處理（不入組、0 推播） [N]",
+    "ok": true,
+    "detail": "{\"ev\":\"op_merge_queued\",\"groups\":0,\"calls\":0}"
+   },
+   {
+    "name": "P2e [RS][DB][TX] 本批次逐品待重試 W：R1 不改成合併、不換 key、不自動續送 [N]",
+    "ok": true,
+    "detail": "{\"w\":[{\"status\":\"paused\",\"pause_reason\":\"retry_pending\",\"d\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"9bac13e9-1ba3-471d-b6d8-e97053e8e341\"}],\"calls\":0}"
+   },
+   {
+    "name": "P3 [RS][DB][TX] 再升級：X 依原截止時間送出 1 則（只含 A、B）；V 入組到本批次專屬群組送出 1 則；Y／Z 不重送、S 維持待確認、W 不自動續送 [N]",
+    "ok": true,
+    "detail": "{\"d\":{\"x\":[\"A,B\"],\"v\":[\"G\"],\"y\":0,\"z\":0,\"s\":0,\"w\":0},\"s\":\"unknown\",\"v\":[[\"accepted\",\"op\"]]}"
+   },
+   {
+    "name": "P4a [TOOL][DB] 乾跑：列出將處理的數量，資料完全不變 [N]",
+    "ok": true,
+    "detail": "{\"dry\":{\"dry_run\":true,\"op_groups_unattempted\":1,\"op_events\":2,\"per_item_batches\":3,\"op_groups_attempted_untouched\":0},\"same\":true}"
+   },
+   {
+    "name": "P4b [TOOL] 實際執行後剩餘 0；再執行一次為 0（冪等） [N]",
+    "ok": true,
+    "detail": "{\"app\":{\"dry_run\":true,\"op_groups_unattempted\":0,\"op_events\":0,\"per_item_batches\":0,\"op_groups_attempted_untouched\":0},\"again\":{\"dry_run\":false,\"op_groups_unattempted\":0,\"op_events\":0,\"per_item_batches\":0,\"op_groups_attempted_untouched\":0}}"
+   },
+   {
+    "name": "P4c [TOOL][DB] 從未嘗試的本批次群組作廢並釋放名額；曾嘗試的逐品項目保留 key、嘗試次數與名額並暫停；未處理事件取消；預覽作廢；不刪任何列 [N]",
+    "ok": true,
+    "detail": "{\"x2\":[\"cancelled\",\"rollback_prepare\"],\"dx2\":[{\"status\":\"cancelled\",\"claim\":null},{\"status\":\"cancelled\",\"claim\":null}],\"w2\":[{\"status\":\"paused\",\"pause_reason\":\"rollback_prepare\",\"d\":\"retry_wait\",\"attempt_count\":1,\"retry_key\":\"ad7917c9-f3a2-40b9-bdde-0d4c3a169bd0\",\"claim\":1}],\"w3\":[{\"status\":\"expired\",\"pause_reason\":\"rollback_prepare\"}],\"evs\":[{\"product_id\":1013,\"status\":\"cancelled\",\"reason\":\"rollback_prepare\"},{\"product_id\":1014,\"status\":\"cancelled\",\"reason\":\"rollback_prepare\"}]}"
+   },
+   {
+    "name": "P5a [RS][API][TX] 處理後的 R1：不發送任何已處理工作；被釋放的名額可由 R1 手動通知重新取得（預覽不再顯示「已在其他批次處理」） [N]",
+    "ok": true,
+    "detail": "{\"r1\":{\"x2\":0,\"w2\":0,\"w3\":0,\"v2\":0},\"preview\":{\"active_users\":1,\"total_qty\":1,\"consented_users\":1,\"eligible_count\":1,\"eligible_qty\":1,\"exclusions\":{\"already_notified\":0,\"possibly_notified\":0,\"in_other_batch\":0,\"no_consent\":0,\"consent_revoked\":0,\"consent_reconfirm_required\":0,\"expired\":0,\"cancelled\":0,\"not_active\":0,\"not_friend\":0,\"friend_unknown\":0,\"member_not_found\":0,\"pref_mismatch\":0,\"collect_disabled\":0,\"product_not_orderable\":0,\"config_incomplete\":0},\"available_qty\":50,\"available_less_than_desired\":false}}"
+   },
+   {
+    "name": "P5b [RS][TX] 再升級本版：已處理的工作不復活（0 推播） [N]",
+    "ok": true,
+    "detail": "{\"nw\":{\"x2\":0,\"w2\":0,\"w3\":0,\"v2\":0},\"x2\":\"cancelled\"}"
+   },
+   {
+    "name": "P6a [API] 本版匯出：本批次群組隨「補貨通知紀錄」匯出；操作紀錄表與發送世代不匯出 [N]",
+    "ok": true,
+    "detail": "{\"status\":200,\"opCollecting\":true,\"opsTable\":false,\"gen\":false}"
+   },
+   {
+    "name": "P6b [RS][DB][TX] 新環境跨店匯入：全部只作歷史（收集中的本批次群組轉為已取消），不自動發送 [N]",
+    "ok": true,
+    "detail": "{\"import\":\"done\",\"groups\":9,\"open\":0,\"allImported\":true,\"calls\":0}"
+   },
+   {
+    "name": "P6c [RS][DB][TX] R1 匯入本版備份：成功、不發送任何通知 [N]",
+    "ok": true,
+    "detail": "{\"import\":\"done\",\"groups\":9,\"open\":1,\"allImported\":true,\"calls\":0}"
+   },
+   {
+    "name": "P7 [TX] 真實 LINE 呼叫 0 [G]",
+    "ok": true,
+    "detail": "{\"real\":0}"
+   }
+  ]
+ },
+ "regression_paired_c63r1_vs_patched": {
+  "window_utc": "2026-12-15T05:39:16Z～06:03:36Z",
+  "suites": [
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-3-restock-merged-auto-notify",
+    "R1": "61/0",
+    "PATCHED": "61/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-3-r1-send-master-switch-invalidation",
+    "R1": "26/0",
+    "PATCHED": "26/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-3-merged-link-browser",
+    "R1": "19/0",
+    "PATCHED": "19/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-restock-notify",
+    "R1": "94/0",
+    "PATCHED": "94/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-1-dedupe-resume",
+    "R1": "40/0",
+    "PATCHED": "40/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c4-5-restock-link",
+    "R1": "42/0",
+    "PATCHED": "42/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c3-sale-status-demand",
+    "R1": "328/4",
+    "PATCHED": "328/4",
+    "R1_fail": [
+     "O1",
+     "O6-paused",
+     "O6-sold_out_indefinitely",
+     "O9"
+    ],
+    "PATCHED_fail": [
+     "O1",
+     "O6-paused",
+     "O6-sold_out_indefinitely",
+     "O9"
+    ],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-restock-conversion",
+    "R1": "38/4",
+    "PATCHED": "38/4",
+    "R1_fail": [
+     "B1",
+     "B2",
+     "B3",
+     "B4"
+    ],
+    "PATCHED_fail": [
+     "B1",
+     "B2",
+     "B3",
+     "B4"
+    ],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c5-1-consistency",
+    "R1": "61/0",
+    "PATCHED": "61/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-auto-restock",
+    "R1": "24/0",
+    "PATCHED": "24/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-auto-guard-recovery",
+    "R1": "29/0",
+    "PATCHED": "29/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-pause-claim-release",
+    "R1": "29/0",
+    "PATCHED": "29/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-1-restock-list-auto-toggle-ui",
+    "R1": "40/0",
+    "PATCHED": "40/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-hf1-c6-2-demand-cart-order-settlement",
+    "R1": "43/1",
+    "PATCHED": "43/1",
+    "R1_fail": [
+     "B3"
+    ],
+    "PATCHED_fail": [
+     "B3"
+    ],
+    "same": true
+   },
+   {
+    "suite": "smoke-r54-4-mbv2-migration",
+    "R1": "121/0",
+    "PATCHED": "121/0",
+    "R1_fail": [],
+    "PATCHED_fail": [],
+    "same": true
+   }
+  ],
+  "note": "c3-sale-status-demand O1/O6/O9 與 c5-restock-conversion B1～B4 兩版相同，屬時段相依夾具（前一輪台北 10～11 時兩版皆全過）；c6-2 B3 為 C6.3 R1 既有"
+ },
+ "app_js_change_timing": "public/js/app.js 暫停原因說明於 05:40:36Z 加入（第一支純後端套件執行中）；之後所有載入後台頁的套件使用定稿位元組",
+ "drafts_and_first_failures": [
+  {
+   "item": "M15 草稿 1（第一版對照）",
+   "result": "第一版 1/1（例外）",
+   "cause": "查詢直接選取新欄位 op_send_gen，第一版無此欄位而例外",
+   "fix": "SELECT b.*；第一版改以行為失敗"
+  },
+  {
+   "item": "後端腳本 R1 補修草稿 1（未修改 C6.3 R1）",
+   "result": "2/37（G1～G3 失敗）",
+   "cause": "M15 在沒有批次 API 時於關閉總開關後才例外，污染後續 G 案",
+   "fix": "前置不成立即中止＋finally 恢復；定稿 5/34"
+  },
+  {
+   "item": "執行指令",
+   "result": "一次平行執行找不到輸出目錄",
+   "cause": "mkdir 放在背景分支內",
+   "fix": "先建立目錄"
+  }
+ ],
+ "not_run": [
+  "回退到 R2／原 C6.3（未收到基準）",
+  "前一輪 28 支回歸中與本輪變更無關的顧客頁套件"
+ ],
+ "candidate_zip_verification": {
+  "zip_sha256": "c1ac5cd1e0d9b2ff143d37b56690542502c63c914780d0ad665c1b5c1abab61e",
+  "bytes": 54010243,
+  "files": 1713,
+  "zip_entries": 1824,
+  "manifest_entries": 1710,
+  "diff_vs_build_base": {
+   "changed": 7,
+   "added": 4,
+   "removed": 0
+  },
+  "worktree_byte_equal": true,
+  "npm_ci": "ok",
+  "node_check": "ok",
+  "empty_db_boot_twice": "health 200 x2; op_send_gen created",
+  "upgrade_from_first_batch_db": "health 200; op_send_gen added (first attempt EADDRINUSE: port reuse in my command, redone on distinct ports)",
+  "acceptance_on_extract": {
+   "backend": "49/0",
+   "ui": "14/0",
+   "consent": "13/0",
+   "upgrade_rollback": "18/0",
+   "review-per-item-master.cjs": "3/0",
+   "review-per-item-master-inflight.cjs": "3/0"
+  },
+  "leftover_server_processes": 0
+ },
+ "reviewer_scripts_sha256": {
+  "review-per-item-master.cjs": "8ca41d711487fd7995e7138fb8e09ae4e1eb0fb6ad7114d14a1b0dd47abdb290",
+  "review-per-item-master-inflight.cjs": "ead6b4d75ff8ef4f712bf46a7ffe274fc1926e7a0333e00d2e1c263fc65fd603",
+  "review-batch-http.cjs": "33ec99fd9d1376495086b8fe69d83b65b183e30578ceb3107e57e7d37173f7f9",
+  "review-general-backend-k16.cjs": "dd3d142d012194b0853d3030e3e01c419b3519e9e81afd590e1c206b1e2ae5a7"
+ }
+}

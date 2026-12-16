@@ -933,7 +933,11 @@ function resumeBatch(db, storeId, batchUuid, actor, opts = {}) {
     ok = rawRun(raw, `UPDATE restock_notify_batches SET status='sending', pause_reason='', updated_at=datetime('now')
                       WHERE batch_uuid=? AND status IN ('paused','completed')`, [b0.batch_uuid]) === 1;
     // C6：店家明確續送自動批次＝人工接手（沿用原逐筆紀錄與 retry key；之後不受自動開關影響）
-    if (ok && String(b0.source || 'manual') === 'auto') rawRun(raw, "UPDATE restock_notify_batches SET taken_over_by=? WHERE batch_uuid=?", [String(actor || 'staff').slice(0, 80), b0.batch_uuid]);
+    if (ok && String(b0.source || 'manual') === 'auto') {
+      rawRun(raw, "UPDATE restock_notify_batches SET taken_over_by=? WHERE batch_uuid=?", [String(actor || 'staff').slice(0, 80), b0.batch_uuid]);
+      // C6.3 延伸 R1（獨立審核 A1）：本批次逐品的明確續送＝以「當下」發送總開關世代授權這一個批次；之後總開關再變更即失效
+      require('./restockAuto').authorizeOpResumeRaw(raw, storeId, b0.batch_uuid);
+    }
   });
   if (!ok) return { batch_uuid: b0.batch_uuid, already: false, resumed: 0, blocked, status: getBatchRow(db, storeId, batchUuid).status, message: blocked ? '可續送的項目已在重新檢查時擋下（原因見明細）' : '沒有可續送的項目（可能已達嘗試上限、超過重試期限或已有通知紀錄）' };
   if (opts.startWorker !== false) startWorker(db, storeId, b0.batch_uuid);

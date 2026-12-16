@@ -160,6 +160,8 @@ function migrate(raw) {
     raw.run('ALTER TABLE restock_auto_events ADD COLUMN send_gen INTEGER DEFAULT NULL');
     raw.run(`UPDATE restock_auto_events SET send_gen=${genOf('restock_auto_events')} WHERE merge_gen IS NOT NULL AND import_source=''`);
   }
+  // C6.3 延伸：批次販售狀態的操作紀錄與「本次操作」邊界（restock_batch_ops、batch_op_uuid、notify_mode、op_collecting 唯一索引）
+  require('./restockBatchOps').migrate(raw);
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -185,7 +187,7 @@ function getConfig(db, storeId) {
     enabled, window_seconds: WINDOW_MS / 1000, label: '同一位顧客的補貨通知合併發送（等候約 60 秒）',
     effective: enabled && ineffective.length === 0, ineffective_reasons: enabled ? ineffective : [],
     auto_enabled: !!ac.enabled, send_enabled: !!ac.send_enabled, config_complete: !!ac.config_complete,
-    collecting_groups: cnt(['collecting', 'due']), retrying_groups: cnt(['retry_wait']), attention_groups: cnt(['unknown', 'held', 'paused']),
+    collecting_groups: cnt(['collecting', 'op_collecting', 'due']), retrying_groups: cnt(['retry_wait']), attention_groups: cnt(['unknown', 'held', 'paused']),
     rules: {
       scope: '只合併「恢復販售自動補貨通知」在開啟後新產生的事件；手動「預覽 → 確認發送」不合併、不延遲',
       group: '同一位顧客、同一店、同一個實際供應日期與取餐方式、同一設定世代的商品合併成一則；不同日期或取餐方式分開發送',
@@ -218,12 +220,13 @@ function setEnabled(db, storeId, enabled, actor) {
 // 尚未首次嘗試的群組（collecting／due）作廢並釋放名額；重試等待中的群組（曾交給 LINE）暫停保留證據；
 // 合併事件尚未入組者取消（不改走逐商品）。
 function invalidatePendingRaw(raw, storeId, reason) {
-  const groups = rawAll(raw, "SELECT group_uuid FROM restock_merge_groups WHERE store_id=? AND status IN ('collecting','due') AND import_source=''", [storeId]);
+  // C6.3 延伸：本次操作專屬群組（op_collecting）同樣作廢（本批次合併也受合併開關／世代約束，不改走逐商品）
+  const groups = rawAll(raw, "SELECT group_uuid FROM restock_merge_groups WHERE store_id=? AND status IN ('collecting','op_collecting','due') AND import_source=''", [storeId]);
   for (const g of groups) cancelUnattemptedRaw(raw, g.group_uuid, reason);
   const p = rawRun(raw, `UPDATE restock_merge_groups SET status='paused', pause_reason=?, next_attempt_ms=NULL, updated_at=?
                          WHERE store_id=? AND status='retry_wait' AND taken_over_by='' AND import_source=''`, [reason, nowStr(), storeId]);
   if (p) syncDeliveriesFromPausedRaw(raw, storeId);
-  const ev = rawRun(raw, "UPDATE restock_auto_events SET status='cancelled', reason=?, completed_at=datetime('now') WHERE store_id=? AND status='merge_queued'", [reason, storeId]);
+  const ev = rawRun(raw, "UPDATE restock_auto_events SET status='cancelled', reason=?, completed_at=datetime('now') WHERE store_id=? AND status IN ('merge_queued','op_merge_queued')", [reason, storeId]);
   return { invalidated: groups.length, paused: p, events: ev };
 }
 // C6.3 R1：發送總開關真正變更時（由 restockNotify.applySendSwitchChangeRaw 在同一交易內呼叫；世代已遞增）。
@@ -233,12 +236,13 @@ function invalidatePendingRaw(raw, storeId, reason) {
 //   入組中（merge_processing）的事件不在此改狀態：其世代已過期，入組時一律略過（含重啟後恢復排隊者）。
 function onSendSwitchChangedRaw(raw, storeId, enabled) {
   if (enabled) return { invalidated: 0, paused: 0, events: 0 };
-  const groups = rawAll(raw, "SELECT group_uuid FROM restock_merge_groups WHERE store_id=? AND status IN ('collecting','due') AND import_source=''", [storeId]);
+  const groups = rawAll(raw, "SELECT group_uuid FROM restock_merge_groups WHERE store_id=? AND status IN ('collecting','op_collecting','due') AND import_source=''", [storeId]);
   for (const g of groups) cancelUnattemptedRaw(raw, g.group_uuid, 'send_disabled');
   const p = rawRun(raw, `UPDATE restock_merge_groups SET status='paused', pause_reason='send_disabled', next_attempt_ms=NULL, updated_at=?
                          WHERE store_id=? AND status='retry_wait' AND import_source=''`, [nowStr(), storeId]);
   if (p) syncDeliveriesFromPausedRaw(raw, storeId);
-  const ev = rawRun(raw, "UPDATE restock_auto_events SET status='cancelled', reason='send_disabled', completed_at=datetime('now') WHERE store_id=? AND status='merge_queued'", [storeId]);
+  // C6.3 延伸：本批次合併與本批次逐品的待處理事件同樣取消（逐品已建立的自動批次由逐筆送出前的世代核對處理）
+  const ev = rawRun(raw, "UPDATE restock_auto_events SET status='cancelled', reason='send_disabled', completed_at=datetime('now') WHERE store_id=? AND status IN ('merge_queued','op_merge_queued','op_queued')", [storeId]);
   return { invalidated: groups.length, paused: p, events: ev };
 }
 function syncDeliveriesFromPausedRaw(raw, storeId) {
@@ -250,14 +254,14 @@ function syncDeliveriesFromPausedRaw(raw, storeId) {
 // 未嘗試群組作廢：成員對應列 cancelled＋釋放名額（attempt_count=0 才會被改；曾嘗試者不在此函式處理範圍）
 function cancelUnattemptedRaw(raw, groupUuid, reason) {
   const g = rawGet(raw, 'SELECT * FROM restock_merge_groups WHERE group_uuid=?', [groupUuid]);
-  if (!g || !['collecting', 'due'].includes(g.status) || Number(g.attempt_count) > 0) return false;
+  if (!g || !['collecting', 'op_collecting', 'due'].includes(g.status) || Number(g.attempt_count) > 0) return false;
   const mem = rawAll(raw, "SELECT * FROM restock_merge_members WHERE group_uuid=? AND status='active'", [groupUuid]);
   for (const m of mem) {
     rawRun(raw, `UPDATE restock_notify_deliveries SET status='cancelled', exclusion_reason=?, claim=NULL, updated_at=datetime('now')
                  WHERE delivery_uuid=? AND attempt_count=0 AND status IN ('pending','held')`, [reason, m.delivery_uuid]);
     rawRun(raw, "UPDATE restock_merge_members SET status='removed', exclusion_reason=?, removed_at=? WHERE id=? AND status='active'", [reason, nowStr(), m.id]);
   }
-  rawRun(raw, "UPDATE restock_merge_groups SET status='cancelled', reason=?, completed_at=?, updated_at=? WHERE group_uuid=? AND status IN ('collecting','due')", [reason, nowStr(), nowStr(), groupUuid]);
+  rawRun(raw, "UPDATE restock_merge_groups SET status='cancelled', reason=?, completed_at=?, updated_at=? WHERE group_uuid=? AND status IN ('collecting','op_collecting','due')", [reason, nowStr(), nowStr(), groupUuid]);
   return true;
 }
 
@@ -316,6 +320,9 @@ function ingestEvent(db, storeId, ev) {
 }
 function ingestMode(db, storeId, ev, mode, date, noticeKind) {
   const pid = Number(ev.product_id);
+  // C6.3 延伸：本批次合併只入組到本次操作專屬群組（op_collecting，鍵含 batch_op_uuid）；一般事件只入組到一般群組（collecting、沒有操作識別）
+  const opUuid = ev.notify_mode === 'batch_merge' && ev.batch_op_uuid ? String(ev.batch_op_uuid) : null;
+  const collectSt = opUuid ? 'op_collecting' : 'collecting';
   const exclusions = {}; let joined = 0, excluded = 0; const groups = [];
   const bump = (k) => { exclusions[k] = (exclusions[k] || 0) + 1; excluded++; };
   db.runDurableTransaction(() => {
@@ -336,9 +343,12 @@ function ingestMode(db, storeId, ev, mode, date, noticeKind) {
       if (toBuyOf(db, storeId, req) <= 0) { bump('ordering_in_progress'); continue; }
       const now = Date.now();
       // 收集中的群組：到期（now >= due_at）→ 先關閉，再建立下一波（恰好到期的事件不塞回已到期群組）
-      let g = rawGet(raw, `SELECT * FROM restock_merge_groups WHERE store_id=? AND line_user_id=? AND supply_date=? AND fulfillment_mode=? AND merge_gen=? AND auto_epoch=? AND status='collecting'`,
-        [storeId, req.line_user_id, date, mode, gen, autoEpoch]);
-      if (g && now >= Number(g.due_at_ms)) { rawRun(raw, "UPDATE restock_merge_groups SET status='due', updated_at=? WHERE id=? AND status='collecting'", [nowStr(), g.id]); g = null; }
+      let g = opUuid
+        ? rawGet(raw, `SELECT * FROM restock_merge_groups WHERE store_id=? AND batch_op_uuid=? AND line_user_id=? AND supply_date=? AND fulfillment_mode=? AND merge_gen=? AND auto_epoch=? AND status='op_collecting'`,
+          [storeId, opUuid, req.line_user_id, date, mode, gen, autoEpoch])
+        : rawGet(raw, `SELECT * FROM restock_merge_groups WHERE store_id=? AND line_user_id=? AND supply_date=? AND fulfillment_mode=? AND merge_gen=? AND auto_epoch=? AND status='collecting' AND batch_op_uuid IS NULL`,
+          [storeId, req.line_user_id, date, mode, gen, autoEpoch]);
+      if (g && now >= Number(g.due_at_ms)) { rawRun(raw, "UPDATE restock_merge_groups SET status='due', updated_at=? WHERE id=? AND status=?", [nowStr(), g.id, collectSt]); g = null; }
       // C6.3 R1：收集中的群組屬於較舊的總開關世代 → 作廢（釋放未嘗試名額），新事件另開群組，不併入舊工作
       if (g && (g.send_gen == null || Number(g.send_gen) !== sendGen)) { cancelUnattemptedRaw(raw, g.group_uuid, g.send_gen == null ? 'send_gen_unproven' : 'send_gen_stale'); g = null; }
       // 同一群組已有此登記週期（重複事件）→ 只納入一次
@@ -356,8 +366,8 @@ function ingestMode(db, storeId, ev, mode, date, noticeKind) {
       if (!g) {
         const gu = crypto.randomUUID();
         raw.run(`INSERT INTO restock_merge_groups (group_uuid, public_id, store_id, line_user_id, supply_date, fulfillment_mode, merge_gen, auto_epoch,
-                   window_start_ms, due_at_ms, status, max_attempts, created_at, updated_at, send_gen) VALUES (?,?,?,?,?,?,?,?,?,?,'collecting',?,?,?,?)`,
-        [gu, crypto.randomUUID(), storeId, req.line_user_id, date, mode, gen, autoEpoch, now, now + WINDOW_MS, RN()._internal.maxAttempts(), nowStr(), nowStr(), sendGen]);
+                   window_start_ms, due_at_ms, status, max_attempts, created_at, updated_at, send_gen, batch_op_uuid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [gu, crypto.randomUUID(), storeId, req.line_user_id, date, mode, gen, autoEpoch, now, now + WINDOW_MS, collectSt, RN()._internal.maxAttempts(), nowStr(), nowStr(), sendGen, opUuid]);
         g = rawGet(raw, 'SELECT * FROM restock_merge_groups WHERE group_uuid=?', [gu]);
       }
       raw.run(`INSERT INTO restock_notify_batches (batch_uuid, store_id, product_id, product_uuid, product_name_snapshot, fulfillment_mode, supply_date, notice_kind,
@@ -481,7 +491,7 @@ function schedule(db, storeId) {
   if (_timers.has(storeId)) { clearTimeout(_timers.get(storeId)); _timers.delete(storeId); }
   let next = null;
   try {
-    const r = db.get(`SELECT MIN(t) AS t FROM (SELECT due_at_ms AS t FROM restock_merge_groups WHERE store_id=? AND status='collecting' AND import_source=''
+    const r = db.get(`SELECT MIN(t) AS t FROM (SELECT due_at_ms AS t FROM restock_merge_groups WHERE store_id=? AND status IN ('collecting','op_collecting') AND import_source=''
                       UNION ALL SELECT next_attempt_ms AS t FROM restock_merge_groups WHERE store_id=? AND status='retry_wait' AND import_source='' AND next_attempt_ms IS NOT NULL
                       UNION ALL SELECT 0 AS t FROM restock_merge_groups WHERE store_id=? AND status='due' AND import_source='')`, [storeId, storeId, storeId]);
     next = r && r.t != null ? Number(r.t) : null;
@@ -498,7 +508,7 @@ async function processStore(db, storeId) {
     const now = Date.now();
     // 到期關閉（以伺服器 durable 截止時間判斷，不重算、不延後）
     db.runDurableTransaction(() => {
-      rawRun(db._db, "UPDATE restock_merge_groups SET status='due', updated_at=? WHERE store_id=? AND status='collecting' AND due_at_ms <= ? AND import_source=''", [nowStr(), storeId, now]);
+      rawRun(db._db, "UPDATE restock_merge_groups SET status='due', updated_at=? WHERE store_id=? AND status IN ('collecting','op_collecting') AND due_at_ms <= ? AND import_source=''", [nowStr(), storeId, now]);
     });
     const g = db.get(`SELECT * FROM restock_merge_groups WHERE store_id=? AND import_source='' AND (status='due' OR (status='retry_wait' AND next_attempt_ms IS NOT NULL AND next_attempt_ms <= ?))
                       ORDER BY CASE status WHEN 'due' THEN 0 ELSE 1 END, id ASC LIMIT 1`, [storeId, now]);
@@ -658,16 +668,18 @@ function recoverInterruptedOnBoot(raw) {
   for (const g of groups) markAttemptedRaw(raw, g, 'unknown', { code: 'interrupted' });
   // 舊版程式（回退期間）重啟時已把對應列 sending→unknown；群組在此同步為 unknown（不視為未送出、不換 key）
   rawRun(raw, "UPDATE restock_auto_events SET status='merge_queued' WHERE status='merge_processing' AND import_source=''");
+  // C6.3 延伸：本批次合併事件入組中斷 → 回到 op_merge_queued（仍只入組到本次操作專屬群組）
+  rawRun(raw, "UPDATE restock_auto_events SET status='op_merge_queued' WHERE status='op_merge_processing' AND import_source=''");
   return { interrupted: groups.length };
 }
 function bootRecover(db) {
-  const stores = db.all(`SELECT DISTINCT store_id FROM restock_merge_groups WHERE import_source='' AND status IN ('collecting','due','retry_wait')
-                         UNION SELECT DISTINCT store_id FROM restock_auto_events WHERE status='merge_queued'`);
+  const stores = db.all(`SELECT DISTINCT store_id FROM restock_merge_groups WHERE import_source='' AND status IN ('collecting','op_collecting','due','retry_wait')
+                         UNION SELECT DISTINCT store_id FROM restock_auto_events WHERE status IN ('merge_queued','op_merge_queued')`);
   for (const s of stores) kick(db, s.store_id);
   return { stores: stores.map((s) => s.store_id) };
 }
 function sweep(db) {
-  const stores = db.all(`SELECT DISTINCT store_id FROM restock_merge_groups WHERE import_source='' AND (status='due' OR (status='collecting' AND due_at_ms <= ?) OR (status='retry_wait' AND next_attempt_ms <= ?))`, [Date.now(), Date.now()]);
+  const stores = db.all(`SELECT DISTINCT store_id FROM restock_merge_groups WHERE import_source='' AND (status='due' OR (status IN ('collecting','op_collecting') AND due_at_ms <= ?) OR (status='retry_wait' AND next_attempt_ms <= ?))`, [Date.now(), Date.now()]);
   for (const s of stores) kick(db, s.store_id);
   return stores.length;
 }
@@ -720,7 +732,7 @@ function cancelGroup(db, storeId, groupUuid, actor) {
   db.runDurableTransaction(() => {
     const raw = db._db;
     const g = rawGet(raw, 'SELECT * FROM restock_merge_groups WHERE id=?', [g0.id]);
-    if (['collecting', 'due'].includes(g.status) && Number(g.attempt_count) === 0) { ok = cancelUnattemptedRaw(raw, g.group_uuid, 'staff_cancelled'); return; }
+    if (['collecting', 'op_collecting', 'due'].includes(g.status) && Number(g.attempt_count) === 0) { ok = cancelUnattemptedRaw(raw, g.group_uuid, 'staff_cancelled'); return; }
     if (['retry_wait', 'unknown', 'held', 'paused'].includes(g.status)) {
       // 曾交給 LINE：保留名額與證據（可能已受理）；不換 key、不改走單品
       const frozen = JSON.parse(g.frozen_members_json || '[]');
@@ -742,7 +754,7 @@ function maskUid(uid) { const s = String(uid || ''); if (s.length <= 8) return s
 function groupOut(db, g) {
   const mem = db.all('SELECT m.*, d.status AS delivery_status, d.exclusion_reason AS delivery_reason FROM restock_merge_members m LEFT JOIN restock_notify_deliveries d ON d.delivery_uuid=m.delivery_uuid WHERE m.group_uuid=? ORDER BY m.id', [g.group_uuid]);
   return {
-    kind: 'merged', group_uuid: g.group_uuid, member: maskUid(g.line_user_id), supply_date: g.supply_date, fulfillment_mode: g.fulfillment_mode,
+    kind: 'merged', group_uuid: g.group_uuid, member: maskUid(g.line_user_id), batch_op_uuid: g.batch_op_uuid || null, supply_date: g.supply_date, fulfillment_mode: g.fulfillment_mode,
     status: g.status, reason: g.reason || '', pause_reason: g.pause_reason || '',
     // 時間一律以資料庫既有的 UTC 'YYYY-MM-DD HH:MM:SS' 格式回傳（後台 fmtDemandTime 轉台北時間）；另附毫秒值供精確比對
     window: { start: utcStr(Number(g.window_start_ms)), due: utcStr(Number(g.due_at_ms)), start_ms: Number(g.window_start_ms), due_ms: Number(g.due_at_ms), seconds: WINDOW_MS / 1000 },
@@ -892,15 +904,15 @@ function prepareRollback(db, storeId, opts = {}) {
     const raw = db._db;
     const scope = storeId ? ' AND store_id=?' : '';
     const sp = storeId ? [storeId] : [];
-    const un = rawAll(raw, `SELECT group_uuid, store_id FROM restock_merge_groups WHERE status IN ('collecting','due') AND attempt_count=0 AND import_source=''${scope}`, sp);
+    const un = rawAll(raw, `SELECT group_uuid, store_id FROM restock_merge_groups WHERE status IN ('collecting','op_collecting','due') AND attempt_count=0 AND import_source=''${scope}`, sp);
     const rw = rawAll(raw, `SELECT * FROM restock_merge_groups WHERE status='retry_wait' AND import_source=''${scope}`, sp);
-    const ev = rawGet(raw, `SELECT COUNT(*) AS c FROM restock_auto_events WHERE status IN ('merge_queued','merge_processing')${scope}`, sp);
+    const ev = rawGet(raw, `SELECT COUNT(*) AS c FROM restock_auto_events WHERE status IN ('merge_queued','merge_processing','op_merge_queued','op_merge_processing','op_queued','op_processing')${scope}`, sp);
     plan.unattempted_groups = un.length; plan.retry_wait_groups = rw.length; plan.merge_events = Number(ev && ev.c) || 0;
     plan.stores = [...new Set([...un, ...rw].map((g) => g.store_id))];
     if (dry) return;
     for (const g of un) cancelUnattemptedRaw(raw, g.group_uuid, 'rollback_prepare');
     for (const g of rw) markAttemptedRaw(raw, g, 'unknown', { code: 'rollback_prepare' });
-    rawRun(raw, `UPDATE restock_auto_events SET status='cancelled', reason='rollback_prepare', completed_at=datetime('now') WHERE status IN ('merge_queued','merge_processing')${scope}`, sp);
+    rawRun(raw, `UPDATE restock_auto_events SET status='cancelled', reason='rollback_prepare', completed_at=datetime('now') WHERE status IN ('merge_queued','merge_processing','op_merge_queued','op_merge_processing','op_queued','op_processing')${scope}`, sp);
   };
   if (dry) work(); else db.runDurableTransaction(work);
   return { dry_run: dry, ...plan };
@@ -912,4 +924,5 @@ module.exports = {
   ingestEvent, eventStaleReason, buildMessage, buildMergeLink, memberReason, groupStaleReason,
   kick, waitIdle, schedule, processStore, sendGroup, applyGroupResult, recoverInterruptedOnBoot, bootRecover, sweep,
   resumeGroup, cancelGroup, listGroups, groupDetail, resolveForMember, recordOpen, summary, prepareRollback,
+  _cancelUnattemptedRaw: cancelUnattemptedRaw, // C6.3 延伸：回退到 R1 前處理工具使用
 };

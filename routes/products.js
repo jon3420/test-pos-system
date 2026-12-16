@@ -225,6 +225,29 @@ router.post('/reset-sold-out-today', requireFeature('line_order'), (req, res) =>
 });
 
 // ══════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.3 延伸：今日販售管理「批次販售狀態」與「本次通知方式」（固定路徑，在 /:id 之前）
+//   預覽（只讀）→ 確認（一次請求、一個 durable 交易）→ 操作明細（事件處理結果與排除原因）。店別一律取後端驗證身分 req.storeId。
+// ══════════════════════════════════════════════════════════
+function _batchOpErr(res, e) {
+  const BO = require('../utils/restockBatchOps');
+  if (e instanceof BO.BatchOpError) return res.status(e.status).json({ success: false, code: e.code, message: e.message, ...(e.extra || {}) });
+  console.warn('[batchOps]', e && e.message);
+  return res.status(500).json({ success: false, code: 'INTERNAL', message: '批次套用失敗，整批未套用' });
+}
+router.post('/batch-sale-status/preview', requireFeature('line_order'), (req, res) => {
+  try { res.json({ success: true, data: require('../utils/restockBatchOps').preview(getDb(), req.storeId, req.body || {}) }); }
+  catch (e) { _batchOpErr(res, e); }
+});
+router.post('/batch-sale-status', requireFeature('line_order'), (req, res) => {
+  try { res.json({ success: true, data: require('../utils/restockBatchOps').apply(getDb(), req.storeId, req.body || {}, _c6Actor(req)) }); }
+  catch (e) { _batchOpErr(res, e); }
+});
+router.get('/batch-sale-status/:op', requireFeature('line_order'), (req, res) => {
+  try { res.json({ success: true, data: require('../utils/restockBatchOps').detail(getDb(), req.storeId, req.params.op) }); }
+  catch (e) { _batchOpErr(res, e); }
+});
+
+// ══════════════════════════════════════════════════════════
 // ★ 動態路徑 (dynamic routes /:id) — 必須全部在固定路徑之後
 // ══════════════════════════════════════════════════════════
 

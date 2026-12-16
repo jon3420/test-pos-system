@@ -10693,6 +10693,7 @@ async function loadLineProductsPage() {
     if (!json.success) throw new Error(json.message || '載入失敗');
     _lpmProducts = json.data || [];
     lpmRenderActiveTab();
+    lpmBssRefreshCfg(); // C6.3 延伸：依目前店別設定標示可用的通知方式（不阻擋商品清單）
   } catch(e) {
     const msg = `載入失敗：${escHtml(e.message)}`;
     tbody.innerHTML = _lpmStateRow(LPM_MAIN_COLS, msg, '#ef4444');
@@ -11316,7 +11317,8 @@ function _pdApplyDetail(d, err) {
 
 // ── R54.4／MBV2-HF1-C4：LINE 補貨通知（店家手動：選商品 → 選取餐方式與日期 → 伺服器計算名單 → 預覽 → 確認發送）──
 // 名單只由伺服器計算；發送使用伺服器保存的預覽批次。狀態「LINE 已受理」不代表顧客已收到或已讀。
-const _PD_CONSENT_LABEL = { granted: '已同意', revoked: '已撤回', reconfirm_required: '需重新確認', expired: '週期已結束', none: '—' };
+// C6.3 延伸：none（本週期沒有任何同意紀錄：登記時未勾選、通知當時不可用、或既有登記從未訂閱）明確顯示「未訂閱」，不再只顯示破折號；值一律來自後端 notify_consent
+const _PD_CONSENT_LABEL = { granted: '已同意', revoked: '已撤回', reconfirm_required: '需重新確認', expired: '週期已結束', none: '未訂閱' };
 const _RN_EXCL_LABEL = {
   already_notified: '本週期已通知（LINE 已受理）', possibly_notified: '本週期已有送出紀錄（結果待確認），不再以其他 key 發送', in_other_batch: '已在其他批次處理', no_consent: '未同意通知', consent_revoked: '已撤回同意',
   consent_reconfirm_required: '同意需重新確認（匯入／舊版）', expired: '登記已過期', cancelled: '登記已取消', not_active: '登記非有效',
@@ -11326,7 +11328,7 @@ const _RN_EXCL_LABEL = {
 };
 const _RN_BATCH_STATUS = { previewed: '已預覽（尚未發送）', sending: '發送中', paused: '已暫停（待店家續送）', completed: '已完成', cancelled: '已取消', expired: '預覽已逾時' };
 const _RN_DEL_STATUS = { pending: '待發送', sending: '發送中', retry_wait: '待重試', held: '暫停（未受理）', accepted: 'LINE 已受理', unknown: '結果待確認', failed: '失敗', blocked: '發送前已擋下', excluded: '排除', cancelled: '已取消' };
-const _RN_PAUSE = { auto_disabled: '自動通知已關閉（未送出項目已暫停；可由店家明確續送接手）', auto_epoch_stale: '自動通知曾關閉後重新開啟，舊批次不再自動發送（未送出項目已暫停並釋放名額；可由店家明確續送接手）', auto_product_not_participating: '商品已退出自動通知，舊批次不再自動發送（未送出項目已暫停；可由店家明確續送接手）', auto_product_version_stale: '商品曾退出後重新加入自動通知，舊批次不再自動發送（未送出項目已暫停；可由店家明確續送接手）', auto_version_unproven: '無法確認此自動批次的版本（升級前資料），不自動續送；請確認後由店家明確續送', auto_event_mismatch: '自動批次與觸發事件不一致，已停止自動發送', auto_imported: '由備份匯入，須確認後續送', preview_expired: '預覽已逾時，未發送（不會自動重建預覽）', legacy_unverified: '升級前留下的未確認預覽，無法確認版本，已停止（不會自動發送）', server_restart: '服務曾重新啟動，請確認後續送', retry_pending: '尚有待重試項目', auth_error: 'LINE 權杖錯誤', monthly_limit: 'LINE 訊息額度已用完', not_configured: 'LINE 權杖未設定', send_disabled: '通知發送已關閉', config_incomplete: '必要設定不完整', imported: '由備份匯入，須確認後續送', worker_error: '執行錯誤', link_mismatch: '連結或店別設定與目前不符，已停止：未送出項目已作廢，請重新預覽；已送出或結果不明者保留紀錄、不補送' };
+const _RN_PAUSE = { auto_disabled: '自動通知已關閉（未送出項目已暫停；可由店家明確續送接手）', auto_epoch_stale: '自動通知曾關閉後重新開啟，舊批次不再自動發送（未送出項目已暫停並釋放名額；可由店家明確續送接手）', auto_product_not_participating: '商品已退出自動通知，舊批次不再自動發送（未送出項目已暫停；可由店家明確續送接手）', auto_product_version_stale: '商品曾退出後重新加入自動通知，舊批次不再自動發送（未送出項目已暫停；可由店家明確續送接手）', auto_version_unproven: '無法確認此自動批次的版本（升級前資料），不自動續送；請確認後由店家明確續送', auto_event_mismatch: '自動批次與觸發事件不一致，已停止自動發送', auto_imported: '由備份匯入，須確認後續送', preview_expired: '預覽已逾時，未發送（不會自動重建預覽）', legacy_unverified: '升級前留下的未確認預覽，無法確認版本，已停止（不會自動發送）', server_restart: '服務曾重新啟動，請確認後續送', retry_pending: '尚有待重試項目', auth_error: 'LINE 權杖錯誤', monthly_limit: 'LINE 訊息額度已用完', not_configured: 'LINE 權杖未設定', send_disabled: '通知發送已關閉', config_incomplete: '必要設定不完整', imported: '由備份匯入，須確認後續送', worker_error: '執行錯誤', send_gen_stale: '「補貨通知發送」總開關曾關閉後重新開啟，本批次逐品不再自動發送（曾交給 LINE 者保留 key 與紀錄；需店家再明確續送）', send_gen_unproven: '無法確認此本批次逐品工作的發送授權（例如升級前或其他版本期間被續送），不自動發送；請確認後由店家明確續送', link_mismatch: '連結或店別設定與目前不符，已停止：未送出項目已作廢，請重新預覽；已送出或結果不明者保留紀錄、不補送' };
 function _rnTodayTaipei() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 // ── R54.4／MBV2-HF1-C6：恢復販售自動補貨通知（後台）──
 const _RA_REASON = {
@@ -11341,14 +11343,15 @@ const _RA_REASON = {
   legacy_unverified: '升級前資料無法確認版本', no_eligible_recipient_at_confirm: '確認時已沒有合格登記（0 則）',
 };
 const _RA_STATUS = { queued: '排隊中', processing: '處理中', completed: '已建立通知批次', skipped: '未發送', cancelled: '已取消', failed: '處理失敗', needs_review: '待店家確認（未自動發送）',
-  merge_queued: '排隊中（合併）', merge_processing: '入組中（合併）' }; // C6.3
+  merge_queued: '排隊中（合併）', merge_processing: '入組中（合併）', // C6.3
+  op_queued: '排隊中（本批次逐品）', op_processing: '處理中（本批次逐品）', op_merge_queued: '排隊中（本批次合併）', op_merge_processing: '入組中（本批次合併）' }; // C6.3 延伸
 // ── R54.4／MBV2-HF1-C6.3：合併通知 ──
 Object.assign(_RA_REASON, {
   merge_disabled: '合併開關已關閉（尚未送出的合併通知作廢，不改成逐商品補發）', merge_gen_stale: '合併設定已變更（舊的合併工作不再發送）', send_gen_stale: '「補貨通知發送」總開關曾關閉後重新開啟（舊的合併工作不再發送；曾交給 LINE 者保留紀錄，可由店家明確續送）', send_gen_unproven: '建立於舊版程式執行期間，無法確認期間「補貨通知發送」總開關未曾切換（不自動發送；曾交給 LINE 者保留紀錄，可由店家明確續送）', group_stale: '截止後超過 12 小時未處理，不再發送',
   no_eligible_member: '送出前已沒有合格商品（不呼叫 LINE）', ordering_in_progress: '本週期份數已在訂購中', staff_cancelled: '店家取消', staff_cancelled_after_attempt: '店家取消（曾交給 LINE，保留紀錄）',
   rollback_prepare: '回退前安全處理', imported: '由備份匯入（只保留歷史）', duplicate_in_group: '同一群組已有此登記', in_other_batch: '已在其他通知處理',
 });
-const _RM_STATUS = { collecting: '收集中（等候約 60 秒）', due: '已到期、待送出', sending: '送出中', retry_wait: '待重試（同一則、同一把 key）', accepted: 'LINE 已受理', failed: '失敗',
+const _RM_STATUS = { collecting: '收集中（等候約 60 秒）', op_collecting: '收集中（本批次專屬，等候約 60 秒）', due: '已到期、待送出', sending: '送出中', retry_wait: '待重試（同一則、同一把 key）', accepted: 'LINE 已受理', failed: '失敗',
   unknown: '結果待確認（可能已送出）', held: '暫停（未受理）', paused: '暫停（內容或設定已改變）', cancelled: '已取消', empty: '未發送（沒有合格商品）' };
 function _rmReason(r) {
   const s = String(r || ''); if (!s) return '';
@@ -11905,6 +11908,7 @@ function renderLpmTable(products) {
   if (!tbody) return;
   document.getElementById('lpm-check-all').checked = false;
   document.getElementById('lpm-selected-count').textContent = '（未選取商品）';
+  { const b = document.getElementById('lpm-bss-count'); if (b) b.textContent = '（未選取商品）'; } // C6.3 延伸
   if (!products.length) {
     tbody.innerHTML = _lpmStateRow(LPM_MAIN_COLS, '尚無商品');
     return;
@@ -12027,6 +12031,9 @@ function lpmUpdateCount() {
   const sel = document.querySelectorAll('.lpm-chk:checked').length;
   const el  = document.getElementById('lpm-selected-count');
   if (el) el.textContent = sel ? `（已選取 ${sel} 個商品）` : '（未選取商品）';
+  // C6.3 延伸：批次販售狀態區塊顯示本次選取數量（同一組勾選框）
+  const b = document.getElementById('lpm-bss-count');
+  if (b) b.textContent = sel ? `（本次選取 ${sel} 項）` : '（未選取商品）';
 }
 
 function lpmGetSelected() {
@@ -18713,3 +18720,228 @@ async function executeMigrationImport() {
   PPA.salesRefreshSessions = ppaSalesRefreshSelectorsAsync;
 
 })();
+
+
+// ══════════════════════════════════════════════════════════════════════
+// R54.4／MBV2-HF1-C6.3 延伸：今日販售管理「批次販售狀態」＋「本次通知方式」
+//   - 勾選沿用商品列 .lpm-chk（只取目前畫面上已勾選者；重新整理／換分頁時表格重畫即清空勾選，不保留看不到的舊選取）。
+//   - 開啟確認視窗時固定：商品 ID 清單、店別、狀態、通知方式與 op_key；先呼叫預覽取得每項商品的相關欄位指紋，按「確認套用」才一次送出。
+//   - 舊回應（關閉／重開視窗、換店、重新載入）只丟棄畫面更新，不顯示成功提示、不清除新的勾選；已送出的請求可能已在伺服器完成，
+//     因此重新開啟後以同一 op_key 重送只會取回第一次結果，不會重做。
+// ══════════════════════════════════════════════════════════════════════
+const _BSS_STATUS_LABEL = { available: '正常販售', sold_out_today: '今日完售', paused: '暫停販售', sold_out_indefinitely: '長期下架' };
+const _BSS_MODE_LABEL = { inherit: '沿用現有設定', batch_merge: '本批次合併通知', per_item: '本批次逐品通知' };
+const _BSS_MODE_DESC = {
+  inherit: '依目前全店設定處理：合併開啟時，約 60 秒內的自動通知可能與其他操作的商品合併；關閉時逐商品發送。',
+  batch_merge: '只合併這次勾選、且實際恢復可訂並參與自動通知的商品；不與其他操作或一般自動通知混在一起（約 60 秒後送出）。',
+  per_item: '這次符合條件的商品各自發送，不進入約 60 秒的合併等待。',
+};
+const _BSS_REASON = {
+  not_restore_status: '設為非「正常販售」，不發恢復通知', unchanged: '狀態未變更（不補發）', not_participating: '商品未參與自動通知',
+  not_orderable_after_change: '變更後仍不可訂購，或可訂日期沒有提早（沒有恢復事件）', send_disabled: '「補貨通知發送」總開關關閉', config_incomplete: '必要設定不完整',
+  auto_disabled: '「恢復販售時自動發送補貨通知」未開啟', merge_disabled: '合併開關未開啟（本批次合併不可用，未改成逐品）', candidate: '可能建立通知（送出前仍重新核對）',
+};
+const _bssReason = (r) => _BSS_REASON[r] || (typeof _rmReason === 'function' ? _rmReason(r) : r) || r;
+let _bssGen = 0;            // 視窗世代：開啟、關閉、重新載入都會改變；舊回應比對不符即丟棄
+let _bssCfg = null;         // 目前店別的合併／自動／總開關（只用於標示可用選項；後端仍以當下規則判定）
+let _bssCfgSeq = 0;
+let _bssCtx = null;         // 目前視窗固定的操作內容
+function _bssStoreId() { return (window.currentStore && window.currentStore.store_id) || ''; }
+function _bssNewKey() {
+  try { if (window.crypto && crypto.randomUUID) return 'bss_' + crypto.randomUUID().replace(/-/g, ''); } catch (e) {}
+  let k = 'bss_'; for (let i = 0; i < 32; i++) k += Math.floor(Math.random() * 16).toString(16); return k;
+}
+async function lpmBssRefreshCfg() {
+  const seq = ++_bssCfgSeq; const store = _bssStoreId();
+  try {
+    const res = await apiFetch('/api/product-demand-admin/restock/auto/merge');
+    const json = res && typeof res.json === 'function' ? await res.json() : null;
+    if (seq !== _bssCfgSeq || store !== _bssStoreId()) return; // 舊回應
+    _bssCfg = json && json.success ? json.data : null;
+  } catch (e) { if (seq === _bssCfgSeq) _bssCfg = null; }
+  _bssApplyCfg();
+}
+function _bssApplyCfg() {
+  const r = document.querySelector('input[name="lpm-bss-mode"][value="batch_merge"]');
+  const l = document.getElementById('lpm-bss-mode-merge-l');
+  const hint = document.getElementById('lpm-bss-hint');
+  const mergeOn = !!(_bssCfg && _bssCfg.enabled);
+  if (r) {
+    r.disabled = !mergeOn;
+    if (!mergeOn && r.checked) { r.checked = false; const inh = document.querySelector('input[name="lpm-bss-mode"][value="inherit"]'); if (inh) inh.checked = true; }
+  }
+  if (l) { l.style.opacity = mergeOn ? '1' : '.45'; l.title = mergeOn ? '只合併這次勾選且實際恢復可訂的商品' : '請先在「補貨登記」開啟「同一位顧客的補貨通知合併發送」'; }
+  if (hint) {
+    const notes = ['只變更勾選商品的販售狀態；未勾選商品不受影響。通知方式只屬於這一次操作，不會改變全店設定或商品是否參與自動通知。'];
+    if (!mergeOn) notes.push('「本批次合併通知」需先開啟全店的合併發送開關。');
+    if (_bssCfg && !_bssCfg.auto_enabled) notes.push('目前未開啟「恢復販售時自動發送補貨通知」：只會變更狀態，不會排定通知。');
+    else if (_bssCfg && !_bssCfg.send_enabled) notes.push('目前「補貨通知發送」總開關關閉：只會變更狀態，不會排定通知。');
+    hint.textContent = notes.join(' ');
+  }
+}
+function _bssModal() {
+  let m = document.getElementById('lpm-bss-modal');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'lpm-bss-modal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;z-index:9000;overflow:auto;padding:24px 10px';
+  m.innerHTML = '<div id="lpm-bss-box" role="dialog" aria-modal="true" aria-labelledby="lpm-bss-title" style="background:var(--bg-card,#1e293b);color:var(--text-primary,#f1f5f9);border:1px solid var(--border,#334155);border-radius:12px;max-width:640px;width:100%;padding:16px 18px;box-sizing:border-box"></div>';
+  document.body.appendChild(m);
+  return m;
+}
+function lpmBssClose() {
+  _bssGen++; _bssCtx = null;
+  const m = document.getElementById('lpm-bss-modal'); if (m) m.style.display = 'none';
+}
+function _bssRender(html) { const m = _bssModal(); m.style.display = 'flex'; document.getElementById('lpm-bss-box').innerHTML = html; }
+function _bssCurrent(gen, store) { return gen === _bssGen && store === _bssStoreId() && !!_bssCtx; }
+async function _bssJson(res) {
+  if (res && typeof res.json === 'function') { const j = await res.json().catch(() => null); return { status: res.status, json: j }; }
+  if (res && res.body) return { status: res.status || 0, json: res.body };
+  return { status: (res && res.status) || 0, json: null };
+}
+async function lpmBssOpen() {
+  const ids = lpmGetSelected();
+  if (!ids.length) { showToast('請先勾選要變更販售狀態的商品', 'error'); return; }
+  const st = document.querySelector('input[name="lpm-bss-status"]:checked');
+  if (!st) { showToast('請選擇要套用的販售狀態', 'error'); return; }
+  const md = document.querySelector('input[name="lpm-bss-mode"]:checked');
+  const mode = md ? md.value : 'inherit';
+  const gen = ++_bssGen; const store = _bssStoreId();
+  _bssCtx = { gen, store, ids: ids.slice(), sale_status: st.value, notify_mode: mode, op_key: _bssNewKey(), expected: null, preview: null, sending: false };
+  _bssRender('<div style="padding:20px;text-align:center;color:var(--text-muted,#64748b)">讀取確認清單中…</div>');
+  let r;
+  try { r = await _bssJson(await apiFetch('/api/products/batch-sale-status/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_ids: _bssCtx.ids, sale_status: _bssCtx.sale_status, notify_mode: _bssCtx.notify_mode }) })); }
+  catch (e) { if (_bssCurrent(gen, store)) _bssRenderError('無法取得確認清單（網路錯誤），未做任何變更。'); return; }
+  if (!_bssCurrent(gen, store)) return; // 視窗已關閉、重開或換店 → 丟棄
+  if (!r.json || !r.json.success) { _bssRenderError((r.json && r.json.message) || '無法取得確認清單，未做任何變更。'); return; }
+  const pv = r.json.data; _bssCtx.preview = pv; _bssCtx.expected = {};
+  for (const it of pv.items) _bssCtx.expected[String(it.product_id)] = it.fingerprint;
+  _bssRenderConfirm();
+}
+function _bssRenderError(msg) {
+  _bssRender(`<div id="lpm-bss-title" style="font-weight:700;margin-bottom:8px">批次販售狀態</div><div id="lpm-bss-err" style="color:#ef4444;font-size:13px;margin-bottom:12px">${escHtml(msg)}</div>
+    <div style="text-align:right"><button class="btn-secondary" onclick="lpmBssClose()">關閉</button></div>`);
+}
+function _bssNotifyLine(plan, mode) {
+  if (!plan) return '';
+  const blk = (plan.blockers || []).map(_bssReason);
+  return blk.length ? `<div id="lpm-bss-blockers" style="color:#f59e0b;font-size:12px;margin-top:6px">⚠ 本次不會排定通知：${escHtml(blk.join('、'))}（狀態仍會套用）</div>` :
+    `<div style="color:var(--text-muted,#64748b);font-size:12px;margin-top:6px">${escHtml(_BSS_MODE_DESC[mode] || '')}</div>`;
+}
+function _bssRenderConfirm(conflictMsg) {
+  const c = _bssCtx; const pv = c.preview;
+  const rows = pv.items.map((it) => `<tr data-pid="${it.product_id}">
+      <td style="padding:5px 6px;border-bottom:1px solid var(--border,#334155)">${escHtml(it.name)}</td>
+      <td style="padding:5px 6px;border-bottom:1px solid var(--border,#334155);white-space:nowrap">${escHtml(it.from_label)} → <b>${escHtml(it.to_label)}</b>${it.changed ? '' : ' <span style="color:var(--text-muted,#64748b)">（不變）</span>'}</td>
+      <td style="padding:5px 6px;border-bottom:1px solid var(--border,#334155);font-size:11px;color:var(--text-muted,#64748b)">${escHtml(_bssReason(it.notify_hint))}</td></tr>`).join('');
+  _bssRender(`<div id="lpm-bss-title" style="font-weight:700;font-size:15px;margin-bottom:6px">確認批次販售狀態</div>
+    <div style="font-size:13px;margin-bottom:4px">商品 <b id="lpm-bss-n">${pv.counts.selected}</b> 項（將變更 ${pv.counts.will_change} 項、不變 ${pv.counts.unchanged} 項）→ <b>${escHtml(pv.sale_status_label)}</b></div>
+    <div style="font-size:13px">本次通知方式：<b id="lpm-bss-mode-label">${escHtml(pv.notify_mode_label)}</b></div>
+    ${_bssNotifyLine(pv.notify, pv.notify_mode)}
+    ${conflictMsg ? `<div id="lpm-bss-conflict" style="color:#ef4444;font-size:12px;margin-top:8px">${escHtml(conflictMsg)}</div>` : ''}
+    <div style="max-height:46vh;overflow:auto;margin-top:10px;border:1px solid var(--border,#334155);border-radius:8px">
+      <table id="lpm-bss-list" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left"><th style="padding:5px 6px">商品</th><th style="padding:5px 6px">狀態</th><th style="padding:5px 6px">通知</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted,#64748b);margin-top:8px">按「確認套用」後才會變更；未勾選的商品不受影響。設定成功不等於 LINE 已受理，也不等於顧客已收到。</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px">
+      <button class="btn-secondary" id="lpm-bss-cancel" onclick="lpmBssClose()">取消</button>
+      <button id="lpm-bss-confirm" onclick="lpmBssSubmit()" style="padding:8px 16px;background:#06C755;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">確認套用</button>
+    </div>`);
+}
+async function lpmBssSubmit() {
+  const c = _bssCtx; if (!c || c.sending) return; // 防連按（伺服器另以 op_key 保證不重做）
+  const gen = c.gen, store = c.store;
+  c.sending = true;
+  const btn = document.getElementById('lpm-bss-confirm'); if (btn) { btn.disabled = true; btn.textContent = '套用中…'; }
+  const body = { op_key: c.op_key, product_ids: c.ids, sale_status: c.sale_status, notify_mode: c.notify_mode, expected: c.expected };
+  let r;
+  try { r = await _bssJson(await apiFetch('/api/products/batch-sale-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })); }
+  catch (e) {
+    if (!_bssCurrent(gen, store)) return;
+    c.sending = false;
+    _bssRender(`<div id="lpm-bss-title" style="font-weight:700;margin-bottom:8px">結果未確認</div>
+      <div id="lpm-bss-unknown" style="font-size:13px;margin-bottom:12px">網路中斷，無法確認是否已套用。可按「重試」以同一操作識別重送：若伺服器已完成，只會取回第一次的結果，不會重複套用。</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" onclick="lpmBssClose();loadLineProductsPage()">關閉並重新整理</button>
+      <button id="lpm-bss-retry" onclick="lpmBssSubmit()" style="padding:8px 16px;background:#0ea5e9;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">重試</button></div>`);
+    return;
+  }
+  if (!_bssCurrent(gen, store)) return; // 舊回應：不寫入新畫面、不提示、不清除新勾選
+  c.sending = false;
+  const j = r.json || {};
+  if (r.status === 409 && j.code === 'CONFLICT') {
+    const names = (j.conflicts || []).map((x) => x.name).join('、');
+    _bssRenderConflict(`${j.message || '有商品在確認後已被修改，整批未套用。'}${names ? '（' + names + '）' : ''}`);
+    return;
+  }
+  if (!j.success) { _bssRenderError(`${j.message || '套用失敗'}（整批未套用）`); return; }
+  _bssRenderResult(j.data);
+  // 同一畫面、同一店：更新商品列（重畫會清除本次勾選，操作已完成）
+  loadLineProductsPage();
+  showToast(j.data.replayed ? '此操作先前已完成，已顯示原結果' : `✅ 已套用 ${j.data.counts.applied} 項（不變 ${j.data.counts.unchanged} 項）`, 'success');
+  setTimeout(() => _bssPollDetail(gen, store, j.data.op_uuid), 1800);
+}
+function _bssRenderConflict(msg) {
+  _bssRender(`<div id="lpm-bss-title" style="font-weight:700;margin-bottom:8px">需要重新確認</div><div id="lpm-bss-conflict" style="color:#ef4444;font-size:13px;margin-bottom:12px">${escHtml(msg)}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-secondary" onclick="lpmBssClose()">關閉</button>
+    <button id="lpm-bss-reconfirm" onclick="lpmBssReconfirm()" style="padding:8px 16px;background:#0ea5e9;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">重新確認</button></div>`);
+}
+async function lpmBssReconfirm() {
+  // 以同一份商品清單重新預覽（新的操作識別；不沿用舊指紋）
+  const c = _bssCtx; if (!c) return;
+  const gen = ++_bssGen; const store = _bssStoreId();
+  _bssCtx = { ...c, gen, store, op_key: _bssNewKey(), expected: null, preview: null, sending: false };
+  _bssRender('<div style="padding:20px;text-align:center;color:var(--text-muted,#64748b)">重新讀取確認清單中…</div>');
+  let r;
+  try { r = await _bssJson(await apiFetch('/api/products/batch-sale-status/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_ids: _bssCtx.ids, sale_status: _bssCtx.sale_status, notify_mode: _bssCtx.notify_mode }) })); }
+  catch (e) { if (_bssCurrent(gen, store)) _bssRenderError('無法取得確認清單（網路錯誤），未做任何變更。'); return; }
+  if (!_bssCurrent(gen, store)) return;
+  if (!r.json || !r.json.success) { _bssRenderError((r.json && r.json.message) || '無法取得確認清單，未做任何變更。'); return; }
+  _bssCtx.preview = r.json.data; _bssCtx.expected = {};
+  for (const it of r.json.data.items) _bssCtx.expected[String(it.product_id)] = it.fingerprint;
+  _bssRenderConfirm('商品資料已更新，請重新確認下列清單。');
+}
+function _bssRenderResult(d, detail) {
+  const applied = d.items.filter((i) => i.changed);
+  const unchanged = d.items.filter((i) => !i.changed);
+  const sched = d.items.filter((i) => i.notify && i.notify.scheduled);
+  const none = d.items.filter((i) => i.changed && i.notify && !i.notify.scheduled);
+  const li = (arr, f) => arr.length ? `<ul style="margin:4px 0 0 18px;padding:0">${arr.map(f).join('')}</ul>` : '<div style="color:var(--text-muted,#64748b);margin-left:4px">—</div>';
+  let evHtml = '';
+  if (detail) {
+    const evs = detail.events || [];
+    // 依取餐方式逐行呈現：加入／排入幾位、該方式的排除原因（同一登記在另一方式已占名額時，後端記為「已在其他批次處理」）
+    const MODE = { takeout: '外帶', delivery: '外送' };
+    const modeLine = (dd) => {
+      const ex = Object.entries(dd.exclusions || {}).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${_RN_EXCL_LABEL[k] || _bssReason(k)} ${v}`);
+      const n = dd.result === 'merged' ? `加入合併 ${dd.joined || 0} 位` : (dd.result === 'batch' ? `排入逐品發送 ${dd.queued || 0} 位` : (dd.result === 'existing_batch' ? '沿用既有批次' : (dd.reason ? _bssReason(dd.reason) : '未發送')));
+      return `${MODE[dd.mode] || dd.mode || ''}${dd.date ? ' ' + dd.date : ''}：${n}${ex.length ? '；排除：' + ex.join('、') : ''}`;
+    };
+    evHtml = `<div id="lpm-bss-events" style="margin-top:10px;font-size:12px"><div style="font-weight:700;font-size:13px">通知處理結果（後端實際狀態）${detail.pending_events ? '：處理中…' : ''}</div>${li(evs, (e) => {
+      const lines = (e.details || []).filter((dd) => dd && dd.mode).map(modeLine);
+      const stLabel = e.status === 'completed' && e.notify_mode === 'batch_merge' ? '已加入本批次合併群組' : (_RA_STATUS[e.status] || e.status);
+      return `<li data-ev="${escAttr(e.event_uuid)}">${escHtml(e.product_name)}：${escHtml(stLabel)}${e.reason ? '（' + escHtml(_bssReason(e.reason)) + '）' : ''}${lines.length ? '<br><span style="color:var(--text-muted,#64748b)">' + lines.map(escHtml).join('<br>') + '</span>' : ''}</li>`;
+    })}${(detail.groups || []).length ? `<div style="margin-top:6px">本批次合併群組：${detail.groups.map((g) => `${escHtml(g.member)} ${escHtml(_RM_STATUS[g.status] || g.status)}（${g.products.filter((p) => p.status === 'active').length} 項）`).join('；')}</div>` : ''}</div>`;
+  }
+  _bssRender(`<div id="lpm-bss-title" style="font-weight:700;font-size:15px;margin-bottom:6px">批次販售狀態：結果${d.replayed ? '（先前已完成的同一操作）' : ''}</div>
+    <div style="font-size:12px;color:var(--text-muted,#64748b)">狀態：${escHtml(d.sale_status_label)}　本次通知方式：${escHtml(d.notify_mode_label)}</div>
+    ${(d.notify && d.notify.blockers && d.notify.blockers.length) ? `<div id="lpm-bss-blockers" style="color:#f59e0b;font-size:12px;margin-top:6px">⚠ 本次未排定通知：${escHtml(d.notify.blockers.map(_bssReason).join('、'))}</div>` : ''}
+    <div id="lpm-bss-result" style="font-size:13px;margin-top:8px;display:grid;gap:8px">
+      <div id="lpm-bss-r-applied"><b>狀態已套用（${applied.length}）</b>${li(applied, (i) => `<li>${escHtml(i.name)}：${escHtml(_BSS_STATUS_LABEL[i.from] || i.from)} → ${escHtml(_BSS_STATUS_LABEL[i.to] || i.to)}</li>`)}</div>
+      <div id="lpm-bss-r-unchanged"><b>未變更（${unchanged.length}）</b>${li(unchanged, (i) => `<li>${escHtml(i.name)}</li>`)}</div>
+      <div id="lpm-bss-r-pending"><b>待處理通知（${sched.length}）</b>${li(sched, (i) => `<li>${escHtml(i.name)}</li>`)}</div>
+      <div id="lpm-bss-r-none"><b>未排定通知／原因（${none.length}）</b>${li(none, (i) => `<li>${escHtml(i.name)}：${escHtml(_bssReason(i.notify.reason))}</li>`)}</div>
+    </div>${evHtml}
+    <div style="font-size:11px;color:var(--text-muted,#64748b);margin-top:8px">${escHtml(d.note || '')}</div>
+    <div style="text-align:right;margin-top:12px"><button class="btn-secondary" id="lpm-bss-done" onclick="lpmBssClose()">關閉</button></div>`);
+  if (_bssCtx) _bssCtx.result = d;
+}
+async function _bssPollDetail(gen, store, opUuid, n) {
+  if (!_bssCurrent(gen, store) || !opUuid) return;
+  let r; try { r = await _bssJson(await apiFetch('/api/products/batch-sale-status/' + encodeURIComponent(opUuid))); } catch (e) { return; }
+  if (!_bssCurrent(gen, store) || !r.json || !r.json.success || !_bssCtx.result) return;
+  _bssRenderResult(_bssCtx.result, r.json.data);
+  if (r.json.data.pending_events && (n || 0) < 5) setTimeout(() => _bssPollDetail(gen, store, opUuid, (n || 0) + 1), 1500);
+}
