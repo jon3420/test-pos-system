@@ -366,7 +366,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-attribution.js"></script>
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
-<script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
+<script src="/js/line-member-gate.js?v=r54-4-ios-ext-liff-2"></script>
 <script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-uam2"></script>
 <script>
 const params = new URLSearchParams(location.search);
@@ -1679,6 +1679,8 @@ async function revalidateAppliedCoupon() {
 function cartList() { return Object.values(cart); }
 function cartSubtotal() { return cartList().reduce((s, c) => s + c.product.price * c.qty, 0); }
 function cartCount() { return cartList().reduce((s, c) => s + c.qty, 0); }
+// R54.4 iOS 外部 LIFF 備援 R1：外部瀏覽器強制好友 Gate 進站階段，已有購物車時顯示「切到 LINE 不會帶過去」提醒
+try { LineMemberGate.setRequiredGateHooks({ context: (c) => ({ hasCart: !!(c && c.storeId === STORE_ID) && Object.values(cart || {}).some((x) => x && Number(x.qty) > 0) }) }); } catch (e) {}
 
 function updateCartBar() {
   const bar = document.getElementById('cartBar');

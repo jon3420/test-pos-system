@@ -1,0 +1,1520 @@
+{
+ "round": "R54.4｜iPhone 外部瀏覽器開啟 LINE 修正與登入備援（R54_4_MBV2_HF1_C6_3_IOS_EXTERNAL_LIFF_HANDOFF_LOGIN_FALLBACK_FIX）",
+ "date": "2026-12-17（台灣時間）",
+ "status": "停在交付審核；未部署、未實機驗收、未發送真實 LINE 訊息、未呼叫 LINE Pay／Sandbox",
+ "basis": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_3_BATCH_SALE_STATUS_NOTIFY_MODE_R1_APP_ROOT.zip",
+  "sha256": "36bd231e8112385c9c69beef6ee1179ec727df566ef6362c46fe361a349f46dc",
+  "bytes": 54011327,
+  "files": 1713,
+  "zip_entries": 1824,
+  "manifest_entries": 1710,
+  "self_reference": 3,
+  "duplicates": 0,
+  "unsafe_paths": 0,
+  "symlinks": 0,
+  "manifest_mismatch": 0
+ },
+ "classes": {
+  "N": "本輪新行為（基準預期失敗）",
+  "G": "既有保護（兩版都必須通過）"
+ },
+ "acceptance_same_script_two_versions": {
+  "script": "scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.js",
+  "script_sha256": "4972ac1c119c216e13475ee4190eee46c298ae0919285762a395712d95d1e995",
+  "stand_in_sha256": "c174c98ca474563d3567254af384aa6a47a8a7353c45a2d304a8c933deeca17c",
+  "stand_in_scope": "LIFF SDK（外部 isInClient=false；login 模擬成功／取消／無動作返回）、liff.line.me（ios_fail＝一次導向回 Endpoint；android_ok＝模擬交給 LINE；nocontent＝204 停留本頁）、伺服器端 LINE 平台 verify／profile／friendship。後端路由、資料庫、頁面與 Gate 原始碼皆為實際執行。",
+  "baseline": {
+   "pass": 17,
+   "fail": 18,
+   "by_class": {
+    "N": {
+     "pass": 1,
+     "fail": 18
+    },
+    "G": {
+     "pass": 16,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "name": "N1a [BR] iOS 外部「使用 LINE 開啟」：LIFF 網址為目前店別 LIFF ID，保留 store_id／取餐方式／來源參數，不帶 token／redirect_uri／session [N]",
+     "ok": false,
+     "detail": "{\"url\":\"https://liff.line.me/2000000000-TestLiffC45\",\"bad\":[]}"
+    },
+    {
+     "name": "N1b [BR] 未切換到 LINE、整頁回到點餐頁後：顯示「尚未完成」中性訊息＋「使用 LINE 登入繼續」備援（不是同一個死路），文案不假稱已開啟 [N]",
+     "ok": false,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "N1c [BR] 返回後 3.5 秒內沒有背景自動重開 LINE、沒有自動登入 [G]",
+     "ok": true,
+     "detail": "{\"hits\":1,\"cnt\":{\"init\":2,\"init_resolved\":2}}"
+    },
+    {
+     "name": "N1d [BR] 顧客明確再按一次「使用 LINE 開啟」→ 再嘗試一次（可重試） [G]",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "N2a [BR][API] iOS 外部「使用 LINE 登入繼續」→ liff.login() 一次、返回後後端驗證好友通過、Gate 關閉 [N]",
+     "ok": false,
+     "detail": "沒有登入備援按鈕：{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "N3a [BR] 登入取消返回：顯示「LINE 登入尚未完成」與可重試操作，不自動再登入 [N]",
+     "ok": false,
+     "detail": "沒有登入備援按鈕"
+    },
+    {
+     "name": "N4a [BR][API] 外部登入後非好友：仍被擋、改顯示加入官方 LINE；前端 getFriendship()=true 也不放行 [N]",
+     "ok": false,
+     "detail": "沒有登入備援按鈕"
+    },
+    {
+     "name": "N5a [BR][API] 外部瀏覽器已登入但 LINE 平台不可用：偽造本機 friend=true＋前端 getFriendship()=true 仍不放行 [N]",
+     "ok": false,
+     "detail": "null"
+    },
+    {
+     "name": "N5b [BR][API] 外部瀏覽器未登入：偽造本機 member／friend 資料（後端驗證失敗）不放行，仍顯示 LINE 開啟／登入 [N]",
+     "ok": false,
+     "detail": "null"
+    },
+    {
+     "name": "N6a [BR] Modal 重建、pageshow／visibilitychange／focus 重複觸發：只有一個 Modal，沒有自動導向 [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"hits\":0}"
+    },
+    {
+     "name": "N6b [BR] 連點「使用 LINE 開啟」三次 → 只導向一次（防重） [N]",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "N6c [BR] 按下後仍停留本頁（LINE 沒有開啟）：顯示備援說明並展開其他方式，不宣稱已開啟 [N]",
+     "ok": false,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "N6d [BR] 連點「使用 LINE 登入繼續」→ liff.login() 只呼叫一次 [N]",
+     "ok": false,
+     "detail": "{\"init\":1,\"init_resolved\":1}"
+    },
+    {
+     "name": "N6e [BR] 防重期間過後可再次明確嘗試（不形成永久鎖） [G]",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "N7 [BR] 儲存空間不可用：整頁返回後仍有登入備援與其他方式（不是死路），沒有自動重導或自動登入 [N]",
+     "ok": false,
+     "detail": "{\"g\":{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false},\"hits\":1,\"cnt\":{\"init\":2,\"init_resolved\":2}}"
+    },
+    {
+     "name": "N8a [BR] 複製點餐連結：剪貼簿內容為安全 LIFF 連結（保留店別與取餐方式，不含登入／交接憑證） [N]",
+     "ok": false,
+     "detail": "沒有複製按鈕"
+    },
+    {
+     "name": "N9a [BR] 補貨通知連結在外部開啟：LIFF 網址保留經驗證的通知定位參數（product_ref／src／m／d／rt），不帶登入返回標記 [N]",
+     "ok": false,
+     "detail": "https://liff.line.me/2000000000-TestLiffC45"
+    },
+    {
+     "name": "N9b [BR] 兩店：各自使用自己的 LIFF ID 與 store_id（不寫死、不沿用目前網址的店別） [N]",
+     "ok": false,
+     "detail": "https://liff.line.me/1999999999-OtherStore"
+    },
+    {
+     "name": "N9c [BR] 格式不符的通知參數不轉傳 [N]",
+     "ok": false,
+     "detail": "https://liff.line.me/2000000000-TestLiffC45"
+    },
+    {
+     "name": "N13 [BR][ST] 開啟嘗試紀錄：15 分鐘內同店同階段才顯示「尚未完成」；過期、換店、換階段即清除；任何情況都不自動導向／登入 [N]",
+     "ok": false,
+     "detail": "{\"valid\":{\"status\":\"\",\"key\":\"{\\\"v\\\":1,\\\"store_id\\\":\\\"store_001\\\",\\\"mode\\\":\\\"entry\\\",\\\"kind\\\":\\\"open\\\",\\\"at\\\":1797482682128}\"},\"expired\":{\"status\":\"\",\"key\":\"{\\\"v\\\":1,\\\"store_id\\\":\\\"store_001\\\",\\\"mode\\\":\\\"entry\\\",\\\"kind\\\":\\\"open\\\",\\\"at\\\":1797481782128}\"},\"otherStore\":{\"status\":\"\",\"key\":\"{\\\"v\\\":1,\\\"store_id\\\":\\\"store_999\\\",\\\"mode\\\":\\\"entry\\\",\\\"kind\\\":\\\"open\\\",\\\"at\\\":1797482682128}\"},\"otherMode\":{\"status\":\"\",\"key\":\"{\\\"v\\\":1,\\\"store_id\\\":\\\"store_001\\\",\\\"mode\\\":\\\"checkout\\\",\\\"kind\\\":\\\"open\\\",\\\"at\\\":1797482682128}\"},\"hits\":0,\"cnt\":{\"init\":5,\"init_resolved\":5}}"
+    },
+    {
+     "name": "N14 [BR] 320px 寬螢幕放大 150%（CSS 214×379）＋店家公告：Gate 卡片在畫面內可捲動，「使用 LINE 開啟／登入繼續／複製連結」都點得到 [N]",
+     "ok": false,
+     "detail": "{\"lrfgOpenLiffBtn\":\"ok\",\"lrfgLoginBtn\":\"missing\",\"lrfgCopyBtn\":\"missing\",\"cardFits\":false,\"scrollable\":false,\"announce\":true}"
+    },
+    {
+     "name": "G12 [BR][API] 等待中 Gate 被另一店別取代：舊店別晚到的「好友」結果不關閉新 Gate、不放行 [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"add\":true,\"open\":false},\"res\":null}"
+    },
+    {
+     "name": "G1 [BR][API] LINE App（LIFF 瀏覽器）已登入好友：不出現 Gate、不要求再登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"passed\":true,\"cnt\":{\"init\":1,\"init_resolved\":1,\"getFriendship\":1}}"
+    },
+    {
+     "name": "G2 [BR][API] LINE App 內非好友：維持原「加入官方 LINE」Gate（不出現外部瀏覽器畫面） [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"💬\\n加入官方 LINE\\n\\n加入官方 LINE 後即可使用 LINE 點餐，\\n並可接收訂單通知、優惠與購物車找回。\\n\\n加入官方 LINE\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":true,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G3 [BR] Facebook／Instagram 內建瀏覽器：保留既有保護，不提供／不呼叫 liff.login() [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G4 [BR] LIFF SDK 初始化較慢且失敗：仍顯示可操作的 Gate（不無限 loading、不誤放行、不自動導向） [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false},\"cnt\":{\"init\":1,\"init_fail\":1}}"
+    },
+    {
+     "name": "G5 [BR] Android 外部：點「使用 LINE 開啟」由使用者點擊直接導向 https://liff.line.me/{目前店別 LIFF ID}（App Link 成功時交給 LINE） [G]",
+     "ok": true,
+     "detail": "[\"https://liff.line.me/2000000000-TestLiffC45\"]"
+    },
+    {
+     "name": "G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家 LIFF，不自動登入 [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"open\":true,\"login\":false},\"hit\":\"https://liff.line.me/2000000000-TestLiffC45\"}"
+    },
+    {
+     "name": "N10 [BR] 冷藏宅配頁：LIFF 網址帶 store_id；登入返回網址不在 LIFF Endpoint 之下時不提供（會被 LINE 拒絕的）登入，改提供其他方式；在 Endpoint 之下時提供登入備援 [N]",
+     "ok": false,
+     "detail": "{\"shipStore\":null,\"shipLoginWhenEndpointMismatch\":false,\"shipHelp\":false,\"shipLoginWhenEndpointCovers\":false}"
+    },
+    {
+     "name": "G7 [BR][ST] 結帳前驗證（外部瀏覽器）：進站不擋；結帳時顯示 Gate，「返回購物車」= cancelled（不是通過），購物車不變 [G]",
+     "ok": true,
+     "detail": "{\"entry\":false,\"res\":{\"ok\":false,\"reason\":\"cancelled\"},\"cart\":{\"701\":2}}"
+    },
+    {
+     "name": "N11a [BR][API][ST] 結帳階段外部登入備援：登入返回後購物車原樣保留，再按結帳即通過好友驗證 [N]",
+     "ok": false,
+     "detail": "沒有登入備援按鈕：{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟 返回購物車\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":true,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G8 [BR] 店家缺 LIFF ID：顯示可理解的錯誤與聯絡店家，不導向空網址 [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n目前無法使用 LINE 好友驗證，請聯絡店家。\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G9 [BR] Gate 關閉：外部瀏覽器不顯示任何 Gate、不登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"g\":null,\"cnt\":{\"init\":1,\"init_resolved\":1}}"
+    },
+    {
+     "name": "G10 [BR] 柔性引導模式（friend_entry）：不出現強制 Gate、不登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"g\":null}"
+    },
+    {
+     "name": "G11 [BR] 全程沒有頁面 JavaScript 錯誤；真實 LINE 呼叫 0 [G]",
+     "ok": true,
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ]
+  },
+  "candidate": {
+   "pass": 40,
+   "fail": 0,
+   "by_class": {
+    "N": {
+     "pass": 24,
+     "fail": 0
+    },
+    "G": {
+     "pass": 16,
+     "fail": 0
+    }
+   },
+   "results": [
+    {
+     "name": "N1a [BR] iOS 外部「使用 LINE 開啟」：LIFF 網址為目前店別 LIFF ID，保留 store_id／取餐方式／來源參數，不帶 token／redirect_uri／session [N]",
+     "ok": true,
+     "detail": "{\"url\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&utm_source=google&order_type=delivery\",\"bad\":[]}"
+    },
+    {
+     "name": "N1b [BR] 未切換到 LINE、整頁回到點餐頁後：顯示「尚未完成」中性訊息＋「使用 LINE 登入繼續」備援（不是同一個死路），文案不假稱已開啟 [N]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n尚未在 LINE App 中開啟點餐（點餐頁仍在這個瀏覽器開啟）。可以再試一次，或改按「使用 LINE 登入繼續」。\\n使用 LINE 開啟 使用 LINE 登入繼續\\nLINE 沒有開啟？其他方式 ▾\\n點目前 App 畫面上的「⋯」、分享圖示或「在 Safari 開啟」（不同 App 的按鈕位置與名稱不同）。\\n在 Safari 開啟本頁後，再按一次「使用 LINE 開啟」。\\n也可以複製下方點餐連結，貼到 LINE 任一聊天室後點開。\\n複製點餐連結\",\"open\":true,\"login\":true,\"loginVisible\":true,\"add\":false,\"cancel\":false,\"status\":\"尚未在 LINE App 中開啟點餐（點餐頁仍在這個瀏覽器開啟）。可以再試一次，或改按「使用 LINE 登入繼續」。\",\"helpOpen\":true,\"copy\":true,\"reload\":true,\"cartNote\":false}"
+    },
+    {
+     "name": "N1c [BR] 返回後 3.5 秒內沒有背景自動重開 LINE、沒有自動登入 [G]",
+     "ok": true,
+     "detail": "{\"hits\":1,\"cnt\":{\"init\":3,\"init_resolved\":2,\"createUrlBy\":3,\"primary\":1}}"
+    },
+    {
+     "name": "N1d [BR] 顧客明確再按一次「使用 LINE 開啟」→ 再嘗試一次（可重試） [G]",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "N2a [BR][API] iOS 外部「使用 LINE 登入繼續」→ liff.login() 一次（同源安全返回網址）、返回後後端驗證好友通過、Gate 關閉 [N]",
+     "ok": true,
+     "detail": "{\"passed\":true,\"cnt\":{\"init\":2,\"init_resolved\":2,\"createUrlBy\":1,\"login\":1,\"init_cb_ok\":1,\"getFriendship\":1},\"redirect\":\"http://127.0.0.1:39599/line-order.html?store_id=store_001&line_gate_return=friend_entry_required\",\"calls\":[\"verify_id\",\"friendship\"],\"sess\":true}"
+    },
+    {
+     "name": "N2b [BR][ST] 同一瀏覽器登入往返：購物車商品與份數完全保留（不增不減） [N]",
+     "ok": true,
+     "detail": "{\"before\":{\"701\":3,\"702\":1},\"after\":{\"701\":3,\"702\":1},\"stored\":{\"701\":3,\"702\":1}}"
+    },
+    {
+     "name": "N2c [BR] 登入返回後網址已移除一次性 code／state [N]",
+     "ok": true,
+     "detail": "http://127.0.0.1:39599/line-order.html?store_id=store_001&line_gate_return=friend_entry_required&liffClientId=2000000000&liffRedirectUri=http%3A%2F%2F127.0.0.1%3A39599%2Fline-order.html%3Fstore_id%3Dstore_001%26line_gate_return%3Dfriend_entry_required&r544cb=ok&r544uid=Uc450000000000000000000000000001"
+    },
+    {
+     "name": "N3a [BR] 登入取消返回（SDK 初始化失敗）：顯示「LINE 登入尚未完成」與可重試操作，3.5 秒內不自動再登入 [N]",
+     "ok": true,
+     "detail": "{\"g1\":{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\nLINE 登入尚未完成（可能已取消或未同意）。請按「重新載入」後再試，或改按「使用 LINE 開啟」。\\n使用 LINE 開啟 重新載入\\nLINE 沒有開啟？其他方式 ▾\",\"open\":true,\"login\":true,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"LINE 登入尚未完成（可能已取消或未同意）。請按「重新載入」後再試，或改按「使用 LINE 開啟」。\",\"helpOpen\":false,\"copy\":true,\"reload\":true,\"cartNote\":false},\"cnt\":{\"init\":2,\"init_resolved\":1,\"createUrlBy\":1,\"login\":1,\"init_cb_reject\":1}}"
+    },
+    {
+     "name": "N3b [BR] 重試：回到不含登入回呼參數的乾淨網址，登入按鈕可再用；沒有自動登入 [N]",
+     "ok": true,
+     "detail": "{\"url2\":\"http://127.0.0.1:39599/line-order.html?store_id=store_001&r544cb=cancel\",\"g2\":{\"login\":true,\"status\":\"LINE 登入尚未完成（可能已取消或未同意）。可以再試一次，或改按「使用 LINE 開啟」。\"},\"cnt2\":{\"init\":3,\"init_resolved\":2,\"createUrlBy\":2,\"login\":1,\"init_cb_reject\":1}}"
+    },
+    {
+     "name": "N4a [BR][API] 外部登入後非好友：仍被擋、改顯示「加入官方 LINE」；前端 getFriendship()=true 也不放行（後端權威） [N]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"💬\\n加入官方 LINE\\n\\n加入官方 LINE 後即可使用 LINE 點餐，\\n並可接收訂單通知、優惠與購物車找回。\\n\\n加入官方 LINE\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":true,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "N4b [BR][API] 加入好友後返回頁面：後端向 LINE 重新核對為好友 → 放行（不需重新登入） [N]",
+     "ok": true,
+     "detail": "{\"passed\":true}"
+    },
+    {
+     "name": "N5a [BR][API] 外部瀏覽器已登入但 LINE 平台不可用：偽造本機 friend=true＋前端 getFriendship()=true 仍不放行 [N]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"💬\\n加入官方 LINE\\n\\n加入官方 LINE 後即可使用 LINE 點餐，\\n並可接收訂單通知、優惠與購物車找回。\\n\\n目前無法確認 LINE 好友狀態，請點選下方按鈕重新確認。\\n加入官方 LINE\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":true,\"cancel\":false,\"status\":\"目前無法確認 LINE 好友狀態，請點選下方按鈕重新確認。\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "N5b [BR][API] 外部瀏覽器未登入：偽造本機 member／friend 資料（後端驗證失敗）不放行，仍顯示 LINE 開啟／登入 [N]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟 使用 LINE 登入繼續\\nLINE 沒有開啟？其他方式 ▾\",\"open\":true,\"login\":true,\"loginVisible\":true,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":true,\"reload\":true,\"cartNote\":false}"
+    },
+    {
+     "name": "N6a [BR] Modal 重建、pageshow／visibilitychange／focus 重複觸發：只有一個 Modal，沒有自動導向 [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"hits\":0}"
+    },
+    {
+     "name": "N6b [BR] 連點「使用 LINE 開啟」三次 → 只導向一次（防重） [N]",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "N6c [BR] 按下後仍停留本頁（LINE 沒有開啟）：顯示備援說明並展開其他方式，不宣稱已開啟 [N]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\nLINE 沒有開啟嗎？可以再試一次，或改按「使用 LINE 登入繼續」。\\n使用 LINE 開啟 使用 LINE 登入繼續\\nLINE 沒有開啟？其他方式 ▾\\n點目前 App 畫面上的「⋯」、分享圖示或「在 Safari 開啟」（不同 App 的按鈕位置與名稱不同）。\\n在 Safari 開啟本頁後，再按一次「使用 LINE 開啟」。\\n也可以複製下方點餐連結，貼到 LINE 任一聊天室後點開。\\n複製點餐連結\",\"open\":true,\"login\":true,\"loginVisible\":true,\"add\":false,\"cancel\":false,\"status\":\"LINE 沒有開啟嗎？可以再試一次，或改按「使用 LINE 登入繼續」。\",\"helpOpen\":true,\"copy\":true,\"reload\":true,\"cartNote\":false}"
+    },
+    {
+     "name": "N6d [BR] 連點「使用 LINE 登入繼續」→ liff.login() 只呼叫一次 [N]",
+     "ok": true,
+     "detail": "{\"init\":1,\"init_resolved\":1,\"createUrlBy\":3,\"login\":1}"
+    },
+    {
+     "name": "N6e [BR] 防重期間過後可再次明確嘗試（不形成永久鎖） [G]",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "N7 [BR] 儲存空間不可用：整頁返回後仍有登入備援與其他方式（不是死路），沒有自動重導或自動登入 [N]",
+     "ok": true,
+     "detail": "{\"g\":{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟 使用 LINE 登入繼續\\nLINE 沒有開啟？其他方式 ▾\",\"open\":true,\"login\":true,\"loginVisible\":true,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":true,\"reload\":true,\"cartNote\":false},\"hits\":1,\"cnt\":{\"init\":3,\"init_resolved\":2,\"createUrlBy\":3,\"primary\":1}}"
+    },
+    {
+     "name": "N8a [BR] 複製點餐連結：剪貼簿內容為安全 LIFF 連結（保留店別與取餐方式，不含 token／code／cart_token／cart_id） [N]",
+     "ok": true,
+     "detail": "{\"clip\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&order_type=takeout\",\"bad\":[],\"res\":\"已複製點餐連結，可貼到 LINE 聊天室後點開。\"}"
+    },
+    {
+     "name": "N8b [BR] 複製失敗：不顯示假成功，改顯示可手動選取的連結文字 [N]",
+     "ok": true,
+     "detail": "{\"res\":\"無法自動複製，請長按下方連結手動複製。\",\"input\":true,\"val\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&order_type=takeout\"}"
+    },
+    {
+     "name": "N9a [BR] 補貨通知連結在外部開啟：LIFF 網址保留經驗證的通知定位參數（product_ref／src／m／d／rt），不帶登入返回標記 [N]",
+     "ok": true,
+     "detail": "https://liff.line.me/2000000000-TestLiffC45?store_id=store_001&product_ref=00000000-0000-4000-8000-000000000701&src=restock&m=takeout&d=2026-12-17&rt=abcdefghijklmnop12"
+    },
+    {
+     "name": "N9b [BR] 兩店：各自使用自己的 LIFF ID 與 store_id（不寫死、不沿用目前網址的店別） [N]",
+     "ok": true,
+     "detail": "https://liff.line.me/1999999999-OtherStore?store_id=store_x9"
+    },
+    {
+     "name": "N9c [BR] 格式不符的通知參數不轉傳 [N]",
+     "ok": true,
+     "detail": "https://liff.line.me/2000000000-TestLiffC45?store_id=store_001"
+    },
+    {
+     "name": "N13 [BR][ST] 開啟嘗試紀錄：15 分鐘內同店同階段才顯示「尚未完成」；過期、換店、換階段即清除；任何情況都不自動導向／登入 [N]",
+     "ok": true,
+     "detail": "{\"valid\":{\"status\":\"尚未在 LINE App 中開啟點餐（點餐頁仍在這個瀏覽器開啟）。可以再試一次，或改按「使用 LINE 登入繼續」。\",\"key\":\"{\\\"v\\\":1,\\\"store_id\\\":\\\"store_001\\\",\\\"mode\\\":\\\"entry\\\",\\\"kind\\\":\\\"open\\\",\\\"at\\\":1797482812434}\"},\"expired\":{\"status\":\"\",\"key\":null},\"otherStore\":{\"status\":\"\",\"key\":null},\"otherMode\":{\"status\":\"\",\"key\":null},\"hits\":0,\"cnt\":{\"init\":5,\"init_resolved\":5,\"createUrlBy\":5}}"
+    },
+    {
+     "name": "N14 [BR] 320px 寬螢幕放大 150%（CSS 214×379）＋店家公告：Gate 卡片在畫面內可捲動，「使用 LINE 開啟／登入繼續／複製連結」都點得到 [N]",
+     "ok": true,
+     "detail": "{\"lrfgOpenLiffBtn\":\"ok\",\"lrfgLoginBtn\":\"ok\",\"lrfgCopyBtn\":\"ok\",\"cardFits\":true,\"scrollable\":true,\"announce\":true}"
+    },
+    {
+     "name": "G12 [BR][API] 等待中 Gate 被另一店別取代：舊店別晚到的「好友」結果不關閉新 Gate、不放行 [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"add\":true,\"open\":false},\"res\":null}"
+    },
+    {
+     "name": "G1 [BR][API] LINE App（LIFF 瀏覽器）已登入好友：不出現 Gate、不要求再登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"passed\":true,\"cnt\":{\"init\":1,\"init_resolved\":1,\"getFriendship\":1}}"
+    },
+    {
+     "name": "G2 [BR][API] LINE App 內非好友：維持原「加入官方 LINE」Gate（不出現外部瀏覽器畫面） [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"💬\\n加入官方 LINE\\n\\n加入官方 LINE 後即可使用 LINE 點餐，\\n並可接收訂單通知、優惠與購物車找回。\\n\\n加入官方 LINE\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":true,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G3 [BR] Facebook／Instagram 內建瀏覽器：保留既有保護，不提供／不呼叫 liff.login() [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n使用 LINE 開啟\\nLINE 沒有開啟？其他方式 ▾\",\"open\":true,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":true,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G4 [BR] LIFF SDK 初始化較慢且失敗：仍顯示可操作的 Gate（不無限 loading、不誤放行、不自動導向） [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\nLINE 登入元件暫時無法使用，可按「重新載入」後再試，或改按「使用 LINE 開啟」。\\n使用 LINE 開啟 重新載入\\nLINE 沒有開啟？其他方式 ▾\",\"open\":true,\"login\":true,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"LINE 登入元件暫時無法使用，可按「重新載入」後再試，或改按「使用 LINE 開啟」。\",\"helpOpen\":false,\"copy\":true,\"reload\":true,\"cartNote\":false},\"cnt\":{\"init\":1,\"init_fail\":1}}"
+    },
+    {
+     "name": "G5 [BR] Android 外部：點「使用 LINE 開啟」由使用者點擊直接導向 https://liff.line.me/{目前店別 LIFF ID}（App Link 成功時交給 LINE） [G]",
+     "ok": true,
+     "detail": "[\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001\"]"
+    },
+    {
+     "name": "G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家 LIFF，不自動登入 [G]",
+     "ok": true,
+     "detail": "{\"g\":{\"open\":true,\"login\":false},\"hit\":\"https://liff.line.me/2000000000-TestLiffC45?store_id=store_001\"}"
+    },
+    {
+     "name": "N10 [BR] 冷藏宅配頁：LIFF 網址帶 store_id；登入返回網址不在 LIFF Endpoint 之下時不提供（會被 LINE 拒絕的）登入，改提供其他方式；在 Endpoint 之下時提供登入備援 [N]",
+     "ok": true,
+     "detail": "{\"shipStore\":\"store_001\",\"shipLoginWhenEndpointMismatch\":false,\"shipHelp\":true,\"shipLoginWhenEndpointCovers\":true}"
+    },
+    {
+     "name": "G7 [BR][ST] 結帳前驗證（外部瀏覽器）：進站不擋；結帳時顯示 Gate，「返回購物車」= cancelled（不是通過），購物車不變 [G]",
+     "ok": true,
+     "detail": "{\"entry\":false,\"res\":{\"ok\":false,\"reason\":\"cancelled\"},\"cart\":{\"701\":2}}"
+    },
+    {
+     "name": "N11a [BR][API][ST] 結帳階段外部登入備援：提示購物車保留方式；登入返回後購物車原樣保留、不自動進結帳，再按結帳即通過後端好友驗證 [N]",
+     "ok": true,
+     "detail": "{\"note\":true,\"cart0\":{\"701\":2,\"702\":5},\"cart1\":{\"701\":2,\"702\":5},\"res\":{\"ok\":true}}"
+    },
+    {
+     "name": "G8 [BR] 店家缺 LIFF ID：顯示可理解的錯誤與聯絡店家，不導向空網址 [G]",
+     "ok": true,
+     "detail": "{\"count\":1,\"text\":\"📱\\n請使用 LINE 開啟點餐\\n\\n此模式需要透過 LINE App 驗證官方帳號好友身份。\\n\\n目前無法使用 LINE 好友驗證，請聯絡店家。\",\"open\":false,\"login\":false,\"loginVisible\":false,\"add\":false,\"cancel\":false,\"status\":\"\",\"helpOpen\":false,\"copy\":false,\"reload\":false,\"cartNote\":false}"
+    },
+    {
+     "name": "G9 [BR] Gate 關閉：外部瀏覽器不顯示任何 Gate、不登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"g\":null,\"cnt\":{\"init\":1,\"init_resolved\":1}}"
+    },
+    {
+     "name": "G10 [BR] 柔性引導模式（friend_entry）：不出現強制 Gate、不登入、不導向 [G]",
+     "ok": true,
+     "detail": "{\"g\":null}"
+    },
+    {
+     "name": "G11 [BR] 全程沒有頁面 JavaScript 錯誤；真實 LINE 呼叫 0 [G]",
+     "ok": true,
+     "detail": "{\"errs\":[],\"real\":0}"
+    }
+   ]
+  },
+  "note": "基準缺少登入備援按鈕時，N2／N3／N4／N8／N11 在第一個斷言即失敗並結束該案例，因此基準 N 斷言數（19）少於候選（24）。N6b（連點三次只導向一次）在基準也通過：Chrome 會把同一事件迴圈內三次 location.href 合併成一次導向，此項不具鑑別力，不列為本輪修正的證據。"
+ },
+ "existing_tests_changed": [
+  {
+   "file": "scripts/run-h1-4-10-required-friend-gate-runtime.js",
+   "case": "REQ-1",
+   "kind": "夾具",
+   "old": "saveMemberSession(friend=true)；/friend-state 替身維持預設 {success:false}（後端未確認），舊版靠本機快取放行",
+   "new": "新增 h.setFetchResponse('friend-state', {success:true, member_exists:true, is_friend:true})（後端確認），斷言不變",
+   "reason": "本案標題為「backend authoritative friend=true」；原夾具其實是「後端未確認、只剩本機快取」。本輪依需求在非 LIFF 瀏覽器不再以本機快取放行（新驗收 N5a／N5b 證明本機快取可偽造）。原夾具情境改由 N5b 以「應擋下」驗證。"
+  },
+  {
+   "file": "scripts/run-h1-4-10-required-friend-gate-runtime.js",
+   "case": "REQ-9",
+   "kind": "斷言",
+   "old": "location.href === 'https://liff.line.me/' + liff_id（裸網址完全相等）",
+   "new": "origin=https://liff.line.me、pathname=/<店家設定 liff_id>、store_id=store_001",
+   "reason": "需求 §4.1 要求改用共用 buildLiffOpenUrl() 並保留店別；原意（使用店家設定 LIFF ID、不寫死）不變。更新後此斷言在基準失敗（裸網址）、候選通過。"
+  },
+  {
+   "file": "scripts/run-h1-4-10-asset-cache-bust-runtime.js",
+   "case": "REQ-ASSET-1",
+   "kind": "夾具",
+   "old": "saveMemberSession(friend=true)；/friend-state 替身 {success:false}",
+   "new": "新增 h.setFetchResponse('friend-state', {success:true, member_exists:true, is_friend:true})，斷言不變",
+   "reason": "同 REQ-1；本案目的為「新版 HTML＋新版 JS 呼叫不拋例外、friend=true 快速放行」。"
+  }
+ ],
+ "regression_paired": [
+  {
+   "suite": "run-h1-4-10-required-friend-gate-runtime.js",
+   "env": {},
+   "script_sha256": "f1c66a217af4e5ea85e6f67153ef4fa8611b9586ba9a8cf14e34fd8f75f02a9a",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 97,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "REQ-9 點擊後使用 store 設定的 liff_id 組出的 LIFF URL 進行跳轉（帶目前店別 store_id）"
+    ],
+    "at": "2026-12-17T04:58:30.007Z"
+   },
+   "candidate": {
+    "pass": 98,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:30.596Z"
+   },
+   "same_fail_set_after_path_normalisation": false
+  },
+  {
+   "suite": "run-h1-4-10-friend-live-runtime.js",
+   "env": {},
+   "script_sha256": "a3aa27728d9b6b299fbe09f704fe09eae6df724202517c9c034d69cf1fc99eec",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 24,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:48.902Z"
+   },
+   "candidate": {
+    "pass": 24,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:49.654Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-historical-friend-first-touch-runtime.js",
+   "env": {},
+   "script_sha256": "7d94f0cf16b244cdf5845e6c3c2a0cf59010e58e2f8fbca9ed6a4b079999199c",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 37,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:50.401Z"
+   },
+   "candidate": {
+    "pass": 37,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:51.740Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-historical-backend-reconcile-runtime.js",
+   "env": {},
+   "script_sha256": "8b6ca6d75c5d19cbb7e95508de8391e6a5591d5e0a4512e6614e57d543523d24",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 35,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:52.882Z"
+   },
+   "candidate": {
+    "pass": 35,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:53.977Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-phase1-liff-identity-runtime.js",
+   "env": {},
+   "script_sha256": "d2855cd5bd12f899690983f2996f9b082e18b101d4aa009d1b8c09ed4beb6633",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 68,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:55.069Z"
+   },
+   "candidate": {
+    "pass": 68,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:56.389Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-phase2-line-friend-guide-runtime.js",
+   "env": {},
+   "script_sha256": "aa2acc163f0405e12f7de2f3d89cd0bda3fb3e510ae4aac69ef30f3062961a03",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 114,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:57.939Z"
+   },
+   "candidate": {
+    "pass": 114,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:00.010Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-asset-cache-bust-runtime.js",
+   "env": {},
+   "script_sha256": "0ecf5987f0fa7c82bf15913020e6547f7a7175b017cac6c5ce2424f3ee7c95a1",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 30,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:16.756Z"
+   },
+   "candidate": {
+    "pass": 30,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:16.799Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix25.js",
+   "env": {},
+   "script_sha256": "dc90e56545c2a5ac9e23c0c81bc125653e963bfb2220c0c257e1414e70bda56b",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 27,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:01.954Z"
+   },
+   "candidate": {
+    "pass": 27,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:06.966Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-b.js",
+   "env": {},
+   "script_sha256": "5ab7182048b90cb28e52c0cff3a03e22d7adb63ace4934a0acc159741b8f585c",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 30,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "line-order.html／line-shipping.html 不應各自呼叫 liff.init() — order=true shipping=false"
+    ],
+    "at": "2026-12-17T04:50:11.922Z"
+   },
+   "candidate": {
+    "pass": 30,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "line-order.html／line-shipping.html 不應各自呼叫 liff.init() — order=true shipping=false"
+    ],
+    "at": "2026-12-17T04:50:12.602Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-d.js",
+   "env": {},
+   "script_sha256": "e64c510e47e623a4f8eefb02f0eafdab60f595e2b87e9c798303569764f959c8",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 20,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "runtime 程式碼不應包含舊網域 — /home/claude/work/run_base/utils/popupCheckout.js,/home/claude/work/run_base/utils/popupPayment.js"
+    ],
+    "at": "2026-12-17T04:50:13.293Z"
+   },
+   "candidate": {
+    "pass": 20,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "runtime 程式碼不應包含舊網域 — /home/claude/work/cand/utils/popupCheckout.js,/home/claude/work/cand/utils/popupPayment.js"
+    ],
+    "at": "2026-12-17T04:50:18.392Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-f2.js",
+   "env": {},
+   "script_sha256": "3206556e7ea153eedfdbcfaf94fda203339b7017751db9092c4f65c077d4f5ed",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 44,
+    "fail": 6,
+    "exit": 1,
+    "fails": [
+     "switchMode() 呼叫 refreshModeCutoffUI() — 未在原始碼中找到對應呼叫",
+     "後端截止判斷未如預期限定於今天",
+     "/timeslots 截止判斷未限定於今天",
+     ": switchMode() 呼叫 refreshModeCutoffUI()",
+     ": 後端截止判斷未如預期限定於今天",
+     ": /timeslots 截止判斷未限定於今天"
+    ],
+    "at": "2026-12-17T04:50:23.368Z"
+   },
+   "candidate": {
+    "pass": 44,
+    "fail": 6,
+    "exit": 1,
+    "fails": [
+     "switchMode() 呼叫 refreshModeCutoffUI() — 未在原始碼中找到對應呼叫",
+     "後端截止判斷未如預期限定於今天",
+     "/timeslots 截止判斷未限定於今天",
+     ": switchMode() 呼叫 refreshModeCutoffUI()",
+     ": 後端截止判斷未如預期限定於今天",
+     ": /timeslots 截止判斷未限定於今天"
+    ],
+    "at": "2026-12-17T04:50:23.423Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-f3.js",
+   "env": {},
+   "script_sha256": "a0aef5ca6dad9e5e02554616a91785f0179ce16e23c1ae59cbba3534988dde4e",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 70,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:23.480Z"
+   },
+   "candidate": {
+    "pass": 70,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:23.524Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-f8-b.js",
+   "env": {},
+   "script_sha256": "bb9e461ae5290a707d49bd8d9fc3a9cc267710a32648c408c24d70eab07cf55d",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 50,
+    "fail": 2,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:50:23.571Z"
+   },
+   "candidate": {
+    "pass": 50,
+    "fail": 2,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:50:28.706Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-i.js",
+   "env": {},
+   "script_sha256": "14d8355b4221a637edee287d8613d18695cdd1580e8a527ada7b904e576d6e96",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 23,
+    "fail": 0,
+    "exit": 1,
+    "fails": [],
+    "at": "2026-12-17T04:50:33.494Z"
+   },
+   "candidate": {
+    "pass": 23,
+    "fail": 0,
+    "exit": 1,
+    "fails": [],
+    "at": "2026-12-17T04:50:33.551Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix26-verify-debug.js",
+   "env": {},
+   "script_sha256": "89ed5345b8e53983d61f641e60bfea3dd6baa72e019195f77635db17f80a7c94",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 35,
+    "fail": 3,
+    "exit": 1,
+    "fails": [
+     "回歸測試 smoke-hotfix26-b.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"恢復只執行一次 — 需要真實瀏覽器/完整 DOM 才能可靠模擬購物車面板重開；程式碼靜態檢視確認 openCartSheet() 只在 gate_mode===checkout && cbResult.o",
+     "回歸測試 smoke-hotfix26-c.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"I 需要的欄位\\n[PASS] 店家隔離：不存在／未授權的 store_id JWT 無法查詢會員列表\\n\\n-- Section 5: static checks (HTML id / CSS / no",
+     "回歸測試 smoke-hotfix26-d.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"yId 選擇器一一對應\\n[FAIL] runtime 程式碼不應包含舊網域 — /home/claude/work/run_base/utils/popupCheckout.js,/home/claud"
+    ],
+    "at": "2026-12-17T04:50:33.608Z"
+   },
+   "candidate": {
+    "pass": 35,
+    "fail": 3,
+    "exit": 1,
+    "fails": [
+     "回歸測試 smoke-hotfix26-b.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"恢復只執行一次 — 需要真實瀏覽器/完整 DOM 才能可靠模擬購物車面板重開；程式碼靜態檢視確認 openCartSheet() 只在 gate_mode===checkout && cbResult.o",
+     "回歸測試 smoke-hotfix26-c.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"I 需要的欄位\\n[PASS] 店家隔離：不存在／未授權的 store_id JWT 無法查詢會員列表\\n\\n-- Section 5: static checks (HTML id / CSS / no",
+     "回歸測試 smoke-hotfix26-d.js 應為 FAIL=0 — {\"ok\":false,\"error\":\"與 JS getElementById 選擇器一一對應\\n[FAIL] runtime 程式碼不應包含舊網域 — /home/claude/work/cand/utils/popupCheckout.js"
+    ],
+    "at": "2026-12-17T04:50:59.934Z"
+   },
+   "same_fail_set_after_path_normalisation": false
+  },
+  {
+   "suite": "smoke-hotfix27-cd.js",
+   "env": {},
+   "script_sha256": "5c6cdc295f89775d177afbcde4549ca54d7a2cbeef3a3cea29127a2ad001705e",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 50,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "line-order.html 沒有導向 /checkout、/admin、/login、/index.html 的程式碼（已排除既有 LINE Pay 導轉）"
+    ],
+    "at": "2026-12-17T04:51:25.775Z"
+   },
+   "candidate": {
+    "pass": 50,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "line-order.html 沒有導向 /checkout、/admin、/login、/index.html 的程式碼（已排除既有 LINE Pay 導轉）"
+    ],
+    "at": "2026-12-17T04:51:25.820Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix27.js",
+   "env": {},
+   "script_sha256": "310e820c19f7c43ae09f0d7de54bd20c8022975bcf50157c6cb602a4f6900bcb",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 43,
+    "fail": 3,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1",
+     "smoke-hotfix26-f8-b.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:51:25.864Z"
+   },
+   "candidate": {
+    "pass": 43,
+    "fail": 3,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1",
+     "smoke-hotfix26-f8-b.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:51:37.002Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix29-b.js",
+   "env": {},
+   "script_sha256": "c93a4ac0e00d2402284e8b775aa23bf8ff4b6e027b66fb0e2bfe1005992dd461",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 91,
+    "fail": 5,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f8-b.js — exit code 1",
+     "smoke-hotfix27.js — exit code 1",
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1",
+     "smoke-hotfix29.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:51:48.283Z"
+   },
+   "candidate": {
+    "pass": 91,
+    "fail": 5,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f8-b.js — exit code 1",
+     "smoke-hotfix27.js — exit code 1",
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1",
+     "smoke-hotfix29.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:52:42.500Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix29-c.js",
+   "env": {},
+   "script_sha256": "fd8d6e426ab893cb8019472f5f151a009ea87d5a6879df875ac425e1bae0972a",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 55,
+    "fail": 4,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1",
+     "smoke-hotfix29.js — exit code 1",
+     "smoke-hotfix29-b.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:53:36.343Z"
+   },
+   "candidate": {
+    "pass": 55,
+    "fail": 4,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1",
+     "smoke-hotfix29.js — exit code 1",
+     "smoke-hotfix29-b.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:54:58.916Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-hotfix29.js",
+   "env": {},
+   "script_sha256": "350dbd1e8ba089ef923d081414cc4ad419982777c158f7db823bababe344dcd7",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 29,
+    "fail": 6,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1",
+     "smoke-hotfix26-f8-b.js — exit code 1",
+     "smoke-hotfix27.js — exit code 1",
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:56:25.472Z"
+   },
+   "candidate": {
+    "pass": 29,
+    "fail": 6,
+    "exit": 1,
+    "fails": [
+     "smoke-hotfix26-f2.js — exit code 1",
+     "smoke-hotfix26-f7.js — exit code 1",
+     "smoke-hotfix26-f8-b.js — exit code 1",
+     "smoke-hotfix27.js — exit code 1",
+     "smoke-hotfix27-cd.js — exit code 1",
+     "smoke-hotfix28.js — exit code 1"
+    ],
+    "at": "2026-12-17T04:56:50.286Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "static-audit-r48-popup-order-ui.js",
+   "env": {},
+   "script_sha256": "813ed8ee9012501ffc3ee68621c7da423861dba90680e11e302e091262791505",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 25,
+    "fail": 12,
+    "exit": 1,
+    "fails": [
+     "S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes — a9ccc0e3b4073585f81475ccd5b4d09c8a59ddb6b39a93cd34aa1e3a63c83bc7",
+     "S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes — 5e9dc74ef228680c1ca40a788c10912c50c7352593ecaf59fbe62385772c6711",
+     "S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/data/line-shipping…） — .env.example,public/css/product-detail-modal.css,public/i",
+     "S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除） — extra=docs/R54_4_MBV2/00_FINAL_REPORT.md,docs/R54_4_MBV2/01_REALITY_AUDIT.md,docs/R54_4_MBV2/02_HIST",
+     "S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head> 前 — ",
+     "S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy — ",
+     "S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1） — ",
+     "S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同 — {\"fetch\":5,\"apiFetch\":50,\"popupApiFetch\":9,\"popupApiPost\":14,\"XMLHttpRequest\":0,\"sendBeacon\":0",
+     "S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐位元組相同 — function popupApiFetch(url){ | function reconcilePopupCartWithFreshPr",
+     "S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同 — ",
+     "S29_INLINE_SCRIPT_SYNTAX 所有 inline <script> 可被 V8 解析 — 4",
+     "S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky — "
+    ],
+    "at": "2026-12-17T04:57:13.890Z"
+   },
+   "candidate": {
+    "pass": 25,
+    "fail": 12,
+    "exit": 1,
+    "fails": [
+     "S01_COMPOSITION_HTML public/line-order.html 等於 frozen candidate bytes — 57f7ffb360c8bc6024fdd4a9485ff815c430362adf5b64c11ed7167a51792b47",
+     "S02_COMPOSITION_CSS public/css/popup-order.css 等於 frozen candidate bytes — 5e9dc74ef228680c1ca40a788c10912c50c7352593ecaf59fbe62385772c6711",
+     "S03_FORBIDDEN_UNCHANGED allowlist 以外所有 R47 檔案逐位元組不變（routes/server/utils/package/data/line-shipping…） — .env.example,public/css/product-detail-modal.css,public/i",
+     "S04_NO_UNEXPECTED_FILES 檔案集合 = R47 + 精確 allowlist（無新增/刪除） — extra=docs/R54_4_MBV2/00_FINAL_REPORT.md,docs/R54_4_MBV2/01_REALITY_AUDIT.md,docs/R54_4_MBV2/02_HIST",
+     "S05_CSS_LINK_LOCAL_CACHEBUST 唯一一個本地 popup-order.css link，帶 r48 cache-bust，位於 </head> 前 — ",
+     "S15_ARIA_BUSY_LIVE loading/error/retry 具 aria-live；只有 loading 有 aria-busy — ",
+     "S25_SUBMIT_REFRESH_E1 姓名/電話/備註輸入即以 popupValidateCheckout() 更新送出按鈕（E1） — ",
+     "S26_NO_NEW_FETCH API 字串與 fetch/apiFetch/popupApi* 呼叫數與 R47 完全相同 — {\"fetch\":5,\"apiFetch\":50,\"popupApiFetch\":9,\"popupApiPost\":14,\"XMLHttpRequest\":0,\"sendBeacon\":0",
+     "S27_CORE_FUNCTIONS_UNCHANGED qty/subtotal/storage/restore/checkout/load 核心函式與 R47 逐位元組相同 — function popupApiFetch(url){ | function reconcilePopupCartWithFreshPr",
+     "S28_OUTSIDE_REGIONS_UNCHANGED popup 區段以外（含一般 LINE 外帶/外送全部程式）與 R47 逐位元組相同 — ",
+     "S29_INLINE_SCRIPT_SYNTAX 所有 inline <script> 可被 V8 解析 — 4",
+     "S33_NO_STICKY_FIXED popup CSS 與程式不使用 position:fixed/sticky — "
+    ],
+    "at": "2026-12-17T04:57:14.105Z"
+   },
+   "same_fail_set_after_path_normalisation": false
+  },
+  {
+   "suite": "run-h1-4-10-friend-sec-mig-runtime.js",
+   "env": {},
+   "script_sha256": "7172a6b19b26404e23db6c258f3ff041cb3f2bec060dabe60d0259d49b04497c",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 25,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:39.549Z"
+   },
+   "candidate": {
+    "pass": 25,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:40.938Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-phase4a-cart-recovery-state-runtime.js",
+   "env": {},
+   "script_sha256": "aa90d86f5b91371bead21f4171e009151ec4c8aebdb2ab4283a61a5b96ae1e9d",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 89,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:42.641Z"
+   },
+   "candidate": {
+    "pass": 89,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:45.041Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-h1-4-12-durable-cart-recovery.js",
+   "env": {},
+   "script_sha256": "e3187e249d90b935688243c14821bb16cec1d4614514754dd237cfe89157fb40",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:47.041Z"
+   },
+   "candidate": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:49.762Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-lifecycle-resume-fix.js",
+   "env": {
+    "R597_EXPECT_VER": "R54.4-C6.3-MG1"
+   },
+   "script_sha256": "8930fc0e70ef2cfb554a484ea56f140069fe8e10cc6d5bb257ce47ccdcaf125a",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 30,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:58:52.331Z"
+   },
+   "candidate": {
+    "pass": 30,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:01:59.958Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.js",
+   "env": {
+    "R602_EXPECT_VER": "R54.4-C6.3-MG1"
+   },
+   "script_sha256": "3c938d5aeb67f07e4669a92644ee22ff51d58d7d80d6faeb7ed1c122bb8b020a",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 29,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "DG3 [DG] 診斷檢視（restock_diag=1）顯示版本 ALR5、文件載入摘要與計時行，並註明計時範圍 [DG]"
+    ],
+    "at": "2026-12-17T05:05:09.246Z"
+   },
+   "candidate": {
+    "pass": 29,
+    "fail": 1,
+    "exit": 1,
+    "fails": [
+     "DG3 [DG] 診斷檢視（restock_diag=1）顯示版本 ALR5、文件載入摘要與計時行，並註明計時範圍 [DG]"
+    ],
+    "at": "2026-12-17T05:06:51.576Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix.js",
+   "env": {},
+   "script_sha256": "a9f5fe2935816af5a3af0ddb5d1f779787b40e0131df7bdf34d95428670d0b96",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 41,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:08:33.853Z"
+   },
+   "candidate": {
+    "pass": 41,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:13:15.231Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup.js",
+   "env": {},
+   "script_sha256": "ba31bec3bb0aa7f773b89afb905691115023d0e234277c4d1210c71486a12040",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:17:56.891Z"
+   },
+   "candidate": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:20:29.180Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-3-restock-merged-auto-notify.js",
+   "env": {},
+   "script_sha256": "39597c74f03e50a1dd61d7794ea44cd82af1d9fe57be01ad73156fb0b402022f",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 61,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:23:02.423Z"
+   },
+   "candidate": {
+    "pass": 61,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:24:12.988Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-3-merged-link-browser.js",
+   "env": {},
+   "script_sha256": "aabb023dbb2ff153b5fb8770cac2f7e968c10972e69cd7658114516497b0643f",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 19,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:25:24.986Z"
+   },
+   "candidate": {
+    "pass": 19,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:28:52.433Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode.js",
+   "env": {},
+   "script_sha256": "4ad3543867409480a8dc2e346c9ee13a35274168f2dcbe490c35f15803795c78",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:32:19.346Z"
+   },
+   "candidate": {
+    "pass": 49,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:34:13.143Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-ui.js",
+   "env": {},
+   "script_sha256": "1e69c732aa51cf80c43d575b26ce9a44cf616fdf8f44a6e9e94a6819a61d9c35",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 14,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:36:04.428Z"
+   },
+   "candidate": {
+    "pass": 14,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T05:36:30.372Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  }
+ ],
+ "regression_draft_before_fixture_update": [
+  {
+   "suite": "run-h1-4-10-required-friend-gate-runtime.js",
+   "env": {},
+   "script_sha256": "8aeb650e6957b7385b0fa1fd10d7c38d6d1eda49e351bf1331cad4b1d50f1208",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 98,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:48.249Z"
+   },
+   "candidate": {
+    "pass": 0,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:49:48.869Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  },
+  {
+   "suite": "run-h1-4-10-asset-cache-bust-runtime.js",
+   "env": {},
+   "script_sha256": "1a46586923293f8ba6546ef36f4d8282d176b8ca1b147d7fcbdd968d42b46e61",
+   "same_script_bytes": true,
+   "baseline": {
+    "pass": 30,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:01.862Z"
+   },
+   "candidate": {
+    "pass": 28,
+    "fail": 0,
+    "exit": 0,
+    "fails": [],
+    "at": "2026-12-17T04:50:01.906Z"
+   },
+   "same_fail_set_after_path_normalisation": true
+  }
+ ],
+ "regression_note": "同一份腳本位元組、同一組環境變數（TZ=Asia/Taipei；ALR4／ALR5 套件 R597／R602_EXPECT_VER=R54.4-C6.3-MG1），基準先跑、候選後跑。smoke-hotfix26-d／verify-debug、static-audit-r48 的失敗文字含執行目錄或檔案雜湊，正規化路徑後失敗集合相同；static-audit-r48 S01 比對的是舊輪凍結的 line-order.html 雜湊，兩版皆失敗。ALR5 DG3 為既有失敗（斷言寫死舊診斷版本 ALR5，C6.3 起為 MG1）。",
+ "upgrade_rollback": {
+  "script": "smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-upgrade-rollback.js",
+  "base_root": "/home/claude/work/run_base",
+  "cand_root": "/home/claude/work/cand",
+  "pass": 8,
+  "fail": 0,
+  "results": [
+   {
+    "ok": true,
+    "name": "UR-B1 基準開機 health 200、店家 LINE Gate 設定讀回不變、提供對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"gate_has_fallback\":false,\"page_ver\":\"h1-4-10-backend-reconcile-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-C1 候選開機 health 200、店家 LINE Gate 設定讀回不變、提供對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"gate_has_fallback\":true,\"page_ver\":\"r54-4-ios-ext-liff-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-B2 基準開機 health 200、店家 LINE Gate 設定讀回不變、提供對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"gate_has_fallback\":false,\"page_ver\":\"h1-4-10-backend-reconcile-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-C2 候選開機 health 200、店家 LINE Gate 設定讀回不變、提供對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"gate_has_fallback\":true,\"page_ver\":\"r54-4-ios-ext-liff-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-DATA 會員／好友、店家設定（含宅配圖片設定）、商品、補貨登記與同意、購物車找回、通知批次／事件、好友事件：基準→候選→基準→候選後內容雜湊不變",
+    "detail": "{\"protChanged\":[],\"seeded\":{\"settings\":200,\"demand\":\"200:true\",\"handoff\":\"200:true\"},\"rows\":{\"line_members\":14,\"line_member_sessions\":0,\"line_friend_events\":1,\"line_member_history\":2,\"settings\":98,\"products\":19,\"product_demand_requests\":1,\"product_demand_consents\":1,\"line_cart_handoff_tokens\":1,\"cart_recovery_consents\":0,\"cart_recovery_jobs\":0,\"restock_notify_batches\":0,\"restock_notify_deliveries\":0,\"restock_auto_events\":0,\"restock_batch_ops\":0,\"restock_merge_groups\":0,\"restock_merge_members\":0}}"
+   },
+   {
+    "ok": true,
+    "name": "UR-BOOT 候選開機對資料庫造成的變更（表集合）與基準開機相同（本輪沒有資料表／開機程序變更）",
+    "detail": "{\"B1\":[],\"C1\":[],\"B2\":[],\"C2\":[]}"
+   },
+   {
+    "ok": true,
+    "name": "UR-SCHEMA 兩版開機後資料表結構完全相同（無新增／刪除／變更欄位）",
+    "detail": "72"
+   },
+   {
+    "ok": true,
+    "name": "UR-LINE 真實 LINE 呼叫 0",
+    "detail": "0"
+   }
+  ],
+  "evidence": {
+   "seeded": {
+    "settings": 200,
+    "demand": "200:true",
+    "handoff": "200:true"
+   },
+   "B1": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "gate_has_fallback": false,
+    "page_ver": "h1-4-10-backend-reconcile-1"
+   },
+   "C1": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "gate_has_fallback": true,
+    "page_ver": "r54-4-ios-ext-liff-1"
+   },
+   "B2": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "gate_has_fallback": false,
+    "page_ver": "h1-4-10-backend-reconcile-1"
+   },
+   "C2": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "gate_has_fallback": true,
+    "page_ver": "r54-4-ios-ext-liff-1"
+   },
+   "changes": {
+    "B1": [],
+    "C1": [],
+    "B2": [],
+    "C2": []
+   },
+   "protected_rows": {
+    "line_members": 14,
+    "line_member_sessions": 0,
+    "line_friend_events": 1,
+    "line_member_history": 2,
+    "settings": 98,
+    "products": 19,
+    "product_demand_requests": 1,
+    "product_demand_consents": 1,
+    "line_cart_handoff_tokens": 1,
+    "cart_recovery_consents": 0,
+    "cart_recovery_jobs": 0,
+    "restock_notify_batches": 0,
+    "restock_notify_deliveries": 0,
+    "restock_auto_events": 0,
+    "restock_batch_ops": 0,
+    "restock_merge_groups": 0,
+    "restock_merge_members": 0
+   }
+  }
+ },
+ "drafts_and_first_failures": [
+  {
+   "n": 1,
+   "what": "新驗收草稿 1（基準）G1 失敗",
+   "cause": "測試替身：伺服器端 LINE friendship 預設回「非好友」，真正的 /verify 因此把夾具好友改成非好友",
+   "fix": "替身預設與夾具會員一致（U(1)～U(30) 為好友），個別案例再覆寫",
+   "type": "測試腳本"
+  },
+  {
+   "n": 2,
+   "what": "新驗收草稿 1 G6 失敗",
+   "cause": "測試預期錯誤：/api/line-shipping 不提供 line_shipping_liff_id，宅配頁實際使用店家 line_member_liff_id（既有行為）",
+   "fix": "改為核對店家 LIFF；並因此發現宅配頁登入返回網址可能不在 LIFF Endpoint 之下 → 產品加上 Endpoint 確認（N10）",
+   "type": "測試腳本＋產品補強"
+  },
+  {
+   "n": 3,
+   "what": "候選草稿 2 N9a 失敗",
+   "cause": "產品：點餐頁在會員 Gate 初始化後整理補貨通知網址，只等待登入 Gate（#lineMemberGate），Required Gate 顯示時網址列已被整理",
+   "fix": "Gate 模組載入當下讀取一次經驗證的補貨定位參數（記憶體），不改點餐頁補貨流程",
+   "type": "產品"
+  },
+  {
+   "n": 4,
+   "what": "候選草稿 2 N10 失敗",
+   "cause": "測試腳本：step() 會重設 EVID[name]，覆蓋 G6 留給 N10 的證據",
+   "fix": "改用獨立變數 SHIP",
+   "type": "測試腳本"
+  },
+  {
+   "n": 5,
+   "what": "N14 草稿失敗",
+   "cause": "測試方法：以 CSS zoom 放大 <html> 時 Chrome 的 100vh 計算與實際頁面縮放不同，卡片被推出畫面",
+   "fix": "改以實際頁面縮放的效果模擬：320×568 螢幕 150% ＝ CSS 視窗 214×379",
+   "type": "測試腳本"
+  },
+  {
+   "n": 6,
+   "what": "既有回歸首輪：required-friend-gate 候選 0 個斷言、asset-cache-bust 少 2 個斷言（皆 exit 0）",
+   "cause": "REQ-1／REQ-ASSET-1 夾具只靠本機快取 friend=true（後端未確認）；候選在非 LIFF 瀏覽器不再放行，Promise 不結束，Node 靜默結束",
+   "fix": "夾具補上後端確認（見 existing_tests_changed）；REQ-9 斷言更新。更新後兩版以同一份位元組重跑",
+   "type": "既有測試夾具／斷言"
+  }
+ ],
+ "not_run": [
+  "真機（iPhone Google 地圖／ChatGPT／獨立 Safari、Android 同一台、LINE 聊天室）全部未測；本機無法驗證 iOS Universal Link／Android App Link 的系統決策（OPS §7）",
+  "liff.permanentLink.createUrlBy() 在外部瀏覽器的實際行為未在真機確認（只用於決定是否顯示登入按鈕；方法不存在或逾時時照常顯示）",
+  "跨瀏覽器購物車交接：本輪沒有新增或改接線（見 FINAL_REPORT §5.4）；既有 durable cart recovery／phase4a 套件成對重跑相同",
+  "快閃（/popup-order）：initPopup() 在會員 Gate 之前返回，不載入 Required Gate；只做原始碼稽核與 static-audit-r48 成對重跑",
+  "LINE Pay／Sandbox、真實 LINE 推播：未呼叫",
+  "與本輪無關的大型回歸（c3-sale-status-demand、c5 conversion 等純後端套件）未重跑：本輪沒有後端變更"
+ ],
+ "candidate_zip_verification": {
+  "zip_sha256": "213b17943c003d7b78a3b3eec24b9ce00c87457a9be029cbc329e2493d4461c3",
+  "bytes": 54443496,
+  "files": 1725,
+  "zip_entries": 1837,
+  "manifest_entries": 1722,
+  "duplicates": 0,
+  "unsafe_paths": 0,
+  "symlinks": 0,
+  "manifest_mismatch": 0,
+  "unlisted": "只有 3 份自我參照文件",
+  "vs_baseline": {
+   "changed": [
+    "public/index.html",
+    "public/js/line-member-gate.js",
+    "public/line-order.html",
+    "public/line-shipping.html",
+    "scripts/run-h1-4-10-asset-cache-bust-runtime.js",
+    "scripts/run-h1-4-10-required-friend-gate-runtime.js"
+   ],
+   "added": [
+    "scripts/lib/r544-ios-line-auth-mock.js",
+    "scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.js",
+    "scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-upgrade-rollback.js",
+    "docs/R54_4_MBV2_HF1_C6_3_IOS_EXTERNAL_LIFF_HANDOFF_LOGIN_FALLBACK_FIX/（9 檔）"
+   ],
+   "removed": []
+  },
+  "node_check": "全部通過",
+  "npm_ci": "成功",
+  "empty_db_boot": [
+   "health 200",
+   "health 200"
+  ],
+  "acceptance_on_extract": {
+   "pass": 40,
+   "fail": 0,
+   "by_class": {
+    "N": {
+     "pass": 24,
+     "fail": 0
+    },
+    "G": {
+     "pass": 16,
+     "fail": 0
+    }
+   }
+  },
+  "upgrade_rollback_on_extract": {
+   "pass": 8,
+   "fail": 0
+  },
+  "updated_existing_tests_on_extract": {
+   "run-h1-4-10-required-friend-gate-runtime.js": "98/0",
+   "run-h1-4-10-asset-cache-bust-runtime.js": "30/0"
+  },
+  "leftover_server_processes": 0
+ }
+}

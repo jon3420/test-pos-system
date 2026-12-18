@@ -212,6 +212,10 @@ async function runPartA() {
   {
     const h = loadGateModule();
     h.LineMemberGate.saveMemberSession('store_001', { member_session: 'tok-1', member: { is_friend: true } });
+    // R54.4 iOS 外部 LIFF 備援：夾具補上「後端確認」（/friend-state 以 member_session 查回 friend=true），與本案標題
+    // 「backend authoritative friend=true」一致；原夾具 /friend-state 為 {success:false}（後端未確認、只剩本機快取），
+    // 非 LIFF 瀏覽器自本輪起不再以本機快取放行（見新驗收 N5b）。斷言未修改。
+    h.setFetchResponse('friend-state', { success: true, member_exists: true, is_friend: true });
     const events = [];
     const res = await h.LineMemberGate.requireFriendOnEntryNoLogin('store_001', config, ids, (n) => events.push(n));
     assert(res && res.ok === true, 'REQ-1 backend friend=true → resolve ok:true');
@@ -356,7 +360,11 @@ async function runPartA() {
     // closure 內使用，不印到 DOM 文字/屬性上）——改成真正點擊按鈕，驗證
     // 實際跳轉行為使用的是這個 store 設定的 liff_id 組出的 LIFF URL。
     openLiffBtn.dispatchClick();
-    assert(h.win.location.href === 'https://liff.line.me/' + customConfig.liff_id, 'REQ-9 點擊後使用 store 設定的 liff_id 組出的 LIFF URL 進行跳轉');
+    // R54.4 iOS 外部 LIFF 備援：原斷言要求完全等於裸網址 'https://liff.line.me/'+liff_id；本輪依需求改用共用
+    // buildLiffOpenUrl()（同一個 store 設定的 liff_id，另帶 store_id 等白名單參數），故改為核對 LIFF ID 路徑與 store_id。
+    const _req9 = (() => { try { return new URL(h.win.location.href); } catch (e) { return null; } })();
+    assert(!!_req9 && _req9.origin === 'https://liff.line.me' && _req9.pathname === '/' + customConfig.liff_id && _req9.searchParams.get('store_id') === 'store_001',
+      'REQ-9 點擊後使用 store 設定的 liff_id 組出的 LIFF URL 進行跳轉（帶目前店別 store_id）');
   }
 
   // REQ-10：LINE API unavailable / unknown → 不建立假的 friend=true、不 bypass

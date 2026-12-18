@@ -3032,27 +3032,340 @@
   // 不可安全取得 authoritative friendship，也不能顯示一個永遠無法解鎖的
   // Required Modal。改導去 store 設定的 LIFF URL；沒有設定 LIFF URL 時顯示
   // 通用安全錯誤（不 expose 技術細節），同樣不建立假的 friend=true、不清 cart。
+  //
+  // R54.4 iOS 外部瀏覽器 LIFF 備援（本輪）：
+  //   根因（原始碼）：原本這裡自行拼 'https://liff.line.me/'+liff_id（不帶店別與點餐參數），按鈕只做
+  //   location.href。LINE 官方不保證 LIFF URL 一定在 LINE App 開啟（iOS Universal Link 由系統與來源
+  //   App 決定）；沒有切到 LINE 時，LIFF 依「一次導向」把同一個瀏覽器送回 Endpoint，頁面又顯示同一個
+  //   只有一顆按鈕的 Modal——顧客重複按就是「重新載入→同一提示」的循環，程式沒有任何下一步。
+  //   本輪只補「網站可控制」的部分：
+  //     1. 「使用 LINE 開啟」改用共用 buildLiffOpenUrl()（目前店別 LIFF ID＋白名單參數）＋經驗證的補貨定位參數；
+  //        仍由使用者點擊直接導向（同一個 click 內同步設定 location），不自動重導、不加計時重開。
+  //     2. 記錄「這個店別／階段剛嘗試過開啟或登入」（sessionStorage，15 分鐘；不可用時只存在記憶體），
+  //        整頁回來時顯示中性「尚未完成」訊息＋備援，不是同一個死路。
+  //     3. 「使用 LINE 登入繼續」：沿用既有 loginWithLine()（已初始化的 LIFF＋liff.login({redirectUri:同源安全網址})，
+  //        Facebook／Instagram 內建瀏覽器既有保護不變）；只由使用者點擊觸發、不開 withLoginOnExternalBrowser。
+  //        返回後仍由既有 callback→/verify、Historical Sync（後端向 LINE 驗證）決定是否為好友。
+  //     4. 折疊說明：Safari／Chrome 開啟方式與「複製點餐連結」（去除 token／登入回呼／交接憑證）。
+  //   失焦／hidden／計時到期都只用來「顯示備援」，絕不當成已開啟 LINE 或已是好友。
+  const REQ_EXT_ATTEMPT_KEY = 'line_required_gate_ext_attempt';
+  const REQ_EXT_ATTEMPT_MAX_AGE_MS = 15 * 60 * 1000;
+  const REQ_EXT_OPEN_BUSY_MS = 4000;
+  const REQ_EXT_LOGIN_BUSY_MS = 8000;
+  const REQ_EXT_FALLBACK_DELAY_MS = 2500;
+  const REQ_EXT_ENDPOINT_CHECK_MS = 1500;
+  const _RESTOCK_REF_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const _RESTOCK_FORWARD_RULES = { m: /^(takeout|delivery)$/, d: /^\d{4}-\d{2}-\d{2}$/, rt: /^[A-Za-z0-9_-]{16,40}$/, mg: /^1$/ };
+  // 補貨通知連結的公開定位參數：點餐頁會在會員 Gate 初始化後整理網址（只等待登入 Gate，見 line-order.html
+  // _restockWaitGateOverlay），Required Gate 顯示時網址列可能已被整理。這裡在模組載入當下（整理之前）讀取一次、
+  // 經同樣格式驗證後保留在記憶體（不落地、不送分析），只供「使用 LINE 開啟／複製連結」使用。
+  function _parseRestockLocator(search) {
+    try {
+      const q = new URLSearchParams(search || '');
+      const ref = String(q.get('product_ref') || '').trim();
+      if (!_RESTOCK_REF_RE.test(ref) || q.get('src') !== 'restock') return null;
+      const out = { store_id: q.get('store_id') || '', product_ref: ref };
+      Object.keys(_RESTOCK_FORWARD_RULES).forEach((k) => { const v = q.get(k); if (v !== null && _RESTOCK_FORWARD_RULES[k].test(v)) out[k] = v; });
+      return out;
+    } catch (e) { return null; }
+  }
+  const _initialRestockLocator = (() => { try { return _parseRestockLocator(global.location && global.location.search); } catch (e) { return null; } })();
+  let _reqExtAttemptMem = null; // sessionStorage 不可用時的降級（只在本頁有效，整頁重載後不存在）
+  let _reqExtGen = 0;           // 每次重新渲染外部 Modal +1；舊 Modal 的計時器／回呼一律以此判斷是否仍有效
+  let _reqExtFallbackTimer = null;
+  let _reqExtUi = null;         // 目前外部 Modal 的畫面控制（只限同一 gen）
+
+  // R54.4 iOS 外部 LIFF 備援 R1：頁面可選擇登記的 Required Gate 外部畫面掛勾（未登記＝行為與前一版相同）。
+  //   context({storeId, mode})     → { hasCart: boolean }：進站階段已有購物車時也顯示「切到 LINE 不會帶過去」提醒。
+  //   beforeLogin({storeId, mode}) → 「使用 LINE 登入繼續」離開本頁前同步呼叫：讓頁面沿用自己的登入接續紀錄
+  //                                  （點餐頁：補貨通知 _restockListPendingSet，與 _demandLogin() 相同規則）。
+  //   掛勾只接收店別與階段，不接收／不回傳任何身分或憑證；掛勾例外一律忽略，不影響 Gate。
+  let _reqGateHooks = { context: null, beforeLogin: null };
+  function setRequiredGateHooks(h) {
+    _reqGateHooks = {
+      context: h && typeof h.context === 'function' ? h.context : null,
+      beforeLogin: h && typeof h.beforeLogin === 'function' ? h.beforeLogin : null,
+    };
+  }
+  function _reqGateHookContext(storeId, mode) {
+    try { const f = _reqGateHooks.context; const r = f ? f({ storeId, mode }) : null; return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; }
+  }
+  function _reqGateHookBeforeLogin(storeId, mode) {
+    try { const f = _reqGateHooks.beforeLogin; if (f) f({ storeId, mode }); } catch (e) { /* 頁面掛勾失敗不阻擋登入 */ }
+  }
+
+  function _readReqExtAttempt(storeId, mode) {
+    let v = null;
+    try { const raw = sessionStorage.getItem(REQ_EXT_ATTEMPT_KEY); v = raw ? JSON.parse(raw) : null; } catch (e) { v = null; }
+    if (!v) v = _reqExtAttemptMem;
+    if (!v || typeof v !== 'object') return null;
+    const age = Date.now() - Number(v.at || 0);
+    if (!v.at || age < 0 || age > REQ_EXT_ATTEMPT_MAX_AGE_MS || v.store_id !== storeId || v.mode !== mode
+        || (v.kind !== 'open' && v.kind !== 'login')) {
+      _clearReqExtAttempt(); // 過期、換店、換階段：舊嘗試失效，不影響新的 Gate
+      return null;
+    }
+    return v;
+  }
+  function _writeReqExtAttempt(storeId, mode, kind) {
+    const v = { v: 1, store_id: storeId, mode, kind, at: Date.now() };
+    _reqExtAttemptMem = v;
+    try { sessionStorage.setItem(REQ_EXT_ATTEMPT_KEY, JSON.stringify(v)); } catch (e) { /* 降級：只在記憶體 */ }
+  }
+  function _clearReqExtAttempt() {
+    _reqExtAttemptMem = null;
+    try { sessionStorage.removeItem(REQ_EXT_ATTEMPT_KEY); } catch (e) {}
+  }
+  function _cancelReqExtFallbackTimer() {
+    if (_reqExtFallbackTimer) { clearTimeout(_reqExtFallbackTimer); _reqExtFallbackTimer = null; }
+  }
+
+  // Required Gate 外部開啟用的 LIFF 網址：以共用 buildLiffOpenUrl() 為基礎（目前店別 LIFF ID、store_id、
+  // 既有白名單參數），移除登入返回標記（新入口不是登入返回）；補貨通知連結的公開定位參數只在格式驗證
+  // 通過時轉傳（與 line-order.html _parseRestockLinkParams 相同規則）。forShare=true（複製連結）時再移除
+  // cart_id／fbclid／gclid 這類個別訪客識別。絕不含 token／code／state／redirect_uri／cart_token。
+  function buildRequiredGateLiffUrl(storeId, config, opts) {
+    const raw = buildLiffOpenUrl(storeId, config, {});
+    if (!raw) return '';
+    let url;
+    try { url = new URL(raw); } catch (e) { return ''; }
+    url.searchParams.delete('line_gate_return');
+    if (opts && opts.forShare) ['cart_id', 'fbclid', 'gclid'].forEach((k) => url.searchParams.delete(k));
+    try {
+      let loc = _parseRestockLocator(global.location && global.location.search);
+      if (!loc && _initialRestockLocator && (!_initialRestockLocator.store_id || _initialRestockLocator.store_id === storeId)) loc = _initialRestockLocator;
+      if (loc) {
+        url.searchParams.set('product_ref', loc.product_ref);
+        url.searchParams.set('src', 'restock');
+        Object.keys(_RESTOCK_FORWARD_RULES).forEach((k) => { if (loc[k] !== undefined) url.searchParams.set(k, loc[k]); });
+      }
+    } catch (e) { /* 目前網址解析失敗：只用基本 LIFF 網址 */ }
+    return url.toString();
+  }
+
+  // 「重新載入」用的乾淨網址：移除登入回呼／一次性參數與登入返回標記，避免帶著已用過的 code 再初始化。
+  function _buildRequiredGateReloadUrl() {
+    try {
+      const u = new URL(global.location.href);
+      TRANSIENT_RETURN_PARAMS.concat(['liffClientId', 'liffRedirectUri', 'error', 'error_description', 'line_gate_return'])
+        .forEach((k) => u.searchParams.delete(k));
+      u.hash = '';
+      if (u.origin !== global.location.origin) return global.location.origin + global.location.pathname;
+      return u.toString();
+    } catch (e) { return global.location.pathname || '/'; }
+  }
+
+  // liff.login() 的 redirectUri 必須在 LIFF Endpoint URL 之下，否則 LINE 顯示錯誤畫面（官方 liff.login 文件）。
+  // 用 liff.permanentLink.createUrlBy()（不在 Endpoint 之下時以 INVALID_ARGUMENT 拒絕）預先確認：
+  // 'ok' 在 Endpoint 之下；'mismatch' 明確不在；'unknown'（方法不存在／其他錯誤／逾時）→ 照常提供登入。
+  function _checkLoginReturnCovered() {
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (v) => { if (!done) { done = true; resolve(v); } };
+      try {
+        const pl = global.liff && global.liff.permanentLink;
+        if (!pl || typeof pl.createUrlBy !== 'function') return fin('unknown');
+        setTimeout(() => fin('unknown'), REQ_EXT_ENDPOINT_CHECK_MS);
+        Promise.resolve(pl.createUrlBy(global.location.origin + global.location.pathname + global.location.search))
+          .then(() => fin('ok'), (e) => fin(e && e.code === 'INVALID_ARGUMENT' ? 'mismatch' : 'unknown'));
+      } catch (e) { fin('unknown'); }
+    });
+  }
+
+  async function _copyTextWithFallback(text) {
+    try {
+      if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
+        await global.navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 改用 execCommand */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      return copied === true;
+    } catch (e) { return false; }
+  }
+
   function _renderExternalBrowserRequiredModal(config, opts) {
     closeRequiredFriendGate();
+    _cancelReqExtFallbackTimer();
+    const gen = ++_reqExtGen;
+    const o = opts || {};
+    const storeId = o.storeId || (config && config.store_id) || getCurrentStoreId();
+    const mode = o.mode === 'checkout' ? 'checkout' : 'entry';
+    const env = detectBrowserEnvironment();
     requiredFriendGateEl = document.createElement('div');
     requiredFriendGateEl.id = 'lineRequiredFriendGate';
     requiredFriendGateEl.style.cssText = `position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);
       display:flex;align-items:center;justify-content:center;padding:16px;`;
-    const liffUrl = (config && config.liff_id) ? ('https://liff.line.me/' + config.liff_id) : '';
-    const body = liffUrl
-      ? `<button id="lrfgOpenLiffBtn" style="width:100%;padding:12px;border:0;border-radius:10px;background:#06C755;color:#fff;font-size:15px;font-weight:600;margin-bottom:8px;cursor:pointer">使用 LINE 開啟</button>`
+    const hasLiff = !!(config && String(config.liff_id || '').trim());
+    const liffReady = hasLiff && isLiffAvailable(storeId);
+    const loginAllowedEnv = hasLiff && !env.isInAppBrowser; // FB／IG 內建瀏覽器：沿用既有保護，不在這裡登入
+    const btn = 'width:100%;padding:12px;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:8px;cursor:pointer;box-sizing:border-box';
+    const helpSteps = env.isIOS
+      ? ['點目前 App 畫面上的「⋯」、分享圖示或「在 Safari 開啟」（不同 App 的按鈕位置與名稱不同）。',
+        '在 Safari 開啟本頁後，再按一次「使用 LINE 開啟」。',
+        '也可以複製下方點餐連結，貼到 LINE 任一聊天室後點開。']
+      : (env.isAndroid
+        ? ['點右上角選單（⋮），選擇「在 Chrome 中開啟」或「以瀏覽器開啟」（不同 App 的名稱不同）。',
+          '在 Chrome 開啟本頁後，再按一次「使用 LINE 開啟」。',
+          '也可以複製下方點餐連結，貼到 LINE 任一聊天室後點開。']
+        : ['建議改用手機開啟本頁，再按「使用 LINE 開啟」。',
+          '也可以複製下方點餐連結，在手機的 LINE 聊天室貼上後點開。']);
+    const inAppNote = env.isInAppBrowser
+      ? '<p style="margin:0 0 8px;color:#991b1b;font-size:13px">目前在 Facebook／Instagram 內建瀏覽器，無法在這裡完成 LINE 登入，請先改用 Safari／Chrome 開啟本頁。</p>' : '';
+    const helpHtml = `
+        <details id="lrfgHelp" style="margin-top:6px;text-align:left">
+          <summary style="cursor:pointer;color:#555;font-size:13px;padding:6px 0;text-align:center">LINE 沒有開啟？其他方式 ▾</summary>
+          <div style="padding:6px 2px 0;font-size:13px;color:#555;line-height:1.6">
+            ${inAppNote}
+            <ol style="margin:0 0 10px;padding-left:20px">${helpSteps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ol>
+            <button id="lrfgCopyBtn" type="button" style="${btn};background:#fff;color:#06C755;border:1px solid #06C755;font-size:14px">複製點餐連結</button>
+            <div id="lrfgCopyResult" role="status" aria-live="polite" style="font-size:12px;color:#555;min-height:1em"></div>
+            <input id="lrfgCopyText" type="text" readonly aria-label="點餐連結" style="display:none;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:12px">
+          </div>
+        </details>`;
+    // 結帳階段一律提醒；進站階段只在頁面回報已有購物車時提醒（R1：審核發現進站階段沒有提醒）
+    const showCartNote = mode === 'checkout' || !!_reqGateHookContext(storeId, mode).hasCart;
+    const cartNoteText = loginAllowedEnv
+      ? '提醒：改用 LINE App 開啟時，這個瀏覽器裡的購物車不會自動帶過去；改按「使用 LINE 登入繼續」會留在本頁，購物車保持不變。'
+      : '提醒：改用 LINE App 開啟時，這個瀏覽器裡的購物車不會自動帶過去。';
+    const body = hasLiff
+      ? `<div id="lrfgStatus" role="status" aria-live="polite" style="font-size:13px;color:#666;margin:0 0 12px;white-space:pre-line"></div>
+        <button id="lrfgOpenLiffBtn" type="button" style="${btn};border:0;background:#06C755;color:#fff">使用 LINE 開啟</button>
+        ${loginAllowedEnv ? `<button id="lrfgLoginBtn" type="button" style="${btn};border:1px solid #06C755;background:#fff;color:#06C755">使用 LINE 登入繼續</button>` : ''}
+        ${loginAllowedEnv ? `<button id="lrfgReloadBtn" type="button" style="${btn};display:none;border:1px solid #999;background:#fff;color:#333;font-size:14px">重新載入</button>` : ''}
+        ${showCartNote ? `<p id="lrfgCartNote" style="margin:4px 0 8px;color:#888;font-size:12px;text-align:left">${escapeHtml(cartNoteText)}</p>` : ''}
+        ${helpHtml}`
       : `<p style="margin:0 0 8px;color:#c00;font-size:13px">目前無法使用 LINE 好友驗證，請聯絡店家。</p>`;
     requiredFriendGateEl.innerHTML = `
-      <div style="background:#fff;border-radius:16px;max-width:360px;width:100%;padding:24px;text-align:center;font-family:inherit">
+      <div style="background:#fff;border-radius:16px;max-width:360px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;text-align:center;font-family:inherit;box-sizing:border-box" role="dialog" aria-modal="true" aria-labelledby="lrfgExtTitle">
         <div style="font-size:40px;line-height:1;margin-bottom:8px">📱</div>
-        <h3 style="margin:0 0 8px;font-size:18px">請使用 LINE 開啟點餐</h3>
+        <h3 id="lrfgExtTitle" style="margin:0 0 8px;font-size:18px">請使用 LINE 開啟點餐</h3>
         <p style="margin:0 0 16px;color:#666;font-size:14px">此模式需要透過 LINE App 驗證官方帳號好友身份。</p>
         ${body}
-        ${opts && opts.showCancel ? `<button id="lrfgCancelBtn" style="width:100%;padding:10px;border:0;background:transparent;color:#999;font-size:13px;cursor:pointer;margin-top:4px">返回購物車</button>` : ''}
+        ${o.showCancel ? `<button id="lrfgCancelBtn" type="button" style="width:100%;padding:10px;border:0;background:transparent;color:#999;font-size:13px;cursor:pointer;margin-top:4px">返回購物車</button>` : ''}
       </div>`;
     document.body.appendChild(requiredFriendGateEl);
-    const openBtn = document.getElementById('lrfgOpenLiffBtn');
-    if (openBtn) openBtn.addEventListener('click', () => { try { global.location.href = liffUrl; } catch (e) {} });
+    const root = requiredFriendGateEl;
+    const $ = (id) => (root.querySelector ? root.querySelector('#' + id) : null) || document.getElementById(id);
+    const cancelBtn = $('lrfgCancelBtn');
+    if (cancelBtn && typeof o.onCancel === 'function') cancelBtn.addEventListener('click', () => { _clearReqExtAttempt(); o.onCancel(); });
+    if (!hasLiff) { _reqExtUi = null; return requiredFriendGateEl; }
+
+    const alive = () => gen === _reqExtGen && requiredFriendGateEl === root;
+    const statusEl = $('lrfgStatus');
+    const helpEl = $('lrfgHelp');
+    const openBtn = $('lrfgOpenLiffBtn');
+    const loginBtn = $('lrfgLoginBtn');
+    const reloadBtn = $('lrfgReloadBtn');
+    const setStatus = (t) => { if (alive() && statusEl) statusEl.textContent = t || ''; };
+    const showHelp = () => { if (alive() && helpEl) helpEl.open = true; };
+    const show = (el, v) => { if (el && el.style) el.style.display = v ? '' : 'none'; };
+    const ui = { gen, storeId, mode, openBusyUntil: 0, loginBusyUntil: 0 };
+    const loginOn = () => !!(loginBtn && loginBtn.style && loginBtn.style.display !== 'none');
+    const altText = () => (loginOn() ? '可以再試一次，或改按「使用 LINE 登入繼續」。' : '可以再試一次，或展開下方「其他方式」。');
+    ui.showAttemptState = (when) => {
+      if (!alive()) return;
+      const att = _readReqExtAttempt(storeId, mode);
+      if (when === 'stalled') { setStatus('LINE 沒有開啟嗎？' + altText()); showHelp(); return; }
+      if (!att) return;
+      if (att.kind === 'login') {
+        setStatus('LINE 登入尚未完成（可能已取消或未同意）。' + (liffReady ? '可以再試一次，或改按「使用 LINE 開啟」。' : '請按「重新載入」後再試，或改按「使用 LINE 開啟」。'));
+        return;
+      }
+      setStatus(when === 'resume'
+        ? '回到這裡了嗎？若 LINE 沒有開啟點餐，' + altText()
+        : '尚未在 LINE App 中開啟點餐（點餐頁仍在這個瀏覽器開啟）。' + altText());
+      showHelp();
+    };
+    _reqExtUi = ui;
+
+    // 登入備援是否可用：LIFF 未就緒 → 改顯示「重新載入」；登入返回網址明確不在 Endpoint 之下 → 不提供登入。
+    if (loginBtn && !liffReady) { show(loginBtn, false); show(reloadBtn, true); if (!_readReqExtAttempt(storeId, mode)) setStatus('LINE 登入元件暫時無法使用，可按「重新載入」後再試，或改按「使用 LINE 開啟」。'); }
+    if (loginBtn && liffReady) {
+      _checkLoginReturnCovered().then((r) => {
+        if (!alive() || r !== 'mismatch') return;
+        show(loginBtn, false);
+        const note = $('lrfgCartNote'); if (note) note.textContent = '提醒：改用 LINE App 開啟時，這個瀏覽器裡的購物車不會自動帶過去。';
+        ui.showAttemptState('return');
+      });
+    }
+    ui.showAttemptState('return');
+
+    if (openBtn) openBtn.addEventListener('click', () => {
+      if (!alive() || ui.openBusyUntil > Date.now()) return; // 防連點；期間過後可再明確重試（不形成永久鎖）
+      ui.openBusyUntil = Date.now() + REQ_EXT_OPEN_BUSY_MS;
+      const url = buildRequiredGateLiffUrl(storeId, config);
+      if (!url) { setStatus('目前無法開啟 LINE，請改用下方其他方式。'); showHelp(); return; }
+      _writeReqExtAttempt(storeId, mode, 'open');
+      setStatus('正在嘗試開啟 LINE…');
+      _cancelReqExtFallbackTimer();
+      // 頁面若仍可見（LINE 沒有開啟、瀏覽器沒有離開）→ 只顯示備援說明；hidden 時由 visibilitychange 取消計時。
+      _reqExtFallbackTimer = setTimeout(() => {
+        _reqExtFallbackTimer = null;
+        if (!alive()) return;
+        if (document.visibilityState && document.visibilityState !== 'visible') return;
+        ui.showAttemptState('stalled');
+      }, REQ_EXT_FALLBACK_DELAY_MS);
+      try { global.location.href = url; } catch (e) { setStatus('目前無法開啟 LINE，請改用下方其他方式。'); showHelp(); }
+    });
+
+    if (loginBtn) loginBtn.addEventListener('click', () => {
+      if (!alive() || ui.loginBusyUntil > Date.now()) return;
+      if (!isLiffAvailable(storeId)) { show(loginBtn, false); show(reloadBtn, true); setStatus('LINE 登入元件暫時無法使用，請按「重新載入」後再試。'); return; }
+      try {
+        if (global.liff.isLoggedIn()) {
+          // 已登入：不再呼叫 liff.login()，直接重新向後端核對（由 Gate 核心決定放行或改顯示加入好友）。
+          const g = _activeRequiredFriendGate;
+          if (g && g.external && typeof g.reevaluate === 'function') { setStatus('正在向 LINE 確認好友狀態…'); g.reevaluate(); }
+          return;
+        }
+      } catch (e) {}
+      ui.loginBusyUntil = Date.now() + REQ_EXT_LOGIN_BUSY_MS;
+      _cancelReqExtFallbackTimer();
+      // R1：離開本頁前讓頁面保存自己的登入接續（補貨通知等），與頁面原本登入入口相同；必須在 liff.login() 導向之前同步完成
+      _reqGateHookBeforeLogin(storeId, mode);
+      _writeReqExtAttempt(storeId, mode, 'login');
+      setStatus('正在前往 LINE 登入…');
+      let p = null;
+      try { p = loginWithLine(storeId, { gate_stage: mode === 'checkout' ? 'friend_checkout_required' : 'friend_entry_required' }); }
+      catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then((res) => {
+        if (!alive()) return;
+        if (res && res.externalBrowserRequired) { ui.loginBusyUntil = 0; show(loginBtn, false); setStatus('目前的 App 內建瀏覽器無法完成 LINE 登入，請依下方說明改用 Safari／Chrome 開啟。'); showHelp(); }
+        else if (res && res.alreadyLoggedIn) { ui.loginBusyUntil = 0; }
+      }, () => {
+        if (!alive()) return;
+        ui.loginBusyUntil = 0; setStatus('目前無法前往 LINE 登入，請稍後再試，或改按「使用 LINE 開啟」。');
+      });
+    });
+
+    if (reloadBtn) reloadBtn.addEventListener('click', () => {
+      try { global.location.href = _buildRequiredGateReloadUrl(); } catch (e) {}
+    });
+
+    const copyBtn = $('lrfgCopyBtn');
+    if (copyBtn) copyBtn.addEventListener('click', async () => {
+      const text = buildRequiredGateLiffUrl(storeId, config, { forShare: true });
+      const resEl = $('lrfgCopyResult');
+      const input = $('lrfgCopyText');
+      if (!text) { if (resEl) resEl.textContent = '目前無法產生點餐連結，請聯絡店家。'; return; }
+      const copied = await _copyTextWithFallback(text);
+      if (!alive()) return;
+      if (copied) {
+        if (resEl) resEl.textContent = '已複製點餐連結，可貼到 LINE 聊天室後點開。';
+        if (input) input.style.display = 'none';
+      } else {
+        if (resEl) resEl.textContent = '無法自動複製，請長按下方連結手動複製。';
+        if (input) { input.value = text; input.style.display = 'block'; try { input.focus(); input.select(); } catch (e) {} }
+      }
+    });
     return requiredFriendGateEl;
   }
 
@@ -3099,6 +3412,43 @@
     } catch (e) { return 'unknown'; }
   }
 
+  // R54.4 iOS 外部瀏覽器 LIFF 備援：非 LIFF 瀏覽器（Safari／Chrome／App 內建瀏覽器，含外部登入後）只接受
+  // 「後端可信驗證」的好友結果——/friend-state（後端以簽章 member_session 查 DB）或 Historical Sync
+  // （後端以 access token 向 LINE Platform 驗證 client_id 與好友關係）。不採用：本機快取 friend=true、
+  // 前端 liff.getFriendship()、單純 isLoggedIn()。查不到時回傳 non_friend／unknown，維持 Gate。
+  // LIFF 瀏覽器（isInClient）沿用既有 _resolveRequiredFriendStatus()，行為不變。
+  function _isLiffInClient() {
+    try { return !!(global.liff && typeof global.liff.isInClient === 'function' && global.liff.isInClient()); } catch (e) { return false; }
+  }
+  async function _resolveRequiredFriendStatusBackendOnly(storeId) {
+    let nonFriend = false;
+    try {
+      const session = getMemberSession(storeId);
+      if (session && session.member_session) {
+        const st = await _fetchBackendFriendState(storeId, session.member_session);
+        if (st && st.success === true && st.member_exists !== false) {
+          if (st.is_friend === true) {
+            _updateCachedFriendStatus(storeId, true, st.last_friend_check_at);
+            reconcileFriendGuide(storeId, true);
+            return 'friend';
+          }
+          if (st.is_friend === false) { _updateCachedFriendStatus(storeId, false, st.last_friend_check_at); nonFriend = true; }
+        }
+      }
+    } catch (e) { /* 後端查詢失敗 → 不放行 */ }
+    try {
+      if (isLiffAvailable(storeId) && typeof global.liff.isLoggedIn === 'function' && global.liff.isLoggedIn()) {
+        const h = await triggerHistoricalFriendSync(storeId);
+        if (h && h.friend_verified === true) { reconcileFriendGuide(storeId, true); return 'friend'; }
+        if (h && h.success === true && (h.reason === 'NOT_FRIEND' || h.reason === 'FRIENDSHIP_CONFLICT')) return 'non_friend';
+      }
+    } catch (e) { /* 不放行 */ }
+    return nonFriend ? 'non_friend' : 'unknown';
+  }
+  function _resolveRequiredFriendStatusForEnv(storeId) {
+    return _isLiffInClient() ? _resolveRequiredFriendStatus(storeId) : _resolveRequiredFriendStatusBackendOnly(storeId);
+  }
+
   function _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, status) {
     const isCheckout = mode === 'checkout';
     const gateModeName = isCheckout ? 'friend_checkout_required' : 'friend_entry_required';
@@ -3138,7 +3488,9 @@
   function _requireFriendGateCore(mode, storeId, config, ids, onEvent, opts) {
     return new Promise((resolve) => {
       const wrappedResolve = (result) => { _activeRequiredFriendGate = null; resolve(result); };
-      (async () => {
+      let gateObj = null;
+      // R54.4：外部瀏覽器 Modal 中「已登入」時的重新核對也走這裡（isRe=true；只對仍是目前 Gate 的情況生效）。
+      const run = async (isRe) => {
         // H1.4.10 BACKEND-RECONCILIATION：原本這裡是
         // `if (knownFriendStatus(storeId) === 'friend') { wrappedResolve({ok:
         // true}); return; }`——這是本輪修正裡最關鍵的一處，因為這是 Required
@@ -3155,19 +3507,26 @@
         // 保留既有「已知好友完全不該看到任何 Gate UI／不送 friend_prompt_shown
         // 事件」的 UX 承諾，這裡把這次判定放在送出 friend_prompt_shown 事件
         // 之前，判定通過就直接放行、不進入下面任何顯示 Modal 的分支。
-        const preStatus = await _resolveRequiredFriendStatus(storeId);
-        if (preStatus === 'friend') { wrappedResolve({ ok: true }); return; }
-        onEvent && onEvent('friend_prompt_shown');
+        // R54.4：非 LIFF 瀏覽器改用 _resolveRequiredFriendStatusBackendOnly()（見該函式）。
+        const preStatus = await _resolveRequiredFriendStatusForEnv(storeId);
+        if (isRe && _activeRequiredFriendGate !== gateObj) return; // 已被新 Gate 取代／已結束：晚到結果不改畫面
+        if (preStatus === 'friend') { _clearReqExtAttempt(); if (isRe) closeRequiredFriendGate(); wrappedResolve({ ok: true }); return; }
+        if (!isRe) onEvent && onEvent('friend_prompt_shown');
         if (!_isSafeLiffEnvironmentForRequiredGate()) {
-          _renderExternalBrowserRequiredModal(config, { showCancel: !!(opts && opts.showCancel) });
-          const cancelBtn = document.getElementById('lrfgCancelBtn');
-          if (cancelBtn) cancelBtn.addEventListener('click', () => { closeRequiredFriendGate(); wrappedResolve({ ok: false, reason: 'cancelled' }); });
-          _activeRequiredFriendGate = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve, external: true };
+          gateObj = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve, external: true, reevaluate: () => run(true) };
+          _renderExternalBrowserRequiredModal(config, {
+            storeId, mode, showCancel: !!(opts && opts.showCancel),
+            onCancel: () => { closeRequiredFriendGate(); wrappedResolve({ ok: false, reason: 'cancelled' }); },
+          });
+          _activeRequiredFriendGate = gateObj;
           return;
         }
-        _activeRequiredFriendGate = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve };
+        _clearReqExtAttempt(); // 已進入可驗證環境（LIFF 瀏覽器或外部已登入）：外部開啟嘗試結束
+        gateObj = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve, reevaluate: () => run(true) };
+        _activeRequiredFriendGate = gateObj;
         _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, preStatus);
-      })();
+      };
+      run(false);
     });
   }
 
@@ -3198,9 +3557,15 @@
   let _requiredFriendResumeTimer = null;
   let _requiredFriendResumeInFlight = false;
   async function attemptRequiredFriendGateResume() {
-    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (document.visibilityState && document.visibilityState !== 'visible') { _cancelReqExtFallbackTimer(); return; }
     const gate = _activeRequiredFriendGate;
-    if (!gate || gate.external) return; // external-browser fallback 沒有「返回」可偵測，維持原樣
+    if (!gate) return;
+    if (gate.external) {
+      // R54.4：外部瀏覽器 Modal 回到前景（含 bfcache 返回）——只更新畫面上的備援說明；
+      // 不導向、不登入、不把「回來了」當成已開啟 LINE 或已是好友。
+      try { if (_reqExtUi && _reqExtUi.storeId === gate.storeId && _reqExtUi.mode === gate.mode) _reqExtUi.showAttemptState('resume'); } catch (e) {}
+      return;
+    }
     clearTimeout(_requiredFriendResumeTimer);
     _requiredFriendResumeTimer = setTimeout(async () => {
       if (_requiredFriendResumeInFlight) return;
@@ -3209,7 +3574,7 @@
         const target = _activeRequiredFriendGate;
         if (!target) return;
         _setRequiredGateStatus('正在向 LINE 確認好友狀態…');
-        const status = await _resolveRequiredFriendStatus(target.storeId);
+        const status = await _resolveRequiredFriendStatusForEnv(target.storeId);
         const stillActive = _activeRequiredFriendGate === target;
         if (!stillActive) return; // 這期間已經被其他路徑 resolve（例如使用者自己重新整理頁面重跑 bootstrap）
         if (status === 'friend') {
@@ -3288,6 +3653,9 @@
     requireFriendOnEntryNoLogin, requireFriendBeforeCheckoutNoLogin,
     closeRequiredFriendGate, attemptRequiredFriendGateResume,
     _resolveRequiredFriendStatus, _isSafeLiffEnvironmentForRequiredGate,
+    // R54.4 iOS 外部瀏覽器 LIFF 備援（新增，不改既有 API）
+    buildRequiredGateLiffUrl, _resolveRequiredFriendStatusBackendOnly,
+    setRequiredGateHooks, // R1
   };
 
 })(window);

@@ -240,6 +240,9 @@ async function runPartB() {
     // 對應真機回報的「新版 HTML 呼叫舊版 JS 缺 API → throw → 被 try/catch
     // 靜默吞掉」風險，這裡驗證的是「新版 HTML 配新版 JS」時呼叫本身正常。
     h.LineMemberGate.saveMemberSession('store_001', { member_session: 'tok', member: { is_friend: true } });
+    // R54.4 iOS 外部 LIFF 備援：「friend=true 快速放行路徑」改由後端確認（/friend-state friend=true）；原夾具後端回
+    // {success:false}、只靠本機快取，非 LIFF 瀏覽器自本輪起不再放行（見新驗收 N5b）。斷言未修改。
+    h.setFetchResponse('friend-state', { success: true, member_exists: true, is_friend: true });
     let threw = false;
     let res = null;
     try {

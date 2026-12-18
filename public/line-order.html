@@ -809,7 +809,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-attribution.js?v=r54-4-mbv2-hf1-c4-5"></script>
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
-<script src="/js/line-member-gate.js?v=h1-4-10-backend-reconcile-1"></script>
+<script src="/js/line-member-gate.js?v=r54-4-ios-ext-liff-2"></script>
 <script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-uam2"></script>
 <script src="/js/delivery-free-progress.js"></script>
 <!-- fix18-10-hotfix30-B5-R5.4-G1: Geo Intelligence V2 — 顧客頁面端 Consent-driven
@@ -11405,6 +11405,24 @@ function _restockListPendingGet(){
   }catch(e){ return null; }
 }
 function _restockListPendingConsume(){ try{ sessionStorage.removeItem(RESTOCK_LIST_PENDING_KEY); }catch(e){} }
+// R54.4 iOS 外部 LIFF 備援 R1：外部瀏覽器強制好友 Gate 的「使用 LINE 登入繼續」也是離開本頁的登入入口，
+//   比照 _demandLogin()：離開前只把「目前仍有效、屬於本次操作」的通知入口寫入登入接續紀錄，返回（line_gate_return＝continue）
+//   後由 _initRestockDeepLink() 原有接續流程開啟本人清單。沿用原 TTL／attempt／去重／取消規則；
+//   已關閉、已完成、被較新通知取代、會員已變動的通知一律不寫（不復活）。不加購、不改購物車。
+function _restockLoginCarryLink(){
+  const st=_demandSheetState;
+  if(st && st.view==='list' && st.restock && st.restock.link && !st.restock.shown) return st.restock.link; // 清單已開、尚未以本人資料顯示
+  const it=_restockOpenIntent;
+  if(it) return _restockIntentValid(it, 'gate_login') ? it.link : null;
+  if(!_restockDeepLinkDone && _restockLink) return _restockLink; // 本頁通知尚未開始處理
+  return null;
+}
+try{
+  LineMemberGate.setRequiredGateHooks({
+    context: (c)=>({ hasCart: !!(c && c.storeId===LINE_STORE_ID) && Object.values(cart||{}).some(x=>x && Number(x.qty)>0) }),
+    beforeLogin: (c)=>{ if(!c || c.storeId!==LINE_STORE_ID) return; const link=_restockLoginCarryLink(); if(link && link.ref){ _restockListPendingSet(link); _rlDiag('gate_login_carry'); } },
+  });
+}catch(e){}
 // 顧客自己正在操作的畫面（購物車、商品詳情、其他登記視窗、結帳）已開啟時不搶畫面：改顯示提示與入口
 // R54.4 RESTOCK_ENTRY_CARD_DETAIL_UI_FIX：登入／好友 Gate 與還原結果提示屬於「必要流程」，不在這裡判斷——
 //   由 _restockSystemOverlay() 等它關閉後接續開啟（不再把通知降級成入口並記為已開啟）。
