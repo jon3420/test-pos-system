@@ -39,6 +39,7 @@ const {
 } = require('../utils/ga4RealtimeConfig');
 const { invalidateGa4RealtimeCacheForStore } = require('../utils/ga4Realtime');
 const ga4Client = require('../utils/ga4Realtime/client');
+const { checkStrictLiffId } = require('../utils/shippingLiff'); // R54.4
 
 // LINE 相關設定 key — line_order=false 時不可修改
 const LINE_KEYS = new Set([
@@ -513,6 +514,17 @@ router.put('/', (req, res) => {
           const existingOfficial = existing.line_add_friend_url ? String(existing.line_add_friend_url).trim() : '';
           if (!existingOfficial) req.body.line_add_friend_url = friendUrl;
         }
+      }
+      // R54.4 冷藏宅配專用 LIFF ID：只在這次請求有送這個欄位時驗證（空白＝清除，回到相容回退）。
+      // 嚴格格式＋必須與 LINE Login Channel ID 同一 Channel（ID Token 由後端以該 Channel 驗證，不放寬）。
+      // 不合法 → 400 且不寫入任何設定（一般點餐 LIFF ID、Secret、Token 等完全不受影響）。
+      if (req.body.line_shipping_liff_id !== undefined) {
+        const shipId = String(req.body.line_shipping_liff_id === null ? '' : req.body.line_shipping_liff_id).trim();
+        const shipChk = checkStrictLiffId(shipId, merged.line_member_login_channel_id);
+        if (!shipChk.ok) {
+          return res.status(400).json({ success: false, error: 'INVALID_SHIPPING_LIFF_ID', reason: shipChk.code, message: '冷藏宅配 LIFF ID：' + shipChk.message });
+        }
+        req.body.line_shipping_liff_id = shipId;
       }
       const basicId = merged.line_member_basic_id ? String(merged.line_member_basic_id).trim() : '';
       if (basicId && !/^@?[A-Za-z0-9_-]{2,30}$/.test(basicId)) {

@@ -22,7 +22,10 @@ const { H, STORE, U, sleep, LIFF } = C45;
 let chromium = null; try { ({ chromium } = require('playwright')); } catch (e) { chromium = null; }
 
 const CH = '2000000000';
-const SHIP_LIFF = '2000000001-TestShipLiff';
+// R54.4 宅配 LIFF（本輪更新夾具）：原本 '2000000001-TestShipLiff' 的 Channel 前綴與 LINE Login Channel（CH）不同，
+// 與正式設定（兩個 LIFF 在同一 Login Channel）不符；本輪後台會拒絕跨 Channel 的宅配 LIFF ID，故改為同一 Channel。
+// 後端 ID Token 的 Channel 驗證未放寬。
+const SHIP_LIFF = '2000000000-TestShipLiff';
 const META = {}; const EVID = {}; const NOT_RUN = []; const SHIP = {}; // G6 收集、N10 判定（step() 會重設 EVID[name]）
 const ONLY = (process.env.R544IOS_ONLY || '').split(',').filter(Boolean);
 const ok = (c, name, cls, detail) => H.assert(!!c, `${name} [${cls}]`, detail);
@@ -497,15 +500,16 @@ const seedCartJs = (cartMap) => `(function(){ try{ localStorage.setItem(${JSON.s
     });
 
     await step('G6', 'G', async (E) => {
-      // 冷藏宅配頁：/api/line-shipping 目前不提供 line_shipping_liff_id，頁面實際使用店家的 line_member_liff_id（既有行為）。
+      // R54.4 更新：原斷言「/api/line-shipping 不提供 line_shipping_liff_id，宅配頁使用 line_member_liff_id」是 R1 的缺口本身。
+      // 本輪起宅配頁使用店家設定的冷藏宅配專用 LIFF（SHIP_LIFF）；其餘斷言（開啟 LINE、不自動登入、帶 store_id）不變。
       setCtrl({ friends: {} });
       const { ctx, pg, st } = await newCtx({ ua: UA.ios, liff: { inClient: false }, liffMode: 'nocontent', tag: 'G6' });
       await pg.goto(`${base}/line-shipping.html?store_id=${STORE}`); await waitGate(pg, 20000); await sleep(1500);
       E.g = await gateState(pg);
       await pg.evaluate(() => { const b = document.getElementById('lrfgOpenLiffBtn'); if (b) b.click(); }); await sleep(1500);
       E.hit = st.liffHits[0] || ''; E.cnt = await counts(pg);
-      ok(E.g && E.g.open && E.g.count === 1 && new RegExp('^https://liff\\.line\\.me/' + LIFF + '($|[?/])').test(E.hit) && (E.cnt.login || 0) === 0,
-        'G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家 LIFF，不自動登入', 'G', JSON.stringify({ g: E.g && { open: E.g.open, login: E.g.loginVisible }, hit: E.hit }));
+      ok(E.g && E.g.open && E.g.count === 1 && new RegExp('^https://liff\\.line\\.me/' + SHIP_LIFF + '($|[?/])').test(E.hit) && (E.cnt.login || 0) === 0,
+        'G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家「冷藏宅配」LIFF，不自動登入（R54.4 更新：原為一般點餐 LIFF）', 'G', JSON.stringify({ g: E.g && { open: E.g.open, login: E.g.loginVisible }, hit: E.hit }));
       Object.assign(SHIP, { shipStore: E.hit ? new URL(E.hit).searchParams.get('store_id') : null, shipLoginWhenEndpointMismatch: !!(E.g && E.g.loginVisible), shipHelp: !!(E.g && E.g.copy) });
       await ctx.close();
       // 端點涵蓋宅配頁時（例如店家 LIFF Endpoint 設在網站根目錄）→ 提供登入備援

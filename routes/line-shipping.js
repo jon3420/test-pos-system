@@ -78,6 +78,7 @@ async function triggerN8nWebhook(db, storeId, event, payload) {
   } catch {}
 }
 
+const { resolveShippingLiff } = require('../utils/shippingLiff');
 function getShippingSettings(db, storeId) {
   const keys = [
     'shipping_enabled', 'shipping_title', 'shipping_description', 'shipping_notice',
@@ -114,6 +115,14 @@ function getShippingSettings(db, storeId) {
     line_add_friend_url: s.line_add_friend_url,
     line_member_add_friend_url: s.line_member_add_friend_url,
   });
+  // R54.4 冷藏宅配專用 LIFF：公開設定回傳經同一規則判定的宅配 LIFF（utils/shippingLiff.js）。
+  // line_shipping_liff_id：可用時為該值，未設定或不可用時為空字串；line_shipping_liff_status 讓前台區分
+  // 「未設定（相容回退一般點餐）」與「設定有誤（不回退、明確回報）」。不含任何 Secret／Token。
+  {
+    const shipLiff = resolveShippingLiff((k) => getSetting(db, storeId, k, ''));
+    s.line_shipping_liff_id = shipLiff.source === 'shipping' ? shipLiff.liff_id : '';
+    s.line_shipping_liff_status = shipLiff.status;
+  }
   s.shipping_upsell_enabled     = s.shipping_upsell_enabled !== '0';
   s.shipping_fee                = Number(s.shipping_fee || 0) || 0;
   s.shipping_free_threshold     = Number(s.shipping_free_threshold || 0) || 0;

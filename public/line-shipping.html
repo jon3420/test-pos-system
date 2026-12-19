@@ -366,7 +366,7 @@ img{max-width:100%;display:block}
 <script src="/js/analytics-attribution.js"></script>
 <script src="/js/analytics-platforms.js"></script>
 <script src="/js/phone-utils.js?v=h1-4-10-phone-1"></script>
-<script src="/js/line-member-gate.js?v=r54-4-ios-ext-liff-2"></script>
+<script src="/js/line-member-gate.js?v=r54-4-ship-liff-1"></script>
 <script src="/js/product-detail-modal.js?v=r54-4-mbv2-hf1-c6-2-uam2"></script>
 <script>
 const params = new URLSearchParams(location.search);
@@ -549,11 +549,31 @@ function _trackEvent(eventName, extra){
 }
 // ── fix18-10-hotfix23-E：LINE 會員入口 —— 與 line-order.html 共用同一套規則 ──
 let _lineMemberGateConfig=null;
+// R54.4 冷藏宅配專用 LIFF：與後端 utils/shippingLiff.js 同一規則（後端 /api/line-shipping/shop 已依規則回傳
+// line_shipping_liff_id＋line_shipping_liff_status）。前台初始化、「使用 LINE 開啟」、同瀏覽器登入、Gate 復原入口
+// 全部取用這裡的 liff_id，不另外各自判斷。
+//   shipping        ：店家已設定、可用的宅配專用 LIFF ID
+//   shipping_invalid：店家有填但不可用 → 不初始化任何 LIFF、不暗中改用一般點餐 LIFF，Gate 明確顯示設定有誤
+//   member_fallback ：未設定 → 相容回退一般點餐 LIFF（其 Endpoint 若不涵蓋本頁，LINE 內初始化仍可能失敗）
+//   none            ：都沒有
+function _resolveShippingLiffConfig(d){
+  const ship=String((d&&d.line_shipping_liff_id)||'').trim();
+  const member=String((d&&d.line_member_liff_id)||'').trim();
+  if((d&&d.line_shipping_liff_status)==='invalid') return { liff_id:'', liff_source:'shipping_invalid', liff_config_error:'shipping_liff_invalid' };
+  if(ship) return { liff_id:ship, liff_source:'shipping', liff_config_error:'' };
+  if(member) return { liff_id:member, liff_source:'member_fallback', liff_config_error:'' };
+  return { liff_id:'', liff_source:'none', liff_config_error:'' };
+}
 function _buildLineMemberGateConfig(d){
+  const _shipLiff=_resolveShippingLiffConfig(d);
   return {
     // H1.4.10 section 十二：冷藏宅配優先使用專屬 LIFF ID，未設定時 fallback
     // 回線上點餐共用的 line_member_liff_id，不得寫死本店實際 LIFF ID。
-    liff_id:d.line_shipping_liff_id||d.line_member_liff_id||'',
+    // R54.4：決策改由 _resolveShippingLiffConfig()（設定有誤時不回退，見上方註解）。
+    liff_id:_shipLiff.liff_id,
+    liff_source:_shipLiff.liff_source,
+    liff_config_error:_shipLiff.liff_config_error,
+    page_kind:'shipping',
     gate_enabled:d.line_member_gate_enabled==='1',
     gate_mode:d.line_member_gate_mode||'disabled',
     // H1.4.10 section D：與 gate_enabled 完全分開的獨立開關（見 line-order.html 註解）。

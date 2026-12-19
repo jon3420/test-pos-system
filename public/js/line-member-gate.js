@@ -233,32 +233,58 @@
   // gate_stage='liff_auto_identify' 不符，交由 tryPassiveLiffIdentification()
   // 專責處理，避免同一次頁面載入意外送出兩筆語意不同的 verify 請求。
   // gate_enabled=true 的既有呼叫路徑完全不受影響（不傳這個參數）。
+  // R54.4 宅配 LIFF／好友 Gate 復原：
+  //   - 每次初始化建立自己的狀態物件並只寫入它（較舊的初始化晚到時，不會把 liffReady 寫進較新的狀態）。
+  //   - 記錄 initAttempted／initLiffId／initFailed，讓 Required Gate 能分辨「LINE App 內但本頁 LIFF 初始化失敗」
+  //     （liff.isInClient()=true 只是環境訊號，不代表本店這個 LIFF ID 初始化成功）。
+  //   - 初始化逾時（LIFF_INIT_TIMEOUT_MS）視同失敗；不自動重試、不自動導向，交由 Gate 畫面讓使用者決定。
+  const LIFF_INIT_TIMEOUT_MS = 15000;
   async function initLineMemberGate(config, ids, onEvent, opts) {
     const storeId = config.store_id;
-    state[storeId] = { config, liffReady: false };
-    if (!config.liff_id) return state[storeId];
+    const st = state[storeId] = { config, liffReady: false, initAttempted: false, initFailed: false, initLiffId: String(config.liff_id || '') };
+    if (!config.liff_id) return st;
+    st.initAttempted = true;
     try {
       await loadLiffSdk();
-      await global.liff.init({ liffId: config.liff_id });
-      state[storeId].liffReady = true;
+      let timer = null;
+      try {
+        await Promise.race([
+          global.liff.init({ liffId: config.liff_id }),
+          new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('liff_init_timeout')), LIFF_INIT_TIMEOUT_MS); }),
+        ]);
+      } finally { if (timer) clearTimeout(timer); }
+      if (state[storeId] !== st) return st; // 已有較新的初始化：晚到的結果不影響目前狀態
+      st.liffReady = true;
       if (!(opts && opts.skipLoginCallback)) {
         try {
-          state[storeId].loginCallbackResult = await handleLineMemberLoginCallback(storeId, ids, onEvent);
+          st.loginCallbackResult = await handleLineMemberLoginCallback(storeId, ids, onEvent);
         } catch (e) { /* never let callback handling block the page */ }
       }
     } catch (e) {
-      console.warn('[line-member-gate] LIFF 初始化失敗:', e.message);
-      state[storeId].liffReady = false;
-      state[storeId].liffError = e.message;
+      console.warn('[line-member-gate] LIFF 初始化失敗:', e && e.message);
+      st.liffReady = false;
+      st.initFailed = true;
+      st.liffError = (e && e.message) || 'init_failed';
       // fix18-10-hotfix25 (section 6): LIFF init failing mid-return-from-login
       // must not leave a stale in-progress flag around.
-      clearLoginInProgress();
+      if (state[storeId] === st) clearLoginInProgress();
     }
-    return state[storeId];
+    return st;
   }
 
   function isLiffAvailable(storeId) {
     return !!(state[storeId] && state[storeId].liffReady && global.liff);
+  }
+  // R54.4：本店已嘗試初始化 LIFF 但未成功（失敗或逾時）。此時不得呼叫需要初始化的 SDK 方法
+  // （isLoggedIn／getFriendship／getAccessToken／openWindow／login 等，LINE 官方 liff.init 文件）。
+  function _liffKnownUnready(storeId) {
+    const st = storeId ? state[storeId] : null;
+    return !!(st && st.initAttempted && !st.liffReady);
+  }
+  function getLiffInitInfo(storeId) {
+    const st = state[storeId];
+    if (!st) return null;
+    return { attempted: !!st.initAttempted, ready: !!st.liffReady, failed: !!st.initFailed, liff_id: st.initLiffId || '', error: st.liffError ? String(st.liffError).slice(0, 80) : '' };
   }
 
   // ══════════════════════════════════════════════════════════════════
@@ -997,7 +1023,7 @@
       return { attempted: false, method: 'none' };
     }
     try {
-      if (global.liff && typeof global.liff.isInClient === 'function' && global.liff.isInClient() && typeof global.liff.openWindow === 'function') {
+      if (!_liffKnownUnready(getCurrentStoreId()) && global.liff && typeof global.liff.isInClient === 'function' && global.liff.isInClient() && typeof global.liff.openWindow === 'function') { // R54.4：初始化失敗時不用 openWindow
         // LINE App 內建瀏覽器：用 liff.openWindow 開外部連結，避免部分機型對
         // window.open 支援不穩定。
         global.liff.openWindow({ url, external: true });
@@ -1338,7 +1364,13 @@
   //   3. 兩者都無法確認                                     → 依既有 friend_entry／
   //      friend_checkout 規則顯示 Guide（'non_friend' 或 'unknown'）
   // 禁止：任何 local unknown 覆蓋已確認的 backend true。
+  // R54.4：Required Gate 需要知道「friend」的來源。refreshAuthoritativeFriendState() 對柔性引導（UX）沿用既有行為，
+  // 回傳值不變；Required Gate 改用 _refreshAuthoritativeFriendStateDetailed()，不接受只有本機 session 快取的 friend。
   async function refreshAuthoritativeFriendState(storeId) {
+    return (await _refreshAuthoritativeFriendStateDetailed(storeId)).state;
+  }
+  async function _refreshAuthoritativeFriendStateDetailed(storeId) {
+    const R = (state, source) => ({ state, source });
     let session = null;
     let sessionFriend = null;
     try {
@@ -1371,7 +1403,7 @@
             if (backendState.is_friend === true) {
               _updateCachedFriendStatus(storeId, true, backendState.last_friend_check_at);
               reconcileFriendGuide(storeId, true);
-              return 'friend';
+              return R('friend', 'backend');
             }
             if (backendState.is_friend === false) {
               _updateCachedFriendStatus(storeId, false, backendState.last_friend_check_at);
@@ -1382,11 +1414,12 @@
       } catch (e) { /* 不可阻擋流程，維持既有 fail-open */ }
     }
 
-    if (!backendMemberMissing && sessionFriend === true) { reconcileFriendGuide(storeId, true); return 'friend'; }
+    if (!backendMemberMissing && sessionFriend === true) { reconcileFriendGuide(storeId, true); return R('friend', 'session_cache'); }
 
     // Step 2：LIFF 本身的 trusted friendship refresh（既有行為，維持不變）。
+    // R54.4：本店 LIFF 已知初始化失敗時不呼叫（未初始化不可使用 isLoggedIn／getFriendship）。
     try {
-      if (global.liff && typeof global.liff.isLoggedIn === 'function' && global.liff.isLoggedIn()) {
+      if (!_liffKnownUnready(storeId) && global.liff && typeof global.liff.isLoggedIn === 'function' && global.liff.isLoggedIn()) {
         const flag = await getClientFriendFlag();
         if (flag === true) {
           // FRIEND-LIVE-5：backend 剛確認過 false，但這次 client 端說 true——
@@ -1406,7 +1439,7 @@
             } catch (e) {}
           }
           reconcileFriendGuide(storeId, true);
-          return 'friend';
+          return R('friend', 'liff_client');
         }
       }
     } catch (e) { /* 不可阻擋流程，維持既有 fail-open */ }
@@ -1422,9 +1455,9 @@
         const _p = triggerHistoricalFriendSync(storeId);
         if (_p && typeof _p.catch === 'function') _p.catch(() => {});
       } catch (e) {}
-      return 'unknown';
+      return R('unknown', 'backend_member_missing');
     }
-    return sessionFriend === false ? 'non_friend' : 'unknown';
+    return sessionFriend === false ? R('non_friend', 'backend') : R('unknown', 'none');
   }
 
   // metadata 白名單（需求文件十三），與 routes/analytics.js 的
@@ -1455,7 +1488,7 @@
     const url = config && config.add_friend_url;
     if (!url) return { opened: false, reason: 'no_url' };
     try {
-      if (global.liff && typeof global.liff.isInClient === 'function' && global.liff.isInClient() && typeof global.liff.openWindow === 'function') {
+      if (!_liffKnownUnready(getCurrentStoreId()) && global.liff && typeof global.liff.isInClient === 'function' && global.liff.isInClient() && typeof global.liff.openWindow === 'function') { // R54.4：初始化失敗時不用 openWindow
         global.liff.openWindow({ url, external: true });
       } else {
         global.window.open(url, '_blank');
@@ -3241,8 +3274,11 @@
         ${loginAllowedEnv ? `<button id="lrfgLoginBtn" type="button" style="${btn};border:1px solid #06C755;background:#fff;color:#06C755">使用 LINE 登入繼續</button>` : ''}
         ${loginAllowedEnv ? `<button id="lrfgReloadBtn" type="button" style="${btn};display:none;border:1px solid #999;background:#fff;color:#333;font-size:14px">重新載入</button>` : ''}
         ${showCartNote ? `<p id="lrfgCartNote" style="margin:4px 0 8px;color:#888;font-size:12px;text-align:left">${escapeHtml(cartNoteText)}</p>` : ''}
+        ${_fallbackNoteHtml(config)}
         ${helpHtml}`
-      : `<p style="margin:0 0 8px;color:#c00;font-size:13px">目前無法使用 LINE 好友驗證，請聯絡店家。</p>`;
+      : (config && config.liff_config_error
+        ? `<p id="lrfgConfigError" style="margin:0 0 8px;color:#c00;font-size:13px">這個頁面的 LINE 設定有誤（LIFF ID 不正確），目前無法確認好友狀態，請聯絡店家。</p>`
+        : `<p style="margin:0 0 8px;color:#c00;font-size:13px">目前無法使用 LINE 好友驗證，請聯絡店家。</p>`);
     requiredFriendGateEl.innerHTML = `
       <div style="background:#fff;border-radius:16px;max-width:360px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;text-align:center;font-family:inherit;box-sizing:border-box" role="dialog" aria-modal="true" aria-labelledby="lrfgExtTitle">
         <div style="font-size:40px;line-height:1;margin-bottom:8px">📱</div>
@@ -3369,12 +3405,116 @@
     return requiredFriendGateEl;
   }
 
+  // ══════════════════════════════════════════════════════════════════
+  // R54.4 冷藏宅配 LIFF／好友 Gate 復原
+  //   真機症狀：LINE App 內開啟宅配，頁面卡在「目前無法確認 LINE 好友狀態」，只有「加入官方 LINE」（只回到聊天）。
+  //   原始碼根因：宅配頁用一般點餐 LIFF ID 初始化（後端未提供宅配專用 ID）→ 本機替身證明 init 失敗時
+  //   isInClient()=true 仍被當成可驗證環境，畫面只剩加入好友按鈕，返回後仍無法驗證。
+  //   本段區分：初始化失敗（liff_init_failed）／LIFF 可用（liff）／外部瀏覽器（external），並提供使用者主動操作的
+  //   重新連線、重新開啟正確 LIFF、手動重新確認；不自動重導、不自動登入、不把「已加入好友按鈕被點過」當成好友。
+  // ══════════════════════════════════════════════════════════════════
+  const REQ_STATUS_TIMEOUT_MS = 12000;      // 好友狀態查詢逾時 → 視為 unknown（可手動重試）
+  const REQ_RECONNECT_KEY = 'line_required_gate_reconnect';
+  const REQ_RECONNECT_MAX_AGE_MS = 15 * 60 * 1000;
+  const REQ_ACTION_BUSY_MS = 4000;
+  function _withTimeout(p, ms, fallback) {
+    return new Promise((resolve) => {
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; resolve(fallback); } }, ms);
+      Promise.resolve(p).then((v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+        () => { if (!done) { done = true; clearTimeout(t); resolve(fallback); } });
+    });
+  }
+  function _requiredGateEnv(storeId) {
+    if (_isLiffInClient() && _liffKnownUnready(storeId)) return 'liff_init_failed';
+    return _isSafeLiffEnvironmentForRequiredGate(storeId) ? 'liff' : 'external';
+  }
+  function _readReconnect(storeId, mode) {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(REQ_RECONNECT_KEY) || 'null');
+      if (!v || v.store_id !== storeId || v.mode !== mode || !v.at || Date.now() - Number(v.at) > REQ_RECONNECT_MAX_AGE_MS) return 0;
+      return Math.max(0, Number(v.n) || 0);
+    } catch (e) { return 0; }
+  }
+  function _writeReconnect(storeId, mode, n) {
+    try { sessionStorage.setItem(REQ_RECONNECT_KEY, JSON.stringify({ v: 1, store_id: storeId, mode, n, at: Date.now() })); } catch (e) {}
+  }
+  function _clearReconnect() { try { sessionStorage.removeItem(REQ_RECONNECT_KEY); } catch (e) {} }
+  // 宅配頁未設定專用 LIFF、沿用一般點餐 LIFF 時的如實說明（不承諾一定可登入）
+  function _fallbackNoteHtml(config) {
+    if (!config || config.liff_source !== 'member_fallback' || config.page_kind !== 'shipping') return '';
+    return '<p id="lrfgFallbackNote" style="margin:4px 0 8px;color:#92400e;font-size:12px;text-align:left">此店家尚未設定冷藏宅配專用的 LINE 入口，目前沿用一般點餐的設定；在 LINE 內可能無法完成連線，若一直失敗請聯絡店家。</p>';
+  }
+
+  // LINE App 內、本頁 LIFF 初始化失敗：可復原的 Gate（不是只有加入好友）。
+  function _renderLiffInitFailedModal(config, o) {
+    closeRequiredFriendGate();
+    const storeId = o.storeId; const mode = o.mode === 'checkout' ? 'checkout' : 'entry';
+    const hasLiff = !!(config && String(config.liff_id || '').trim());
+    const tries = _readReconnect(storeId, mode);
+    const btn = 'width:100%;padding:12px;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:8px;cursor:pointer;box-sizing:border-box';
+    requiredFriendGateEl = document.createElement('div');
+    requiredFriendGateEl.id = 'lineRequiredFriendGate';
+    requiredFriendGateEl.setAttribute('data-gate-kind', 'liff_init_failed');
+    requiredFriendGateEl.style.cssText = `position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);
+      display:flex;align-items:center;justify-content:center;padding:16px;`;
+    requiredFriendGateEl.innerHTML = `
+      <div style="background:#fff;border-radius:16px;max-width:360px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;text-align:center;font-family:inherit;box-sizing:border-box" role="dialog" aria-modal="true" aria-labelledby="lrfgInitTitle">
+        <div style="font-size:40px;line-height:1;margin-bottom:8px">🔄</div>
+        <h3 id="lrfgInitTitle" style="margin:0 0 8px;font-size:18px">LINE 連線尚未完成</h3>
+        <p style="margin:0 0 12px;color:#666;font-size:14px">目前無法在 LINE 內完成連線，所以還不能確認官方 LINE 好友狀態（這不代表您尚未加入好友）。</p>
+        <div id="lrfgStatus" role="status" aria-live="polite" style="font-size:13px;color:#666;margin:0 0 12px;white-space:pre-line"></div>
+        <button id="lrfgReconnectBtn" type="button" style="${btn};border:0;background:#06C755;color:#fff">重新連線</button>
+        ${hasLiff ? `<button id="lrfgReopenLiffBtn" type="button" style="${btn};border:1px solid #06C755;background:#fff;color:#06C755">重新開啟 LINE 頁面</button>` : ''}
+        ${_fallbackNoteHtml(config)}
+        <button id="lrfgInitAddFriendBtn" type="button" style="width:100%;padding:10px;border:0;background:transparent;color:#06C755;font-size:13px;cursor:pointer">還沒加入官方 LINE？前往加入</button>
+        ${o.showCancel ? `<button id="lrfgCancelBtn" type="button" style="width:100%;padding:10px;border:0;background:transparent;color:#999;font-size:13px;cursor:pointer">返回購物車</button>` : ''}
+      </div>`;
+    document.body.appendChild(requiredFriendGateEl);
+    const root = requiredFriendGateEl;
+    const $ = (id) => (root.querySelector ? root.querySelector('#' + id) : null);
+    const alive = () => requiredFriendGateEl === root;
+    const setStatus = (t) => { const el = $('lrfgStatus'); if (alive() && el) el.textContent = t || ''; };
+    if (tries >= 2) setStatus(`已重新連線 ${tries} 次仍未完成。可改按「重新開啟 LINE 頁面」，或聯絡店家確認 LINE 設定。`);
+    else if (tries === 1) setStatus('重新連線後仍未完成，可再試一次，或改按「重新開啟 LINE 頁面」。');
+    let busyUntil = 0;
+    const busy = () => { if (busyUntil > Date.now()) return true; busyUntil = Date.now() + REQ_ACTION_BUSY_MS; return false; };
+    const rc = $('lrfgReconnectBtn');
+    if (rc) rc.addEventListener('click', () => {
+      if (!alive() || busy()) return;
+      _writeReconnect(storeId, mode, tries + 1);
+      setStatus('正在重新連線…');
+      try { global.location.href = _buildRequiredGateReloadUrl(); } catch (e) { setStatus('無法重新載入，請關閉後重新開啟。'); }
+    });
+    const ro = $('lrfgReopenLiffBtn');
+    if (ro) ro.addEventListener('click', () => {
+      if (!alive() || busy()) return;
+      const url = buildRequiredGateLiffUrl(storeId, config);
+      if (!url) { setStatus('目前無法開啟 LINE 頁面，請聯絡店家。'); return; }
+      _writeReconnect(storeId, mode, tries + 1);
+      setStatus('正在重新開啟 LINE 頁面…');
+      try { global.location.href = url; } catch (e) { setStatus('目前無法開啟 LINE 頁面，請聯絡店家。'); }
+    });
+    const af = $('lrfgInitAddFriendBtn');
+    if (af) af.addEventListener('click', () => {
+      markAwaitingFriendshipReturn();
+      const r = openFriendGuideLink(config);
+      setStatus(r && r.opened ? '加入後請回到這裡按「重新連線」完成好友確認。' : '目前無法開啟加入好友頁面，請聯絡店家。');
+      _emitFriendGuideEvent(o.onEvent, 'line_friend_link_clicked', storeId, mode === 'checkout' ? 'friend_checkout_required' : 'friend_entry_required', o.ids);
+    });
+    const cancelBtn = $('lrfgCancelBtn');
+    if (cancelBtn && typeof o.onCancel === 'function') cancelBtn.addEventListener('click', () => o.onCancel());
+    return root;
+  }
+
   // 是否處於「可以安全嘗試 authoritative friendship 驗證」的環境。純外部
   // 一般瀏覽器（沒有 liff 物件，或 liff 已載入但既不在 LINE App 內、也沒有
   // 既有登入態）視為不安全環境，走 external-browser fallback。
-  function _isSafeLiffEnvironmentForRequiredGate() {
+  function _isSafeLiffEnvironmentForRequiredGate(storeId) {
     try {
       if (!global.liff) return false;
+      // R54.4：本店 LIFF 已知初始化失敗時，不論 isInClient()，都不是可驗證環境（見 _requiredGateEnv）。
+      if (storeId && _liffKnownUnready(storeId)) return false;
       if (typeof global.liff.isInClient === 'function' && global.liff.isInClient()) return true;
       if (typeof global.liff.isLoggedIn === 'function' && global.liff.isLoggedIn()) return true;
       return false;
@@ -3405,9 +3545,11 @@
     try { histRes = await triggerHistoricalFriendSync(storeId); } catch (e) {}
     if (histRes && histRes.friend_verified === true) return 'friend';
     try {
-      const state = await refreshAuthoritativeFriendState(storeId);
-      if (state === 'friend') return 'friend';
-      if (state === 'non_friend') return 'non_friend';
+      const d = await _refreshAuthoritativeFriendStateDetailed(storeId);
+      // R54.4：Required Gate 放行只接受可信來源（後端 /friend-state、已初始化 LIFF 的 getFriendship()）。
+      // 只有本機 member_session 快取宣稱 friend（例如後端查詢失敗、或本機值被竄改）→ 視為 unknown，不放行、可重試。
+      if (d.state === 'friend' && d.source !== 'session_cache') return 'friend';
+      if (d.state === 'non_friend') return 'non_friend';
       return 'unknown';
     } catch (e) { return 'unknown'; }
   }
@@ -3449,7 +3591,7 @@
     return _isLiffInClient() ? _resolveRequiredFriendStatus(storeId) : _resolveRequiredFriendStatusBackendOnly(storeId);
   }
 
-  function _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, status) {
+  function _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, status, isRe) {
     const isCheckout = mode === 'checkout';
     const gateModeName = isCheckout ? 'friend_checkout_required' : 'friend_entry_required';
     const description = isCheckout
@@ -3462,10 +3604,44 @@
       showCancel: isCheckout && !!(opts && opts.showCancel),
       cancelText: '返回購物車',
     });
-    if (status === 'unknown') _setRequiredGateStatus('目前無法確認 LINE 好友狀態，請點選下方按鈕重新確認。');
-    _emitFriendGuideEvent(onEvent, 'line_friend_guide_view', storeId, gateModeName, ids);
+    // R54.4：未知（LINE／網路暫時無法回應、逾時）與確定非好友分開說明；兩者都提供「重新確認好友狀態」
+    // （使用者主動操作、單一進行中請求），不只把顧客送去已加入的聊天視窗。
+    if (status === 'unknown') _setRequiredGateStatus('目前無法確認 LINE 好友狀態（LINE 或網路可能暫時無法回應）。請按「重新確認好友狀態」；若尚未加入，請先加入官方 LINE。');
+    else if (status === 'non_friend' && isRe) _setRequiredGateStatus('LINE 目前回傳尚未加入（或仍封鎖）官方帳號。加入後回到這裡按「重新確認好友狀態」。');
+    if (!isRe) _emitFriendGuideEvent(onEvent, 'line_friend_guide_view', storeId, gateModeName, ids);
     const addBtn = document.getElementById('lrfgAddFriendBtn');
     const cancelBtn = document.getElementById('lrfgCancelBtn');
+    const card = addBtn && addBtn.parentNode;
+    if (card) {
+      const sec = 'width:100%;padding:10px;border-radius:10px;font-size:14px;margin-bottom:8px;cursor:pointer;box-sizing:border-box;background:#fff';
+      // LINE App 內 LIFF 已初始化但尚未登入（取不到 access token）→ 提供使用者主動的 LINE 登入（同一 LIFF、返回本頁）
+      let needLogin = false;
+      try { needLogin = isLiffAvailable(storeId) && _isLiffInClient() && typeof global.liff.isLoggedIn === 'function' && !global.liff.isLoggedIn(); } catch (e) { needLogin = false; }
+      const recheck = document.createElement('button');
+      recheck.id = 'lrfgRecheckBtn'; recheck.type = 'button'; recheck.textContent = '重新確認好友狀態';
+      recheck.style.cssText = sec + ';border:1px solid #06C755;color:#06C755';
+      card.insertBefore(recheck, addBtn.nextSibling);
+      recheck.addEventListener('click', () => {
+        const g = _activeRequiredFriendGate;
+        if (!g || g.storeId !== storeId || g.mode !== mode || typeof g.reevaluate !== 'function') return;
+        if (g.checking) return; // 已有查詢進行中：不重複送出
+        _setRequiredGateStatus('正在向 LINE 確認好友狀態…');
+        g.reevaluate();
+      });
+      if (needLogin) {
+        const lb = document.createElement('button');
+        lb.id = 'lrfgLiffLoginBtn'; lb.type = 'button'; lb.textContent = '使用 LINE 登入以確認好友狀態';
+        lb.style.cssText = sec + ';border:1px solid #999;color:#333';
+        card.insertBefore(lb, recheck.nextSibling);
+        let lbBusy = 0;
+        lb.addEventListener('click', () => {
+          if (lbBusy > Date.now()) return; lbBusy = Date.now() + REQ_ACTION_BUSY_MS;
+          _reqGateHookBeforeLogin(storeId, mode);
+          _setRequiredGateStatus('正在前往 LINE 登入…');
+          Promise.resolve().then(() => loginWithLine(storeId, { gate_stage: gateModeName })).catch(() => { lbBusy = 0; _setRequiredGateStatus('目前無法前往 LINE 登入，請稍後再試。'); });
+        });
+      }
+    }
     if (addBtn) addBtn.addEventListener('click', () => {
       // B5 semantics（與柔性引導一致）：點擊只代表「被導去加好友頁」，絕不
       // 直接 mark friend／關閉 Gate／放行——真正的解鎖只能靠下面
@@ -3508,12 +3684,24 @@
         // 事件」的 UX 承諾，這裡把這次判定放在送出 friend_prompt_shown 事件
         // 之前，判定通過就直接放行、不進入下面任何顯示 Modal 的分支。
         // R54.4：非 LIFF 瀏覽器改用 _resolveRequiredFriendStatusBackendOnly()（見該函式）。
-        const preStatus = await _resolveRequiredFriendStatusForEnv(storeId);
+        // R54.4：查詢加上逾時（逾時＝unknown，可手動重試；不會無限 loading）。
+        const preStatus = await _withTimeout(_resolveRequiredFriendStatusForEnv(storeId), REQ_STATUS_TIMEOUT_MS, 'unknown');
         if (isRe && _activeRequiredFriendGate !== gateObj) return; // 已被新 Gate 取代／已結束：晚到結果不改畫面
-        if (preStatus === 'friend') { _clearReqExtAttempt(); if (isRe) closeRequiredFriendGate(); wrappedResolve({ ok: true }); return; }
+        if (preStatus === 'friend') { _clearReqExtAttempt(); _clearReconnect(); if (isRe) closeRequiredFriendGate(); wrappedResolve({ ok: true }); return; }
         if (!isRe) onEvent && onEvent('friend_prompt_shown');
-        if (!_isSafeLiffEnvironmentForRequiredGate()) {
-          gateObj = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve, external: true, reevaluate: () => run(true) };
+        const env = _requiredGateEnv(storeId);
+        if (env === 'liff_init_failed') {
+          // R54.4：LINE App 內但本頁 LIFF 初始化失敗——不呼叫任何需要初始化的 SDK 方法，改顯示可復原畫面。
+          gateObj = mkGate({ initFailed: true });
+          _activeRequiredFriendGate = gateObj;
+          _renderLiffInitFailedModal(config, {
+            storeId, mode, ids, onEvent, showCancel: !!(opts && opts.showCancel),
+            onCancel: () => { closeRequiredFriendGate(); wrappedResolve({ ok: false, reason: 'cancelled' }); },
+          });
+          return;
+        }
+        if (env === 'external') {
+          gateObj = mkGate({ external: true });
           _renderExternalBrowserRequiredModal(config, {
             storeId, mode, showCancel: !!(opts && opts.showCancel),
             onCancel: () => { closeRequiredFriendGate(); wrappedResolve({ ok: false, reason: 'cancelled' }); },
@@ -3522,9 +3710,20 @@
           return;
         }
         _clearReqExtAttempt(); // 已進入可驗證環境（LIFF 瀏覽器或外部已登入）：外部開啟嘗試結束
-        gateObj = { storeId, config, mode, ids, onEvent, resolve: wrappedResolve, reevaluate: () => run(true) };
+        _clearReconnect();
+        gateObj = mkGate({});
         _activeRequiredFriendGate = gateObj;
-        _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, preStatus);
+        _showRequiredFriendModal(mode, storeId, config, ids, onEvent, opts, preStatus, isRe);
+      };
+      // R54.4：每個 Gate 物件的重新核對只允許一個進行中（手動「重新確認」、回到前景、外部已登入核對共用）。
+      const mkGate = (extra) => {
+        const g = Object.assign({ storeId, config, mode, ids, onEvent, resolve: wrappedResolve, checking: null }, extra);
+        g.reevaluate = () => {
+          if (g.checking) return g.checking;
+          g.checking = Promise.resolve().then(() => run(true)).catch(() => {}).then(() => { g.checking = null; });
+          return g.checking;
+        };
+        return g;
       };
       run(false);
     });
@@ -3560,6 +3759,11 @@
     if (document.visibilityState && document.visibilityState !== 'visible') { _cancelReqExtFallbackTimer(); return; }
     const gate = _activeRequiredFriendGate;
     if (!gate) return;
+    if (gate.initFailed) {
+      // R54.4：初始化失敗畫面回到前景——不自動重新載入／導向，只提示下一步。
+      if (isAwaitingFriendshipReturn()) _setRequiredGateStatus('已從加入好友頁返回？請按「重新連線」完成好友確認。');
+      return;
+    }
     if (gate.external) {
       // R54.4：外部瀏覽器 Modal 回到前景（含 bfcache 返回）——只更新畫面上的備援說明；
       // 不導向、不登入、不把「回來了」當成已開啟 LINE 或已是好友。
@@ -3573,18 +3777,20 @@
       try {
         const target = _activeRequiredFriendGate;
         if (!target) return;
+        if (target.checking) return; // R54.4：手動「重新確認」進行中，不重複查詢
         _setRequiredGateStatus('正在向 LINE 確認好友狀態…');
-        const status = await _resolveRequiredFriendStatusForEnv(target.storeId);
+        const status = await _withTimeout(_resolveRequiredFriendStatusForEnv(target.storeId), REQ_STATUS_TIMEOUT_MS, 'unknown');
         const stillActive = _activeRequiredFriendGate === target;
         if (!stillActive) return; // 這期間已經被其他路徑 resolve（例如使用者自己重新整理頁面重跑 bootstrap）
         if (status === 'friend') {
           clearAwaitingFriendshipReturn();
+          _clearReconnect();
           closeRequiredFriendGate();
           target.resolve({ ok: true });
         } else if (status === 'non_friend') {
           _setRequiredGateStatus('LINE 目前仍回傳尚未加入或仍在封鎖中，請完成加入後再重新確認。');
         } else {
-          _setRequiredGateStatus('目前無法確認 LINE 好友狀態，請稍後再試。');
+          _setRequiredGateStatus('目前無法確認 LINE 好友狀態，請稍後按「重新確認好友狀態」再試。');
         }
       } finally {
         _requiredFriendResumeInFlight = false;
@@ -3656,6 +3862,8 @@
     // R54.4 iOS 外部瀏覽器 LIFF 備援（新增，不改既有 API）
     buildRequiredGateLiffUrl, _resolveRequiredFriendStatusBackendOnly,
     setRequiredGateHooks, // R1
+    // R54.4 宅配 LIFF／好友 Gate 復原（新增，不改既有 API）
+    getLiffInitInfo,
   };
 
 })(window);

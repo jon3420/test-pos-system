@@ -498,7 +498,24 @@ function runPartC() {
   assert(/liff_id:d\.line_member_liff_id\|\|''/.test(orderHtml), 'T23 line-order.html 使用 line_member_liff_id');
 
   // 24/25. line-shipping 優先使用 line_shipping_liff_id，未設定時 fallback line_member_liff_id
-  assert(/liff_id:d\.line_shipping_liff_id\|\|d\.line_member_liff_id\|\|''/.test(shippingHtml), 'T24/T25 line-shipping.html 優先 line_shipping_liff_id，fallback line_member_liff_id');
+  // R54.4 更新（原為比對單行字串 `liff_id:d.line_shipping_liff_id||d.line_member_liff_id||''`）：決策改由
+  // _resolveShippingLiffConfig()（設定有誤時不回退）。改為實際執行頁面中的該函式驗證行為，不再只比對字串。
+  {
+    const m = /function _resolveShippingLiffConfig\(d\)\{[\s\S]*?\n\}/.exec(shippingHtml);
+    let r = null;
+    try {
+      // eslint-disable-next-line no-new-func
+      const f = m ? new Function(m[0] + '; return _resolveShippingLiffConfig;')() : null;
+      r = f && {
+        ship: f({ line_shipping_liff_id: 'S-1', line_member_liff_id: 'M-1', line_shipping_liff_status: 'configured' }).liff_id,
+        fallback: f({ line_shipping_liff_id: '', line_member_liff_id: 'M-1', line_shipping_liff_status: 'not_set' }).liff_id,
+        invalid: f({ line_shipping_liff_id: '', line_member_liff_id: 'M-1', line_shipping_liff_status: 'invalid' }).liff_id,
+      };
+    } catch (e) { r = null; }
+    const usesResolver = /liff_id:_shipLiff\.liff_id/.test(shippingHtml);
+    assert(!!r && r.ship === 'S-1' && r.fallback === 'M-1' && r.invalid === '' && usesResolver,
+      'T24/T25 line-shipping.html 優先 line_shipping_liff_id，未設定 fallback line_member_liff_id（R54.4：設定有誤時不 fallback）', JSON.stringify(r));
+  }
 
   // 兩頁都呼叫共用的 tryPassiveLiffIdentification，未複製第二套邏輯
   const orderCallsShared = /LineMemberGate\.tryPassiveLiffIdentification/.test(orderHtml);

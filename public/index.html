@@ -2829,9 +2829,10 @@
       <div class="settings-grid">
         <div class="settings-card full">
           <p class="settings-hint">
-            💡 LINE 會員資料由外帶、外送及冷藏宅配共用（同一組 LIFF ID／LINE Login Channel／
-            LINE 官方帳號，同一份會員主檔）。顧客登入後會自動返回原本使用的入口，不會被固定導回
-            LINE 點餐頁。
+            💡 LINE 會員資料由外帶、外送及冷藏宅配共用（同一個 LINE Login Channel／LINE 官方帳號，
+            同一份會員主檔）。一般點餐與冷藏宅配各自使用自己的 LIFF ID（Endpoint 不同）：冷藏宅配 LIFF ID
+            請在「LINE 整合中心 → LIFF」設定，未設定時暫時沿用一般點餐 LIFF。顧客登入後會自動返回原本使用的
+            入口，不會被固定導回 LINE 點餐頁。
           </p>
         </div>
         <div class="settings-card">
@@ -2861,7 +2862,7 @@
           <!-- H1.4.10 REQUIRED LINE FRIEND GATE 新增：與柔性引導的關鍵差異
                提示——「要求」代表不可略過、必須確認好友身份才能通過。 -->
           <p class="settings-hint" id="lmgFriendRequiredModeHint" style="display:none;margin-top:6px">
-            🔒 此模式要求顧客必須是官方 LINE 好友才可以繼續（不可略過），但同樣不會要求 LINE Login，也不需要 LIFF ID／LINE Login Channel ID。非 LINE App 內開啟時會引導改用 LINE 開啟。
+            🔒 此模式要求顧客必須是官方 LINE 好友才可以繼續（不可略過），但同樣不會要求 LINE Login。後台不強制填寫 LIFF ID，但要在 LINE App 內確認好友身分，仍需設定對應頁面的 LIFF ID（一般點餐／冷藏宅配各自的 Endpoint）。非 LINE App 內開啟時會引導改用 LINE 開啟。
           </p>
           <p class="settings-hint" id="lmgAutoIdentifyHint" style="display:none;margin-top:6px">
             📶 目前已啟用 LIFF 自動辨識；從官方 LINE LIFF 進入的顧客仍可在背景被自動辨識為會員（與此處的加好友引導是兩件事）。
@@ -2890,7 +2891,8 @@
         </div>
         <div class="settings-card">
           <h3>🔑 LINE 串接設定</h3>
-          <label>LIFF ID<input type="text" id="set-line_member_liff_id" placeholder="例如：1234567890-abcdefgh"></label>
+          <label>一般點餐 LIFF ID<input type="text" id="set-line_member_liff_id" placeholder="例如：1234567890-abcdefgh"></label>
+          <p class="settings-hint" id="lmgShippingLiffNote" style="margin:-4px 0 8px">冷藏宅配 LIFF ID：尚未載入（請在「LINE 整合中心 → LIFF」設定）</p>
           <label>LINE Login Channel ID<input type="text" id="set-line_member_login_channel_id"></label>
           <label>LINE 官方帳號 Basic ID<input type="text" id="set-line_member_basic_id" placeholder="@yourshop"></label>
           <label>加好友網址<input type="text" id="set-line_member_add_friend_url" placeholder="https://lin.ee/xxxxx"></label>
@@ -3153,15 +3155,22 @@
         <!-- 需求文件六：LIFF -->
         <div class="settings-card">
           <h3>🖼️ LIFF</h3>
-          <label>LIFF ID<input type="text" id="li-line_member_liff_id" placeholder="例如：1234567890-abcdefgh"></label>
-          <label>LIFF URL<input type="text" id="liLiffUrl" readonly></label>
+          <!-- R54.4：一般點餐與冷藏宅配是同一個 LINE Login Channel 下的兩個 LIFF App（會員身分共用，但 Endpoint 不同） -->
+          <label>一般點餐 LIFF ID<input type="text" id="li-line_member_liff_id" placeholder="例如：1234567890-abcdefgh"></label>
+          <label>一般點餐 LIFF URL<input type="text" id="liLiffUrl" readonly></label>
           <label>Checkout Callback URL（範例，實際會用真正的 cart_token）<input type="text" id="liLiffCallbackUrl" readonly></label>
           <p class="settings-hint" id="liLiffEndpointHint">尚未載入</p>
+          <label style="margin-top:10px">冷藏宅配 LIFF ID<input type="text" id="li-line_shipping_liff_id" placeholder="例如：1234567890-ijklmnop（留白＝沿用一般點餐 LIFF）"></label>
+          <label>冷藏宅配 LIFF URL<input type="text" id="liShippingLiffUrl" readonly></label>
+          <p class="settings-hint" id="liShippingLiffEndpointHint">尚未載入</p>
+          <p class="settings-hint" id="liShippingLiffStatus" role="status"></p>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn-secondary" onclick="liCopyField('liLiffUrl')">📋 複製 LIFF URL</button>
+            <button class="btn-secondary" onclick="liCopyField('liLiffUrl')">📋 複製一般點餐 LIFF URL</button>
+            <button class="btn-secondary" onclick="liCopyField('liShippingLiffUrl')">📋 複製冷藏宅配 LIFF URL</button>
             <button class="btn-secondary" onclick="liCopyField('liLiffCallbackUrl')">📋 複製 Callback URL</button>
-            <button class="btn-secondary" onclick="liTestAction('liff')">🔍 測試 LIFF</button>
+            <button class="btn-secondary" id="liLiffFormatCheckBtn" onclick="liTestAction('liff')">🔍 LIFF ID 格式檢查</button>
           </div>
+          <p class="settings-hint">ℹ️「格式檢查」只檢查 ID 文字格式與 Channel 前綴，不代表 Endpoint 正確或 LINE 登入成功；請以手機 LINE App 實際開啟確認。</p>
         </div>
 
         <!-- 需求文件七：Webhook -->
@@ -4429,8 +4438,8 @@
 <!-- Toast 通知 -->
 <div class="toast-container" id="toastContainer"></div>
 
-<script src="/js/line-member-gate.js?v=r54-4-ios-ext-liff-2"></script>
-<script src="/js/app.js?v=r54-4-mbv2-hf1-c6-3-bss1-r1"></script>
+<script src="/js/line-member-gate.js?v=r54-4-ship-liff-1"></script>
+<script src="/js/app.js?v=r54-4-ship-liff-1"></script>
 <script src="/js/migration-v2.js?v=r54-4-mbv2-hf1-c4"></script>
 <script src="/js/analytics-v2.js?v=r54-4-mbv2-hf1-c6-3-merge1"></script>
 <!-- fix18-10-hotfix30-B5-R5.4-G1.6-A1.2.1: 共用 Asia/Taipei 顯示 Helper（唯一的

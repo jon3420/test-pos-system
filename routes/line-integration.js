@@ -18,6 +18,7 @@ const { getDb } = require('../utils/db');
 const { requireStaffJwt } = require('../middleware/storeGuard');
 const { fetchLineApi } = require('../utils/lineApiFetch');
 const { resolveAddFriendUrl } = require('../utils/lineCheckoutHandoff');
+const { resolveShippingLiff, checkStrictLiffId } = require('../utils/shippingLiff'); // R54.4
 
 function getSetting(db, storeId, key, def = '') {
   const row = db.get('SELECT value FROM settings WHERE store_id=? AND key=?', [storeId, key]);
@@ -74,6 +75,24 @@ function loadIntegrationConfig(db, storeId, req) {
       liff_endpoint_url_required: `${baseUrl(req)}/line-order.html`,
       configured: !!liffId,
     },
+    // R54.4：冷藏宅配專用 LIFF（同一個 LINE Login Channel 下的另一個 LIFF App）。決策與前台／購物車找回共用
+    // utils/shippingLiff.js；這裡只顯示設定狀態與 Endpoint 建議值，系統無法讀取 LINE Developers 上實際的 Endpoint。
+    shipping_liff: (() => {
+      const r = resolveShippingLiff((k) => s(k));
+      const raw = s('line_shipping_liff_id').trim();
+      const chk = raw ? checkStrictLiffId(raw, loginChannelId) : { ok: true, empty: true };
+      return {
+        liff_id: raw,
+        effective_liff_id: r.liff_id,
+        source: r.source,                 // shipping | shipping_invalid | member_fallback | none
+        status: r.status,                 // configured | invalid | not_set
+        format_ok: !!chk.ok,
+        format_reason: chk.ok ? '' : chk.message,
+        liff_url: r.source === 'shipping' ? `https://liff.line.me/${r.liff_id}` : '',
+        liff_endpoint_url_required: `${baseUrl(req)}/line-shipping.html?store_id=${encodeURIComponent(storeId)}`,
+        configured: r.source === 'shipping',
+      };
+    })(),
     messaging_api: {
       channel_id: messagingChannelId,
       channel_secret_set: !!channelSecret,
@@ -150,6 +169,20 @@ router.get('/health', requireStaffJwt, async (req, res) => {
     items.push(config.liff.configured
       ? { key: 'liff', level: 'green', label: 'LIFF', reason: '已設定 LIFF ID' }
       : { key: 'liff', level: 'red', label: 'LIFF', reason: '尚未設定 LIFF ID' });
+
+    // R54.4：冷藏宅配 LIFF（宅配頁 Required Gate／LINE 內登入需要 Endpoint 涵蓋 line-shipping.html 的 LIFF）
+    {
+      const sl = config.shipping_liff;
+      if (sl.status === 'invalid' || (sl.liff_id && !sl.format_ok)) {
+        items.push({ key: 'shipping_liff', level: 'red', label: '冷藏宅配 LIFF', reason: '冷藏宅配 LIFF ID 設定有誤：' + (sl.format_reason || '格式錯誤') + '（宅配頁不會改用一般點餐 LIFF）' });
+      } else if (sl.configured) {
+        items.push({ key: 'shipping_liff', level: 'green', label: '冷藏宅配 LIFF', reason: '已設定冷藏宅配專用 LIFF ID（Endpoint 是否為宅配頁仍需在 LINE Developers 人工確認）' });
+      } else if (sl.source === 'member_fallback') {
+        items.push({ key: 'shipping_liff', level: 'yellow', label: '冷藏宅配 LIFF', reason: '未設定冷藏宅配專用 LIFF ID，暫時沿用一般點餐 LIFF；若該 LIFF 的 Endpoint 不涵蓋 line-shipping.html，LINE 內開啟宅配將無法完成好友驗證' });
+      } else {
+        items.push({ key: 'shipping_liff', level: 'yellow', label: '冷藏宅配 LIFF', reason: '尚未設定冷藏宅配 LIFF ID' });
+      }
+    }
 
     // Webhook（無法從後端直接確認 LINE 後台是否已貼上這個網址，只能確認
     // Channel Secret 是否已設定、以及我們自己的簽章驗證邏輯是否正確運作）
@@ -262,9 +295,19 @@ router.post('/test/liff', requireStaffJwt, (req, res) => {
   try {
     const db = getDb();
     const liffId = getSetting(db, req.storeId, 'line_member_liff_id', '');
-    if (!liffId) return res.json({ success: true, data: { ok: false, reason: '尚未設定 LIFF ID' } });
+    // R54.4：同時做一般點餐與冷藏宅配 LIFF ID 的「格式檢查」。只檢查文字格式與 Channel 前綴，
+    // 不代表 Endpoint 正確、也不代表 LINE 登入成功（實際 liff.init() 必須在 LINE App 內開啟宅配頁確認）。
+    const shipRaw = String(getSetting(db, req.storeId, 'line_shipping_liff_id', '') || '').trim();
+    const channelId = getSetting(db, req.storeId, 'line_member_login_channel_id', '');
+    const shipChk = shipRaw ? checkStrictLiffId(shipRaw, channelId) : null;
+    const shipping = shipRaw
+      ? { ok: !!shipChk.ok, reason: shipChk.ok ? '冷藏宅配 LIFF ID 格式正確（僅格式檢查）' : '冷藏宅配 LIFF ID：' + shipChk.message }
+      : { ok: null, reason: '未設定冷藏宅配 LIFF ID（宅配頁暫時沿用一般點餐 LIFF，可能受 Endpoint 範圍限制）' };
+    if (!liffId) return res.json({ success: true, data: { ok: false, kind: 'format_check', reason: '尚未設定一般點餐 LIFF ID；' + shipping.reason, shipping } });
     const formatOk = /^\d{7,}-[a-zA-Z0-9]{8,}$/.test(liffId);
-    res.json({ success: true, data: { ok: formatOk, reason: formatOk ? '格式正確；完整登入測試請使用下方「LINE 連線測試」' : 'LIFF ID 格式異常，請確認複製完整' } });
+    const memberReason = formatOk ? '一般點餐 LIFF ID 格式正確' : '一般點餐 LIFF ID 格式異常，請確認複製完整';
+    const allOk = formatOk && shipping.ok !== false;
+    res.json({ success: true, data: { ok: allOk, kind: 'format_check', reason: `${memberReason}；${shipping.reason}。此為格式檢查，完整登入測試請使用「LINE 連線測試」或在 LINE App 內實際開啟`, shipping } });
   } catch (e) {
     res.status(500).json({ success: false, message: e.message });
   }

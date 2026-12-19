@@ -20,6 +20,7 @@ const linePushModule = require('./linePush');
 const { hasValidConsent, getConsentStatus } = require('./cartRecoveryConsent');
 const { createRecoveryResumeToken, cancelRecoveryToken } = require('./lineCheckoutHandoff');
 const { getDelayMinutes } = require('./cartRecovery');
+const { resolveShippingLiff } = require('./shippingLiff'); // R54.4
 
 const REASON_WHITELIST = new Set([
   'recovery_disabled', 'line_recovery_disabled', 'job_not_due', 'job_not_pending',
@@ -123,8 +124,10 @@ function evaluateLineRecoveryEligibility(db, storeId, job) {
     const { resolveRecoveryTarget } = module.exports;
     const target = resolveRecoveryTarget(db, storeId, job);
     const memberLiffId = _getSetting(db, storeId, 'line_member_liff_id', '');
-    const shippingLiffId = _getSetting(db, storeId, 'line_shipping_liff_id', '');
-    const liffId = target.page_type === 'line_shipping' ? (shippingLiffId || memberLiffId) : memberLiffId;
+    // R54.4：宅配與前台初始化共用 utils/shippingLiff.js 同一規則（設定有誤時不暗中改用一般點餐 LIFF）。
+    const liffId = target.page_type === 'line_shipping'
+      ? resolveShippingLiff((k) => _getSetting(db, storeId, k, '')).liff_id
+      : memberLiffId;
     if (!liffId) return { eligible: false, reason_code: 'recovery_link_unavailable' };
 
     // 12/13. 尚未 purchase／payment_success（job.status 已經在上面檢查過，
@@ -228,10 +231,9 @@ function resolveRecoveryTarget(db, storeId, job) {
 function buildRecoveryUrl(db, storeId, { token, pageType, popupSessionPublicCode }) {
   return _safe(() => {
     const memberLiffId = _getSetting(db, storeId, 'line_member_liff_id', '');
-    const shippingLiffId = _getSetting(db, storeId, 'line_shipping_liff_id', '');
     const popupLiffId = _getSetting(db, storeId, 'line_popup_liff_id', '');
     let liffId;
-    if (pageType === 'line_shipping') liffId = shippingLiffId || memberLiffId;
+    if (pageType === 'line_shipping') liffId = resolveShippingLiff((k) => _getSetting(db, storeId, k, '')).liff_id; // R54.4 同一規則
     else if (pageType === 'popup_order') liffId = popupLiffId || memberLiffId;
     else liffId = memberLiffId;
     if (!liffId) return { ok: false, reason: 'missing_liff_id', url: null };

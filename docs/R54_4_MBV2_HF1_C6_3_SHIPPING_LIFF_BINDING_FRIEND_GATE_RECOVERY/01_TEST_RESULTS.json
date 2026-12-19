@@ -1,0 +1,803 @@
+{
+ "round": "R54.4｜冷藏宅配專用 LIFF 接線、好友驗證復原與快閃影響查核（R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY）",
+ "date": "2026-12-18（台灣時間）",
+ "status": "停在交付審核；未部署、未做 iPhone／Android 真機驗收、未改正式資料或 LINE Developers 設定、未發送真實 LINE 訊息、未呼叫 LINE Pay／Sandbox",
+ "base": {
+  "zip": "P3CD_DEPLOY_R54_4_MBV2_HF1_C6_3_IOS_EXTERNAL_LIFF_HANDOFF_LOGIN_FALLBACK_FIX_R1_APP_ROOT.zip",
+  "sha256": "18948bc498e2d9f5069a32ec563709668b23b63e7fa1acef8f010fe1eb9f8433",
+  "bytes": 54967458,
+  "files": 1736,
+  "zip_entries": 1849,
+  "manifest_entries": 1733,
+  "manifest_verified": "1,733 筆逐檔大小與 SHA-256 全部相符；manifest 外只有 R1 的 3 份自我參照文件；路徑安全（無絕對路徑／..）"
+ },
+ "attachments": {
+  "received": [
+   "POS_R54_4_SHIPPING_LIFF_BINDING_AND_FRIEND_GATE_RECOVERY_CLAUDE_INSTRUCTIONS_20261218.md",
+   "P3CD_DEPLOY_…_FIX_R1_APP_ROOT.zip"
+  ],
+  "missing_not_viewed": [
+   "image(20261218-141326).webp",
+   "image(20261218-141338).webp",
+   "messageImage_1797579699818.webp",
+   "messageImage_1797579740255.webp",
+   "7fd45295-7cbc-4f81-9983-1f48a5cb377b.mp4",
+   "819272590.710783.mp4"
+  ],
+  "note": "以上 6 份附件本次對話未收到，未看過；設定值與錄影描述只引用指令文件內獨立檢視的文字。"
+ },
+ "production_snapshot": "未自行存取正式站；正式站公開回應與 Gate 版本（h1-4-10-backend-reconcile-1，SHA-256 eff9b8fa…）只引用指令文件提供的當次快照，與 R1 ZIP 不同（R1 Gate 版本 r54-4-ios-ext-liff-2）。",
+ "official_rules_checked": {
+  "url": "https://developers.line.biz/en/reference/liff/#liff-init",
+  "retrieved": "2026-12-18（WebFetch，網頁快取副本）",
+  "points": [
+   "liff.init() 完成前可用：ready、getOS、getAppLanguage、getLanguage、getVersion、getLineVersion、isInClient、closeWindow、use、i18n.setLang（isLoggedIn／getFriendship／openWindow／login 不在其中）",
+   "liff.init() 只保證在 Endpoint URL 本身或其下層網址可用"
+  ]
+ },
+ "acceptance_same_script": {
+  "script": "scripts/smoke-r54-4-shipping-liff-binding-friend-gate-recovery.js",
+  "script_sha256": "be75980456bc9ae527c5784b54749f1687f1a15f565864bc108b52798cca65fe",
+  "r1_untouched": {
+   "summary": {
+    "assertions_pass": 9,
+    "assertions_fail": 22,
+    "cases": {
+     "N": {
+      "pass": 0,
+      "fail": 21
+     },
+     "G": {
+      "pass": 9,
+      "fail": 0
+     }
+    }
+   },
+   "cases": {
+    "S1": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S2": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S3": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S4": {
+     "cls": "N",
+     "layer": "[API]",
+     "ok": false
+    },
+    "S5": {
+     "cls": "N",
+     "layer": "[API]",
+     "ok": false
+    },
+    "S6": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S7": {
+     "cls": "G",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S8": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": false
+    },
+    "S9": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": false
+    },
+    "S10": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S11": {
+     "cls": "G",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S12": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S13": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S14": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S15": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S15b": {
+     "cls": "N",
+     "layer": "[BR][ST]",
+     "ok": false
+    },
+    "S16": {
+     "cls": "G",
+     "layer": "[BR][API][ST]",
+     "ok": true
+    },
+    "S17": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": false
+    },
+    "S18": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S19": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S20": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S21": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S22": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": false
+    },
+    "S23": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": false
+    },
+    "S24": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": false
+    },
+    "S25": {
+     "cls": "G",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S26": {
+     "cls": "G",
+     "layer": "[UNIT]",
+     "ok": true
+    },
+    "S27": {
+     "cls": "N",
+     "layer": "[UNIT]",
+     "ok": false
+    },
+    "S28": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S29": {
+     "cls": "G",
+     "layer": "[BR]",
+     "ok": true
+    }
+   },
+   "env_note": {
+    "memberBefore": "",
+    "shipBefore": "2000000001-OtherChan1"
+   }
+  },
+  "candidate_from_extracted_zip": {
+   "summary": {
+    "assertions_pass": 31,
+    "assertions_fail": 0,
+    "cases": {
+     "N": {
+      "pass": 21,
+      "fail": 0
+     },
+     "G": {
+      "pass": 9,
+      "fail": 0
+     }
+    }
+   },
+   "cases": {
+    "S1": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S2": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S3": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S4": {
+     "cls": "N",
+     "layer": "[API]",
+     "ok": true
+    },
+    "S5": {
+     "cls": "N",
+     "layer": "[API]",
+     "ok": true
+    },
+    "S6": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S7": {
+     "cls": "G",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S8": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S9": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S10": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S11": {
+     "cls": "G",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S12": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S13": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S14": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S15": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S15b": {
+     "cls": "N",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S16": {
+     "cls": "G",
+     "layer": "[BR][API][ST]",
+     "ok": true
+    },
+    "S17": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S18": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S19": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S20": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S21": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S22": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S23": {
+     "cls": "N",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S24": {
+     "cls": "N",
+     "layer": "[BR][API]",
+     "ok": true
+    },
+    "S25": {
+     "cls": "G",
+     "layer": "[BR]",
+     "ok": true
+    },
+    "S26": {
+     "cls": "G",
+     "layer": "[UNIT]",
+     "ok": true
+    },
+    "S27": {
+     "cls": "N",
+     "layer": "[UNIT]",
+     "ok": true
+    },
+    "S28": {
+     "cls": "G",
+     "layer": "[BR][ST]",
+     "ok": true
+    },
+    "S29": {
+     "cls": "G",
+     "layer": "[BR]",
+     "ok": true
+    }
+   },
+   "env_note": {
+    "memberBefore": "2000000000-TestLiffC45",
+    "shipBefore": "2000000000-ShipLiffR544"
+   }
+  },
+  "boundary": "LIFF SDK（static.line-scdn.net）、liff.line.me、lin.ee 與伺服器端 LINE 平台（verify／profile／friendship）為替身；伺服器、路由、資料庫（暫存）、頁面與 Gate 程式為正式程式；/api/line-shipping/shop 未攔截。LIFF 初始化失敗是替身前提（validLiffIds／sdkInitFail），不是從使用者手機擷取的實際 SDK 例外。"
+ },
+ "r1_suites": {
+  "login_fallback_40": {
+   "original_script_sha256": "4972ac1c119c216e13475ee4190eee46c298ae0919285762a395712d95d1e995",
+   "original_on_r1": "結果：40 通過／0 失敗（N 24/0，G 16/0）",
+   "original_on_candidate": {
+    "result": "執行中止（未產生結果列）",
+    "fails": [
+     "❌ G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家 LIFF，不自動登入 [G]"
+    ],
+    "abort": "G8 之後 setMode 送出 line_shipping_liff_id=2000000001-TestShipLiff（Channel 前綴與 Login Channel 2000000000 不同）→ 本輪後台驗證回 400 INVALID_SHIPPING_LIFF_ID，腳本拋例外結束"
+   },
+   "updated_script_sha256": "9d610676b775d860136fdc0c412c7b05800127438d73218211f4545e61006ba3",
+   "updated_on_r1": {
+    "result": "結果：39 通過／1 失敗（N 24/0，G 15/1）",
+    "fails": [
+     "❌ G6 [BR] 冷藏宅配頁共用 Gate：外部瀏覽器顯示 LINE 開啟、導向店家「冷藏宅配」LIFF，不自動登入（R54.4 更新：原為一般點餐 LIFF） [G]"
+    ]
+   },
+   "updated_on_candidate_extracted": {
+    "result": "結果：40 通過／0 失敗（N 24/0，G 16/0）",
+    "fails": []
+   },
+   "assertion_changes": [
+    {
+     "item": "SHIP_LIFF 夾具",
+     "old": "'2000000001-TestShipLiff'（Channel 前綴 2000000001，與 Login Channel 2000000000 不同）",
+     "new": "'2000000000-TestShipLiff'（同一 Login Channel）",
+     "reason": "正式設定兩個 LIFF 在同一 LINE Login Channel；本輪後台拒絕跨 Channel 宅配 LIFF ID。後端 ID Token 的 Channel 驗證未放寬。"
+    },
+    {
+     "item": "G6",
+     "old": "冷藏宅配頁「使用 LINE 開啟」導向 liff.line.me/{一般點餐 LIFF}（註解：/api/line-shipping 不提供 line_shipping_liff_id，既有行為）",
+     "new": "導向 liff.line.me/{冷藏宅配 LIFF}；其餘斷言（開啟 LINE、不自動登入、帶 store_id）不變",
+     "reason": "舊斷言描述的正是本輪要修的缺口（宅配頁拿不到專用 ID 而退回一般點餐 ID）。"
+    }
+   ]
+  },
+  "restock_resume_15": {
+   "script_sha256": "a61ebbccf17b19c2407793277669b31de27569dda30201c2dd11ee6461b5637c",
+   "unchanged": true,
+   "on_r1": "結果：15 通過／0 失敗（N 9/0，G 6/0）",
+   "on_candidate_work": "結果：15 通過／0 失敗（N 9/0，G 6/0）",
+   "on_candidate_extracted": "結果：15 通過／0 失敗（N 9/0，G 6/0）"
+  },
+  "phase1_liff_identity": {
+   "change": "T24/T25：原比對單行字串 liff_id:d.line_shipping_liff_id||d.line_member_liff_id||''；改為實際執行頁面內 _resolveShippingLiffConfig() 驗證（宅配優先、未設定回退、設定有誤不回退）",
+   "original_on_r1": "TOTAL=68 PASS=68 FAIL=0",
+   "updated_on_r1": "TOTAL=68 PASS=67 FAIL=1（T24/T25：R1 沒有 _resolveShippingLiffConfig）",
+   "updated_on_candidate": "TOTAL=68 PASS=68 FAIL=0"
+  }
+ },
+ "regression_candidate_work": [
+  "run-h1-4-10-required-friend-gate-runtime rc=0 t=3s :: TOTAL: 98 PASS / 0 FAIL (of 98)",
+  "run-h1-4-10-historical-backend-reconcile-runtime rc=0 t=2s :: TOTAL: 35 PASS / 0 FAIL (of 35)",
+  "run-h1-4-10-asset-cache-bust-runtime rc=0 t=0s :: TOTAL: 30 PASS / 0 FAIL (of 30)",
+  "run-h1-4-10-phase1-liff-identity-runtime rc=0 t=2s :: TOTAL=68 PASS=68 FAIL=0",
+  "run-h1-4-10-phase2-line-friend-guide-runtime rc=0 t=2s :: TOTAL=114 PASS=114 FAIL=0",
+  "run-h1-4-10-friend-live-runtime rc=0 t=1s :: TOTAL=24 PASS=24 FAIL=0",
+  "run-h1-4-10-friend-sec-mig-runtime rc=0 t=2s :: TOTAL=25 PASS=25 FAIL=0",
+  "run-h1-4-10-historical-friend-first-touch-runtime rc=0 t=2s :: TOTAL=37 PASS=37 FAIL=0",
+  "run-h1-4-10-phase4a-cart-recovery-state-runtime rc=0 t=3s :: TOTAL=89 PASS=89 FAIL=0",
+  "run-h1-4-10-phase4b-recovery-full-runtime rc=0 t=19s :: TOTAL=168 PASS=168 FAIL=0",
+  "run-h1-4-10-phase4b-recovery-resume-targeted rc=0 t=4s :: TOTAL=92 PASS=92 FAIL=0",
+  "run-h1-4-10-phase4b-recovery-frontend-targeted rc=0 t=11s :: TOTAL=50 PASS=50 FAIL=0",
+  "run-h1-4-9-checkout-order-summary-runtime rc=0 t=8s :: TOTAL=67 PASS=67 FAIL=0",
+  "run-h1-4-10-phase3-checkout-submit-payment-runtime rc=0 t=30s :: TOTAL=111 PASS=111 FAIL=0",
+  "run-g1-6-ga4-h1-4-7-two-stage-checkout-runtime rc=0 t=11s :: TOTAL=113 PASS=113 FAIL=0",
+  "smoke-hotfix25 rc=0 t=6s :: PASS: 26  FAIL: 0  MANUAL REQUIRED: 3",
+  "smoke-hotfix26-b rc=1 t=1s :: PASS=29 FAIL=1 MANUAL REQUIRED=4",
+  "smoke-hotfix26-d rc=1 t=5s :: PASS=19 FAIL=1 MANUAL REQUIRED=3",
+  "smoke-hotfix26-f2 rc=1 t=0s :: Total: 28, PASS: 22, FAIL: 3, MANUAL: 3",
+  "smoke-hotfix26-f3 rc=0 t=0s :: Total: 38, PASS: 35, FAIL: 0, MANUAL: 3",
+  "smoke-hotfix26-f8-b rc=1 t=7s :: [smoke-hotfix26-f8.js] PASS=21 FAIL=0 MANUAL=3 NOT_IMPLEMENTED=5",
+  "smoke-hotfix26-i rc=1 t=0s :: [PASS] getSafeCurrentPageUrl：保留正常購物參數（store_id）",
+  "smoke-hotfix26-verify-debug rc=1 t=29s ::  - 回歸測試 smoke-hotfix26-d.js 應為 FAIL=0: {\"ok\":false,\"error\":\"[PASS] 診斷中心 HTML id 與 JS getElementById 選擇器一一對應\\n[FAIL] runtime ",
+  "smoke-hotfix27 rc=1 t=13s :: （F0：專案內找不到 scripts/smoke-*f0*.js，如實回報「無 F0 腳本」，不虛構已通過）",
+  "smoke-hotfix27-cd rc=1 t=0s :: PASS=49 FAIL=1 MANUAL=5",
+  "smoke-hotfix29 rc=1 t=28s :: [FAIL] smoke-hotfix28.js — exit code 1",
+  "smoke-hotfix29-b rc=1 t=64s :: [FAIL] smoke-hotfix29.js — exit code 1",
+  "smoke-hotfix29-c rc=1 t=102s :: [FAIL] smoke-hotfix29-b.js — exit code 1",
+  "smoke-h1-4-12-durable-cart-recovery rc=0 t=4s ::   PASS: 48  FAIL: 0  TOTAL: 48",
+  "smoke-h1-4-12-popup-recovery-identity-bridge rc=0 t=3s ::   PASS: 51  FAIL: 0  TOTAL: 51",
+  "smoke-h1-4-12-popup-recovery-bootstrap rc=0 t=2s ::   PASS: 31  FAIL: 0  TOTAL: 31",
+  "smoke-h1-4-12-popup-recovery-rc2-security rc=0 t=3s ::   PASS: 78  FAIL: 0  TOTAL: 78",
+  "smoke-h1-4-12-popup-recovery-landing rc=0 t=12s ::   PASS: 83  FAIL: 0  TOTAL: 83",
+  "smoke-h1-4-12-popup-frontend rc=1 t=33s ::   PASS: 293  FAIL: 1  TOTAL: 294",
+  "smoke-h1-4-12-popup-real-browser rc=1 t=2s ::   PASS: 0  FAIL: 1  TOTAL: 1",
+  "smoke-h1-4-12-popup-recovery-cart-frontend rc=0 t=12s ::   PASS: 67  FAIL: 0  TOTAL: 67",
+  "static-audit-r48-popup-order-ui rc=1 t=0s :: R48_STATIC_RESULT {\"S01_COMPOSITION_HTML\":\"FAIL\",\"S02_COMPOSITION_CSS\":\"FAIL\",\"S03_FORBIDDEN_UNCHANGED\":\"FAIL\",\"S04_NO_UNEXPECTED_FILES\":\"FAIL\",\"S05_CSS_LINK_LO",
+  "smoke-r54-4-mbv2-hf1-c6-2-business-status-light-shipping-image rc=0 t=180s ::   ✅ [N] S16 晚到回應不污染：A 上傳中關閉後開 B，A 的上傳結果不寫進 B；同商品關閉重開，舊上傳結果不覆蓋；A 的商品�",
+  "smoke-r54-4-mbv2-hf1-c6-2-business-light-shipping-image-data-preservation rc=2 t=0s :: ",
+  "smoke-r54-4-mbv2-hf1-c6-2-unified-add-mode-shipping-popup rc=0 t=157s :: 結果：{\"all_counted\":{\"total\":48,\"pass\":48,\"fail\":0},\"N\":{\"total\":39,\"pass\":39,\"fail\":0},\"G\":{\"total\":9,\"pass\":9,\"fail\":0},\"D\":{\"total\":1,\"pass\":1,\"fail\":0}}",
+  "smoke-r54-4-mbv2-hf1-c6-2-detail-cart-qty-sync-restock-liff-resume-fix rc=0 t=287s :: R590_RESULT {\"pass\":41,\"fail\":0}",
+  "smoke-r54-4-mbv2-hf1-c6-2-restock-android-lifecycle-resume-fix rc=0 t=192s :: R597_RESULT {\"pass\":30,\"fail\":0}",
+  "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix rc=1 t=106s :: R602_RESULT {\"pass\":28,\"fail\":2}",
+  "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-notify-mode rc=0 t=118s :: 結果：49 通過／0 失敗",
+  "smoke-r54-4-mbv2-hf1-c6-3-batch-sale-status-ui rc=0 t=29s :: 結果：14 通過／0 失敗",
+  "smoke-r54-4-mbv2-hf1-c6-3-merged-link-browser rc=0 t=211s :: 結果：19 通過／0 失敗",
+  "smoke-r54-4-mbv2-hf1-c6-3-restock-merged-auto-notify rc=0 t=76s :: 結果：61 通過／0 失敗"
+ ],
+ "regression_r1_paired_for_failing_suites": [
+  "smoke-hotfix26-b rc=1 t=1s :: PASS=29 FAIL=1 MANUAL REQUIRED=4",
+  "smoke-hotfix26-d rc=1 t=6s :: PASS=19 FAIL=1 MANUAL REQUIRED=3",
+  "smoke-hotfix26-f2 rc=1 t=0s :: Total: 28, PASS: 22, FAIL: 3, MANUAL: 3",
+  "smoke-hotfix26-f8-b rc=1 t=6s :: [smoke-hotfix26-f8.js] PASS=21 FAIL=0 MANUAL=3 NOT_IMPLEMENTED=5",
+  "smoke-hotfix26-i rc=1 t=0s :: [PASS] getSafeCurrentPageUrl：保留正常購物參數（store_id）",
+  "smoke-hotfix26-verify-debug rc=1 t=28s ::  - 回歸測試 smoke-hotfix26-d.js 應為 FAIL=0: {\"ok\":false,\"error\":\" id 與 JS getElementById 選擇器一一對應\\n[FAIL] runtime 程式碼不應包含舊",
+  "smoke-hotfix27 rc=1 t=15s :: （F0：專案內找不到 scripts/smoke-*f0*.js，如實回報「無 F0 腳本」，不虛構已通過）",
+  "smoke-hotfix27-cd rc=1 t=0s :: PASS=49 FAIL=1 MANUAL=5",
+  "smoke-hotfix29 rc=1 t=28s :: [FAIL] smoke-hotfix28.js — exit code 1",
+  "smoke-hotfix29-b rc=1 t=64s :: [FAIL] smoke-hotfix29.js — exit code 1",
+  "smoke-hotfix29-c rc=1 t=99s :: [FAIL] smoke-hotfix29-b.js — exit code 1",
+  "smoke-h1-4-12-popup-frontend rc=1 t=34s ::   PASS: 293  FAIL: 1  TOTAL: 294",
+  "smoke-h1-4-12-popup-real-browser rc=1 t=2s ::   PASS: 0  FAIL: 1  TOTAL: 1",
+  "static-audit-r48-popup-order-ui rc=1 t=0s :: R48_STATIC_RESULT {\"S01_COMPOSITION_HTML\":\"FAIL\",\"S02_COMPOSITION_CSS\":\"FAIL\",\"S03_FORBIDDEN_UNCHANGED\":\"FAIL\",\"S04_NO_UNEXPECTED_FILES\":\"FAIL\",\"S05_CSS_LINK_LO",
+  "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix rc=1 t=108s :: R602_RESULT {\"pass\":28,\"fail\":2}",
+  "run-h1-4-10-phase1-liff-identity-runtime rc=0 t=2s :: TOTAL=68 PASS=68 FAIL=0",
+  "phase1_UPDATED rc=1 :: TOTAL=68 PASS=67 FAIL=1"
+ ],
+ "regression_failure_set_compare": {
+  "run-h1-4-10-phase1-liff-identity-runtime.log": {
+   "same": true,
+   "n": 0
+  },
+  "smoke-h1-4-12-popup-frontend.log": {
+   "same": true,
+   "n": 2
+  },
+  "smoke-h1-4-12-popup-real-browser.log": {
+   "same": true,
+   "n": 2
+  },
+  "smoke-hotfix26-b.log": {
+   "same": true,
+   "n": 1
+  },
+  "smoke-hotfix26-d.log": {
+   "same": true,
+   "n": 1
+  },
+  "smoke-hotfix26-f2.log": {
+   "same": true,
+   "n": 7
+  },
+  "smoke-hotfix26-f8-b.log": {
+   "same": true,
+   "n": 2
+  },
+  "smoke-hotfix26-i.log": {
+   "same": true,
+   "n": 0
+  },
+  "smoke-hotfix26-verify-debug.log": {
+   "same": true,
+   "n": 0
+  },
+  "smoke-hotfix27-cd.log": {
+   "same": true,
+   "n": 1
+  },
+  "smoke-hotfix27.log": {
+   "same": true,
+   "n": 3
+  },
+  "smoke-hotfix29-b.log": {
+   "same": true,
+   "n": 5
+  },
+  "smoke-hotfix29-c.log": {
+   "same": true,
+   "n": 4
+  },
+  "smoke-hotfix29.log": {
+   "same": true,
+   "n": 6
+  },
+  "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix.log": {
+   "same": true,
+   "n": 2
+  },
+  "static-audit-r48-popup-order-ui.log": {
+   "same": false,
+   "n": 14
+  }
+ },
+ "regression_notes": [
+  "失敗的 15 支在 R1 以相同腳本位元組重跑：失敗集合相同（正規化路徑／連接埠／時間戳後逐行比較）。",
+  "static-audit-r48-popup-order-ui：兩版都失敗；唯一文字差異是 line-order.html 與舊輪凍結雜湊比對的實際雜湊（本輪只改快取版本字串）。",
+  "smoke-r54-4-mbv2-hf1-c6-2-business-light-shipping-image-data-preservation：需要 BLS_BASE_ROOT 指向更早的 R3 程式樹，本輪輸入沒有該樹，未執行（不計通過）；資料保留改由本輪升級／回退腳本驗證。",
+  "smoke-r54-4-mbv2-hf1-c6-2-restock-android-open-timing-optimization-fix：兩版都是 DG3／VER（診斷版本字串）2 項失敗。"
+ ],
+ "final_extracted_regression": [
+  "run-h1-4-10-required-friend-gate-runtime.js rc=0",
+  "run-h1-4-10-historical-backend-reconcile-runtime.js rc=0",
+  "run-h1-4-10-asset-cache-bust-runtime.js rc=0",
+  "run-h1-4-10-phase1-liff-identity-runtime.js rc=0",
+  "run-h1-4-10-phase2-line-friend-guide-runtime.js rc=0",
+  "run-h1-4-10-phase4b-recovery-full-runtime.js rc=0",
+  "run-h1-4-10-phase4b-recovery-resume-targeted.js rc=0",
+  "smoke-hotfix27-cd.js rc=1",
+  "smoke-h1-4-12-popup-recovery-identity-bridge.js rc=0",
+  "smoke-h1-4-12-popup-recovery-landing.js rc=0"
+ ],
+ "upgrade_rollback": {
+  "script": "smoke-r54-4-shipping-liff-upgrade-rollback.js",
+  "base_root": "/home/claude/base_run",
+  "cand_root": "/home/claude/cand_x",
+  "pass": 8,
+  "fail": 0,
+  "results": [
+   {
+    "ok": true,
+    "name": "UR-B1 基準開機 health 200、一般點餐 LIFF 與 Gate 設定讀回不變；R1 不回傳宅配 LIFF（既有缺口，資料仍保留）、對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"ship_member_liff\":\"2000000000-TestLiffC45\",\"gate_has_recovery\":false,\"page_ver\":\"r54-4-ios-ext-liff-2\",\"ship_page_ver\":\"r54-4-ios-ext-liff-2\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-C1 候選開機 health 200、一般點餐 LIFF 與 Gate 設定讀回不變；候選公開宅配設定回傳已存的宅配 LIFF、對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"ship_member_liff\":\"2000000000-TestLiffC45\",\"ship_liff\":\"2000000000-ShipLiffUR1\",\"ship_status\":\"configured\",\"gate_has_recovery\":true,\"page_ver\":\"r54-4-ship-liff-1\",\"ship_page_ver\":\"r54-4-ship-liff-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-B2 基準開機 health 200、一般點餐 LIFF 與 Gate 設定讀回不變；R1 不回傳宅配 LIFF（既有缺口，資料仍保留）、對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"ship_member_liff\":\"2000000000-TestLiffC45\",\"gate_has_recovery\":false,\"page_ver\":\"r54-4-ios-ext-liff-2\",\"ship_page_ver\":\"r54-4-ios-ext-liff-2\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-C2 候選開機 health 200、一般點餐 LIFF 與 Gate 設定讀回不變；候選公開宅配設定回傳已存的宅配 LIFF、對應版本的 Gate 程式與快取版本",
+    "detail": "{\"health\":200,\"gate_mode\":\"friend_entry_required\",\"liff\":\"2000000000-TestLiffC45\",\"ship_member_liff\":\"2000000000-TestLiffC45\",\"ship_liff\":\"2000000000-ShipLiffUR1\",\"ship_status\":\"configured\",\"gate_has_recovery\":true,\"page_ver\":\"r54-4-ship-liff-1\",\"ship_page_ver\":\"r54-4-ship-liff-1\"}"
+   },
+   {
+    "ok": true,
+    "name": "UR-DATA 會員／好友、店家設定（含宅配圖片設定、一般點餐／宅配／快閃 LIFF）、商品、補貨登記與同意（名額／世代）、購物車找回、通知批次／事件、好友事件：R1→候選→R1→候選後內容雜湊不變",
+    "detail": "{\"protChanged\":[],\"seeded\":{\"settings\":200,\"demand\":\"200:true\",\"handoff\":\"200:true\"},\"rows\":{\"line_members\":14,\"line_member_sessions\":0,\"line_friend_events\":1,\"line_member_history\":2,\"settings\":100,\"products\":19,\"product_demand_requests\":1,\"product_demand_consents\":1,\"line_cart_handoff_tokens\":1,\"cart_recovery_consents\":0,\"cart_recovery_jobs\":0,\"restock_notify_batches\":0,\"restock_notify_deliveries\":0,\"restock_auto_events\":0,\"restock_batch_ops\":0,\"restock_merge_groups\":0,\"restock_merge_members\":0}}"
+   },
+   {
+    "ok": true,
+    "name": "UR-BOOT 候選開機對資料庫造成的變更（表集合）與 R1 開機相同（本輪沒有資料表／開機程序變更）",
+    "detail": "{\"B1\":[],\"C1\":[],\"B2\":[],\"C2\":[]}"
+   },
+   {
+    "ok": true,
+    "name": "UR-SCHEMA 兩版開機後資料表結構完全相同（無新增／刪除／變更欄位）",
+    "detail": "72"
+   },
+   {
+    "ok": true,
+    "name": "UR-LINE 真實 LINE 呼叫 0",
+    "detail": "0"
+   }
+  ],
+  "evidence": {
+   "seeded": {
+    "settings": 200,
+    "demand": "200:true",
+    "handoff": "200:true"
+   },
+   "B1": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "ship_member_liff": "2000000000-TestLiffC45",
+    "gate_has_recovery": false,
+    "page_ver": "r54-4-ios-ext-liff-2",
+    "ship_page_ver": "r54-4-ios-ext-liff-2"
+   },
+   "C1": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "ship_member_liff": "2000000000-TestLiffC45",
+    "ship_liff": "2000000000-ShipLiffUR1",
+    "ship_status": "configured",
+    "gate_has_recovery": true,
+    "page_ver": "r54-4-ship-liff-1",
+    "ship_page_ver": "r54-4-ship-liff-1"
+   },
+   "B2": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "ship_member_liff": "2000000000-TestLiffC45",
+    "gate_has_recovery": false,
+    "page_ver": "r54-4-ios-ext-liff-2",
+    "ship_page_ver": "r54-4-ios-ext-liff-2"
+   },
+   "C2": {
+    "health": 200,
+    "gate_mode": "friend_entry_required",
+    "liff": "2000000000-TestLiffC45",
+    "ship_member_liff": "2000000000-TestLiffC45",
+    "ship_liff": "2000000000-ShipLiffUR1",
+    "ship_status": "configured",
+    "gate_has_recovery": true,
+    "page_ver": "r54-4-ship-liff-1",
+    "ship_page_ver": "r54-4-ship-liff-1"
+   },
+   "changes": {
+    "B1": [],
+    "C1": [],
+    "B2": [],
+    "C2": []
+   },
+   "expected_versions": {
+    "base": "r54-4-ios-ext-liff-2",
+    "cand": "r54-4-ship-liff-1"
+   },
+   "protected_rows": {
+    "line_members": 14,
+    "line_member_sessions": 0,
+    "line_friend_events": 1,
+    "line_member_history": 2,
+    "settings": 100,
+    "products": 19,
+    "product_demand_requests": 1,
+    "product_demand_consents": 1,
+    "line_cart_handoff_tokens": 1,
+    "cart_recovery_consents": 0,
+    "cart_recovery_jobs": 0,
+    "restock_notify_batches": 0,
+    "restock_notify_deliveries": 0,
+    "restock_auto_events": 0,
+    "restock_batch_ops": 0,
+    "restock_merge_groups": 0,
+    "restock_merge_members": 0
+   }
+  }
+ },
+ "not_run": [
+  "iPhone／Android 真機（LINE App 內 LIFF）",
+  "正式站部署與 LINE Developers 設定變更",
+  "business-light-shipping-image-data-preservation（缺 R3 程式樹）",
+  "真實 LINE 平台、LINE Pay／Sandbox"
+ ],
+ "changes": {
+  "product_changed": [
+   "public/index.html",
+   "public/js/app.js",
+   "public/js/line-member-gate.js",
+   "public/line-order.html",
+   "public/line-shipping.html",
+   "routes/line-integration.js",
+   "routes/line-shipping.js",
+   "routes/settings.js",
+   "utils/cartRecoveryDelivery.js"
+  ],
+  "product_added": [
+   "utils/shippingLiff.js"
+  ],
+  "tests_changed": [
+   "scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.js",
+   "scripts/run-h1-4-10-phase1-liff-identity-runtime.js"
+  ],
+  "tests_added": [
+   "scripts/smoke-r54-4-shipping-liff-binding-friend-gate-recovery.js",
+   "scripts/smoke-r54-4-shipping-liff-upgrade-rollback.js"
+  ],
+  "removed": [],
+  "docs_round_dir_files": [
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/00_FINAL_REPORT.md",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/01_TEST_RESULTS.json",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/02_FILE_MANIFEST.json",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/03_OPS_ROLLBACK_GUIDE.md",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/fix_s13_unknown_recheck.png",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/fix_s8_line_inapp_shipping_passed.png",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/fix_s9_liff_init_failed_recovery.png",
+   "docs/R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY/r1_s8_line_inapp_shipping_stuck.png"
+  ]
+ },
+ "candidate_zip_verification": {
+  "zip": "CAND_P3CD_DEPLOY_R54_4_MBV2_HF1_C6_3_SHIPPING_LIFF_BINDING_FRIEND_GATE_RECOVERY_APP_ROOT.zip（候選，未交付）",
+  "sha256": "c84a4e37079819d592118e730e7068d947a9b7e1c8ce4e58e0749d096e40575b",
+  "bytes": 55304566,
+  "files": 1747,
+  "zip_entries": 1861,
+  "manifest_entries": 1744,
+  "duplicates": 0,
+  "unsafe_paths": 0,
+  "symlinks": 0,
+  "manifest_mismatch": 0,
+  "outside_manifest": "只有本輪 00／01／02 自我參照文件",
+  "diff_vs_r1": "恰為變更清單（產品 9 改＋1 新增、測試 2 改＋2 新增、本輪文件目錄），無刪除",
+  "node_check": "變更的 JS 全部通過；三頁內嵌程式區塊語法檢查與 R1 相同",
+  "npm_ci": "成功",
+  "empty_db_boots": "2 次 health 200，日誌無 error／exception",
+  "reruns_on_extracted": {
+   "acceptance": "31/0（N 21/0、G 9/0）",
+   "acceptance_same_bytes_on_r1": "9/22（N 0/21、G 9/0）",
+   "login_fallback_40": "40/0",
+   "restock_resume_15": "15/0",
+   "upgrade_rollback": "8/0",
+   "regressions": [
+    "run-h1-4-10-required-friend-gate-runtime.js rc=0",
+    "run-h1-4-10-historical-backend-reconcile-runtime.js rc=0",
+    "run-h1-4-10-asset-cache-bust-runtime.js rc=0",
+    "run-h1-4-10-phase1-liff-identity-runtime.js rc=0",
+    "run-h1-4-10-phase2-line-friend-guide-runtime.js rc=0",
+    "run-h1-4-10-phase4b-recovery-full-runtime.js rc=0",
+    "run-h1-4-10-phase4b-recovery-resume-targeted.js rc=0",
+    "smoke-hotfix27-cd.js rc=1",
+    "smoke-h1-4-12-popup-recovery-identity-bridge.js rc=0",
+    "smoke-h1-4-12-popup-recovery-landing.js rc=0"
+   ],
+   "hotfix27_cd_note": "49/1，與 R1 同一項既有失敗（line-order.html 導向檢查）"
+  },
+  "leftover_processes": 0,
+  "script_shas": [
+   "be75980456bc9ae527c5784b54749f1687f1a15f565864bc108b52798cca65fe  cand_x/scripts/smoke-r54-4-shipping-liff-binding-friend-gate-recovery.js",
+   "be75980456bc9ae527c5784b54749f1687f1a15f565864bc108b52798cca65fe  base_run/scripts/smoke-r54-4-shipping-liff-binding-friend-gate-recovery.js",
+   "9d610676b775d860136fdc0c412c7b05800127438d73218211f4545e61006ba3  cand_x/scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.js",
+   "9d610676b775d860136fdc0c412c7b05800127438d73218211f4545e61006ba3  base_run/scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.UPDATED.js",
+   "4972ac1c119c216e13475ee4190eee46c298ae0919285762a395712d95d1e995  base/scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-login-fallback.js",
+   "a61ebbccf17b19c2407793277669b31de27569dda30201c2dd11ee6461b5637c  cand_x/scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-restock-login-resume.js",
+   "a61ebbccf17b19c2407793277669b31de27569dda30201c2dd11ee6461b5637c  base/scripts/smoke-r54-4-mbv2-hf1-c6-3-ios-external-liff-restock-login-resume.js"
+  ]
+ }
+}

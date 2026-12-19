@@ -2980,6 +2980,14 @@ async function loadLineMemberGateSettings() {
   });
   updateLineMemberTestUrlHint();
   updateLineMemberGateModeUI();
+  // R54.4：冷藏宅配 LIFF 只在「LINE 整合中心 → LIFF」編輯（這裡唯讀顯示，避免兩處同時編輯互相覆蓋）
+  const shipNote = document.getElementById('lmgShippingLiffNote');
+  if (shipNote) {
+    const sv = String(settings.line_shipping_liff_id || '').trim();
+    shipNote.textContent = sv
+      ? `冷藏宅配 LIFF ID：${sv}（在「LINE 整合中心 → LIFF」修改）`
+      : '冷藏宅配 LIFF ID：未設定，宅配頁暫時沿用上方一般點餐 LIFF（可能受 Endpoint 範圍限制）；請在「LINE 整合中心 → LIFF」設定';
+  }
   loadCartRecoverySettings();
   // fix18-10-hotfix25：登入成功返回網址改由系統自動判斷，這裡只顯示預設
   // fallback 網址供店家參考，不再提供可編輯欄位。
@@ -3245,15 +3253,45 @@ async function saveLineMemberGateSettings() {
 const LINE_INTEGRATION_KEYS = [
   'line_official_name', 'line_official_basic_id', 'line_add_friend_url', 'line_official_home_url',
   'line_messaging_channel_id', 'line_member_liff_id', 'line_checkout_handoff_enabled',
+  'line_shipping_liff_id', // R54.4：冷藏宅配專用 LIFF ID（同一個 LINE Login Channel 下的另一個 LIFF App）
 ];
+// R54.4：LINE 整合中心載入／儲存的店別與序號防護。
+//   - 每次載入取號；回應晚到（已有較新的載入或已換店）時不覆蓋畫面。
+//   - 記錄「哪個店別的表單已成功載入」；未成功載入（或已換店）時不允許儲存，
+//     避免空白欄位把一般點餐 LIFF ID 等既有設定清空，或把 A 店畫面的值寫進 B 店。
+const _liLoad = { seq: 0, loadedOwner: '' };
+function _liOwnerKey() {
+  let sid = '';
+  try { sid = (window.currentStore && window.currentStore.store_id) || JSON.parse(localStorage.getItem('pos_store_info') || '{}').store_id || ''; } catch { sid = ''; }
+  return String(sid) + '|' + String(getToken() || '');
+}
+function _liShippingStatusText(sl) {
+  if (!sl) return '';
+  if (sl.status === 'invalid' || (sl.liff_id && !sl.format_ok)) return '🔴 冷藏宅配 LIFF ID 設定有誤：' + (sl.format_reason || '格式錯誤') + '。宅配頁不會改用一般點餐 LIFF，請修正後再儲存。';
+  if (sl.configured) return '🟢 冷藏宅配頁使用專用 LIFF ID：' + sl.liff_id + '（Endpoint 是否正確仍需在 LINE Developers 人工確認）';
+  if (sl.source === 'member_fallback') return '🟡 未設定冷藏宅配 LIFF ID：宅配頁暫時沿用一般點餐 LIFF（' + sl.effective_liff_id + '）。若該 LIFF 的 Endpoint 不涵蓋 line-shipping.html，LINE App 內開啟宅配將無法完成好友驗證，不保證可登入。';
+  return '⚪ 尚未設定冷藏宅配 LIFF ID';
+}
 
 async function loadLineIntegrationCenter() {
-  await loadSettings();
+  const mySeq = ++_liLoad.seq;
+  const owner = _liOwnerKey();
+  _liLoad.loadedOwner = '';
+  let fresh = null;
+  try {
+    const sres = await apiFetch('/api/settings');
+    const sjson = await sres.json();
+    if (sjson && sjson.success && sjson.data) fresh = sjson.data;
+  } catch (e) { fresh = null; }
+  if (mySeq !== _liLoad.seq || owner !== _liOwnerKey()) return; // 已被較新的載入或換店取代：晚到的回應不寫入畫面
+  if (!fresh) { showToast('LINE 整合設定載入失敗，請重新整理後再試（載入成功前不允許儲存）', 'error'); return; }
+  settings = fresh;
   ['line_official_name', 'line_official_basic_id', 'line_add_friend_url', 'line_official_home_url',
-   'line_messaging_channel_id', 'line_member_liff_id'].forEach(k => {
+   'line_messaging_channel_id', 'line_member_liff_id', 'line_shipping_liff_id'].forEach(k => {
     const el = document.getElementById('li-' + k);
     if (el) el.value = settings[k] || '';
   });
+  _liLoad.loadedOwner = owner;
   const handoffEl = document.getElementById('li-line_checkout_handoff_enabled');
   if (handoffEl) handoffEl.checked = settings.line_checkout_handoff_enabled === '1';
   // Secret/Token 輸入框永遠留白（不回顯明文）。是否已設定的狀態改用
@@ -3268,14 +3306,21 @@ async function loadLineIntegrationCenter() {
   try {
     const res = await apiFetch('/api/line-integration/config');
     const json = await res.json();
+    if (mySeq !== _liLoad.seq || owner !== _liOwnerKey()) return; // 晚到：不覆蓋較新的畫面
     if (json.success) {
       const { config, wizard } = json.data;
       const liffUrlEl = document.getElementById('liLiffUrl'); if (liffUrlEl) liffUrlEl.value = config.liff.liff_url;
       const cbUrlEl = document.getElementById('liLiffCallbackUrl'); if (cbUrlEl) cbUrlEl.value = config.liff.checkout_callback_url_example;
       const endpointHintEl = document.getElementById('liLiffEndpointHint');
       if (endpointHintEl) {
-        endpointHintEl.innerHTML = `⚠️ LIFF Endpoint URL 請在 LINE Developers 固定設定為：<br><code>${escapeHtmlLi(config.liff.liff_endpoint_url_required)}</code><br>請勿在 LIFF ID 後方增加 /checkout 或其他路徑。`;
+        endpointHintEl.innerHTML = `⚠️ 一般點餐 LIFF 的 Endpoint URL 請在 LINE Developers 固定設定為：<br><code>${escapeHtmlLi(config.liff.liff_endpoint_url_required)}</code><br>請勿在 LIFF ID 後方增加 /checkout 或其他路徑。`;
       }
+      // R54.4：冷藏宅配 LIFF 的 Endpoint 與狀態（與一般點餐分開顯示）
+      const sl = config.shipping_liff || null;
+      const shipUrlEl = document.getElementById('liShippingLiffUrl'); if (shipUrlEl) shipUrlEl.value = (sl && sl.liff_url) || '';
+      const shipEpEl = document.getElementById('liShippingLiffEndpointHint');
+      if (shipEpEl && sl) shipEpEl.innerHTML = `⚠️ 冷藏宅配 LIFF 的 Endpoint URL 請在 LINE Developers 設定為宅配頁：<br><code>${escapeHtmlLi(sl.liff_endpoint_url_required)}</code><br>宅配 LIFF 與一般點餐 LIFF 必須建立在同一個 LINE Login Channel 下；不需要、也不應把一般點餐 LIFF 的 Endpoint 改成宅配頁。`;
+      const shipStEl = document.getElementById('liShippingLiffStatus'); if (shipStEl) shipStEl.textContent = _liShippingStatusText(sl);
       // 需求文件二十：Webhook 已啟用時提醒商家去關閉官方帳號自動回應（避免重複回覆）
       const autoReplyHintEl = document.getElementById('liAutoReplyHint');
       if (autoReplyHintEl) autoReplyHintEl.style.display = config.webhook.configured ? 'block' : 'none';
@@ -3422,7 +3467,9 @@ async function liTestAction(kind) {
     const res = await apiFetch(endpoint, { method: 'POST' });
     const json = await res.json();
     if (json.success && json.data) {
-      showToast(json.data.ok ? `✅ 測試通過：${json.data.reason || ''}` : `⚠️ ${json.data.reason || '測試未通過'}`, json.data.ok ? 'success' : 'error');
+      // R54.4：LIFF 只做格式檢查，標示「格式檢查」而不是「測試通過」，避免誤認為 LINE 登入已成功
+      const passLabel = json.data.kind === 'format_check' ? '✅ 格式檢查通過（非登入測試）' : '✅ 測試通過';
+      showToast(json.data.ok ? `${passLabel}：${json.data.reason || ''}` : `⚠️ ${json.data.reason || '測試未通過'}`, json.data.ok ? 'success' : 'error');
     } else {
       showToast(json.message || '測試失敗', 'error');
     }
@@ -3444,6 +3491,12 @@ function liToggleSecretVisibility(elId) {
 }
 
 async function saveLineIntegrationSettings() {
+  // R54.4：表單必須是「目前店別」且已成功載入，才允許儲存（避免空白或他店的值覆蓋一般點餐 LIFF ID 等既有設定）
+  const owner = _liOwnerKey();
+  if (!_liLoad.loadedOwner || _liLoad.loadedOwner !== owner) {
+    showToast('LINE 整合設定尚未載入完成或已切換店家，請重新整理此頁後再儲存', 'error');
+    return;
+  }
   const body = {};
   LINE_INTEGRATION_KEYS.forEach(k => {
     const el = document.getElementById('li-' + k);
@@ -3461,6 +3514,7 @@ async function saveLineIntegrationSettings() {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
     const json = await res.json();
+    if (owner !== _liOwnerKey()) return; // 儲存期間已換店：不把舊店結果套到新店畫面
     if (json.success) {
       settings = json.data;
       if (secretEl) secretEl.value = '';
